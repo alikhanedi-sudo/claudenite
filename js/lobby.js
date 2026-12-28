@@ -1,8 +1,8 @@
 'use strict';
 // The lobby: your character on a lit stage, the menus around it, and everything they lead to.
 // It has its own small 3D scene, so nothing of the island is loaded until you press Play.
-const ART={br:'img/br.jpg',zero:'img/zero.jpg',deathrun:'img/deathrun.jpg',creative:'img/creative.jpg'};
-const TAGS={br:'40 players · building',zero:'40 players · no building',deathrun:'Solo parkour',creative:'Your own sandbox'};
+const ART={br:'img/br.jpg',zero:'img/zero.jpg',deathrun:'img/deathrun.jpg',bomb:'img/bomb.jpg',creative:'img/creative.jpg'};
+const TAGS={br:'40 players · building',zero:'40 players · no building',deathrun:'Solo parkour',bomb:'6 against 6 · rounds',creative:'Your own sandbox'};
 const TIPS=['Vesna in Dobra Voda takes one token for every elimination in your last match.','Stay on the plane too long and the pilot will help you off.','Sprint into low cover to vault it without jumping.','Pinch or scroll the big map to zoom in.','Crouch while sprinting to slide.','AI teammates drop where you drop. Give them a second to land.','The shop changes every day at midnight.','Weapons on Spawn Island are for practice only.'];
 const Lobby={
  tab:'play',scene:null,mates:[],turn:0,idle:0,t:0,dance:9,cam:null,queue:[],shown:{},
@@ -87,6 +87,7 @@ void main(){ float r = length( p ); float glow = exp( -r * 0.62 ) * 0.85; float 
  // Coins count up instead of jumping.
  count(e,to){const from=e.val??to;e.val=to;clearInterval(e.timer);if(from===to){e.textContent=to.toLocaleString();return}let k=0;e.parentNode.classList.remove('bump');void e.offsetWidth;e.parentNode.classList.add('bump');e.timer=setInterval(()=>{k=Math.min(1,k+.07);e.textContent=Math.round(from+(to-from)*(1-(1-k)**3)).toLocaleString();if(k>=1)clearInterval(e.timer)},22)},
  map(mode){if(mode==='br'||mode==='zero'||mode==='creative'&&SAVE.creativeMap==='island')return'img/map.jpg';const svg=b=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'+b+'</svg>');
+  if(mode==='bomb')return svg('<rect width="100" height="100" fill="#d6ba8a"/>'+Bomb.PLAN.map((r,j)=>[...r].map((c,i)=>c==='#'?'<rect x="'+i*3.85+'" y="'+(8+j*3.85)+'" width="4" height="4" fill="#8d7550"/>':'').join('')).join('')+'<text x="15" y="42" font-family="sans-serif" font-weight="900" font-size="13" text-anchor="middle" fill="#b8463a">B</text><text x="73" y="42" font-family="sans-serif" font-weight="900" font-size="13" text-anchor="middle" fill="#b8463a">A</text>');
   if(mode==='deathrun'){const n=SAVE.run.levels/10;let p='<rect width="100" height="100" fill="#2a1220"/><path d="M0 86h100v14H0z" fill="#ff6a1e"/><path d="M0 84q6-4 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0v4H0z" fill="#ffa52e"/>';for(let i=0;i<n;i++){const x=6+i*88/n,y=70-(i*5)%26-i*2.2;p+='<rect x="'+x+'" y="'+y+'" width="'+(60/n+3)+'" height="5" rx="1.500" fill="'+['#cfd8ff','#ffc43d','#7dff9a','#b066ff'][i%4]+'"/>'}return svg(p+'<text x="50" y="22" font-family="sans-serif" font-weight="900" font-size="15" text-anchor="middle" fill="#fff">'+SAVE.run.levels+'</text>')}
   let g='<rect width="100" height="100" fill="#5f6f80"/>';for(let i=0;i<10;i++)for(let j=0;j<10;j++)if((i+j)%2)g+='<rect x="'+i*10+'" y="'+j*10+'" width="10" height="10" fill="#6d7e90"/>';g+='<rect x="8" y="8" width="84" height="84" fill="none" stroke="#dfe6ee" stroke-width="2"/>';if(SAVE.creativeMap==='range')for(const[x,y]of[[30,30],[50,22],[70,34],[42,48],[62,54]])g+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="#e2533f"/><circle cx="'+x+'" cy="'+y+'" r="2" fill="#fff"/>';else g+='<path d="M34 62h32V46L50 34 34 46z" fill="#c59a62" stroke="#6e4a30" stroke-width="2"/>';return svg(g)},
  // ---------------------------------------------------------------- choosing a mode

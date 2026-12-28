@@ -5,7 +5,7 @@
 /* in the menus the game fills the whole window, whatever its shape */
 body:has(#arena.menu){padding:0}
 #arena.menu{width:100cqw;height:100cqh;border-radius:0;background:radial-gradient(circle at 50% 45%,#2f86ee,#0b1f63 75%)}
-#arena:not(.menu) .ui:not(#loading){display:none!important}
+#arena:not(.menu) .ui:not(#loading):not(#buymenu){display:none!important}
 .menu .hud,.menu #tags,.menu #goplane{display:none!important}
 .ui{--t:clamp(11.5px,min(1.75cqh + 5px,1.15cqw + 3px),21px);font:800 var(--t)/1.2 var(--txt);color:#fff;-webkit-tap-highlight-color:transparent}
 .ui *{box-sizing:border-box}.ui[hidden]{display:none!important}
@@ -62,7 +62,7 @@ body:has(#arena.menu){padding:0}
 .over{position:absolute;z-index:7;inset:0;display:grid;align-content:safe center;justify-items:center;gap:1.1em;padding:calc(1em + var(--int,0px)) max(1.6em,var(--inr,0px)) calc(1em + var(--inb,0px)) max(1.6em,var(--inl,0px));overflow:auto;background:radial-gradient(circle at 50% 30%,#1a49c8f0,#081549f7);animation:fade .2s;touch-action:pan-y}
 #modepick>header{width:min(100%,62em);display:flex;align-items:center;justify-content:space-between}#modepick h2{font-size:2em;line-height:1}
 .ui .ghost{padding:.55em 1.1em;border-radius:.45em;background:#ffffff1f;transition:background .18s}
-#modes{width:min(100%,62em);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9em}
+#modes{width:min(100%,62em);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.9em}
 #modes button{position:relative;aspect-ratio:3/3.7;max-height:52cqh;width:100%;overflow:hidden;border-radius:.7em;text-align:left;box-shadow:inset 0 0 0 .1em #fff3;transition:transform .25s var(--ease),box-shadow .25s;isolation:isolate;animation:rise .4s var(--ease) backwards}#modes button:nth-child(2){animation-delay:.05s}#modes button:nth-child(3){animation-delay:.1s}#modes button:nth-child(4){animation-delay:.15s}
 #modes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .5s var(--ease)}#modes button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#08154a00 45%,#08154af2 88%)}
 #modes .txt{position:absolute;inset:auto .9em .8em;display:grid;gap:.2em}#modes b{font:900 1.65em/.95 var(--disp);text-transform:uppercase}#modes .txt span{font-size:.86em;color:#cfe0ff}
@@ -212,3 +212,16 @@ body:has(#arena.menu){padding:0}
  #arena.navoff #page.wide .tabs{transform:perspective(700px) translateY(calc(-8.2em - var(--int,0px))) rotateX(92deg);opacity:0;visibility:hidden}
  #arena[data-tab="settings"] #topbar{background:#0d1d5e}}
 @media (prefers-reduced-motion:reduce){#topbar,#shop,.menu #page.wide .tabs{transition:none}}
+
+/* Bomb Defusal */
+#bombhud{display:none}.bomb #bombhud{display:block;position:absolute;inset:0;pointer-events:none}.menu #bombhud{display:none}
+#bombhud>*{position:absolute;top:calc(7cqh + var(--int,0px));background:#0b1222cc;padding:.25em .7em;font-weight:800;white-space:nowrap;border-radius:6px}
+#bombhud .mil{right:calc(50% + 3.4em);color:#8cc3ff}#bombhud .sep{left:calc(50% + 3.4em);color:#ffc06a}#bombhud .time{left:50%;transform:translateX(-50%);min-width:4.6em;text-align:center;color:#fff}
+#bombhud.planted .time{background:#c4271b}#bombhud.mil .mil,#bombhud.sep .sep{box-shadow:inset 0 -3px currentColor}
+#bombhud .cash{top:auto;bottom:24cqh;left:calc(2cqw + var(--inl,0px));color:#9be87f;font-size:1.25em}
+#bombhud .task{top:62%;left:50%;transform:translateX(-50%);min-width:14em;text-align:center;color:#fff;background:linear-gradient(90deg,#d08a1e var(--k),#0b1222cc var(--k))}#bombhud .task[hidden]{display:none}
+.bomb #buildb{display:none!important}.bomb #timer,.bomb #sagain{display:none}
+#buymenu{position:absolute;inset:2.5% 7%;z-index:30;display:flex;flex-direction:column;gap:.6em;padding:.8em 1em;background:#0b1222f5;border-radius:12px;color:#fff;overflow:auto;touch-action:pan-y;font-size:clamp(9px,2.5cqh,18px)}#buymenu[hidden]{display:none}
+#buymenu header{display:flex;align-items:center;gap:1em}#buymenu h2{margin:0}#buymenu header b{font-size:1.5em;color:#9be87f;margin-right:auto}
+.buygrid{display:grid;grid-template-columns:repeat(6,1fr);gap:.55em}.buygrid button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:.1em;padding:.55em .7em;min-height:8.6em;text-align:left;background:#1a2540;border:2px solid #ffffff22;border-radius:8px;color:#fff;font:inherit;cursor:pointer}
+.buygrid button:hover:enabled,.buygrid button:focus-visible{border-color:#ffc43d}.buygrid button:disabled{opacity:.45;cursor:default}.buygrid img{height:3.4em;width:100%;object-fit:contain}.buygrid span{color:#9be87f;font-weight:800}.buygrid small{opacity:.8}

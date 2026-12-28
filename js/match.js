@@ -4,7 +4,7 @@ const PHASES=[[75,60,340],[50,45,200],[35,32,105],[25,22,48],[15,16,14],[10,14,6
 const NAMES='Ash Birch Cobalt Dune Ember Flint Gale Harbor Indigo Juniper Kestrel Lark Moss Nettle Onyx Pike Quill Rook Sable Teal Umber Vale Wren'.split(' ');
 const Match={
  create(demo,mode){Spawn.end();
-  mode=mode||'br';const creative=mode==='creative',alone=creative||mode==='deathrun';if(!demo)World.generate(creative?(SAVE.creativeMap==='island'?'br':SAVE.creativeMap):mode);
+  mode=mode||'br';const creative=mode==='creative',alone=creative||mode==='deathrun'||mode==='bomb';if(!demo)World.generate(creative?(SAVE.creativeMap==='island'?'br':SAVE.creativeMap):mode);
   // Every flight comes in from somewhere new: at least 60 degrees away from the one before.
   const old=SAVE.route,ang=typeof old==='number'&&isFinite(old)?(old+R(1.05,5.23))%6.283:R(0,6.283);if(!demo&&!alone){SAVE.route=ang;store()}
   const dx=Math.cos(ang),dz=Math.sin(ang);
@@ -43,6 +43,7 @@ const Match={
  update(dt){
   const me=G.me,s=G.storm,h=G.ship;G.t+=dt;
   if(G.run){Deathrun.update(dt);return}
+  if(G.bomb){Bomb.update(dt);return}
   if(G.mode==='creative'){this.sandbox(dt);return}
   if(G.phase==='lobby'){Spawn.update(dt);return}
   if(h.d<SHIP_R*2+420){h.d+=54*dt;h.x=h.dx*(h.d-SHIP_R);h.z=h.dz*(h.d-SHIP_R)}

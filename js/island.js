@@ -200,11 +200,11 @@ Object.assign(World,{
 
  generate(mode){
   this.trader=null;this.stops=[];Stops.pumps=[];
-  this.mode=mode;this.flat=mode==='flat'||mode==='range'||mode==='deathrun';this.sea=mode==='deathrun';
+  this.mode=mode;this.flat=mode==='flat'||mode==='range'||mode==='deathrun'||mode==='bomb';this.sea=mode==='deathrun';
   this.boxes=[];this.grid.clear();this.deco=[];this.feet=[];this.chests=[];this.spots=[];this.claims.clear();this.bridges=[];this.unrouted=[];Roads.reset();
   this.heights=new Float32Array(N*N);
   if(this.sea){this.heights.fill(-30);this.homes=[];Deathrun.generate();return}
-  if(this.flat){this.heights.fill(2);for(const d of[-60,60]){this.wall(-60,d,60,d,2,1.2,'concrete',{hp:1e9});this.wall(d,-60,d,60,2,1.2,'concrete',{hp:1e9})}
+  if(this.flat){this.heights.fill(2);if(mode==='bomb'){this.homes=[];Bomb.generate();return}for(const d of[-60,60]){this.wall(-60,d,60,d,2,1.2,'concrete',{hp:1e9});this.wall(d,-60,d,60,2,1.2,'concrete',{hp:1e9})}
    if(mode==='range'){for(const x of[-12,0,12])for(const z of[10,20,35,55])this.add(x,2,z,.2,.05,1.5,'rust',{hp:1e9});this.wall(-18,4,18,4,2,1,'wood',{hp:1e9})}return}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*STEP-SIZE,z=j*STEP-SIZE;let h=natural(x,z);
    for(const p of POIS){const d=Math.hypot(x-p.x,z-p.z);if(d<p.r+28)h=mix(h,p.h,smooth((p.r+28-d)/26)*smooth((waterDist(x,z)-BANK-4)/10)*smooth((coastDist(x,z)+2)/10))}

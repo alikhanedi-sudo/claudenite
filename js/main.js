@@ -15,6 +15,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   if(mode==='creative'){G.phase='play';const me=G.me;Object.assign(me,{st:null,x:0,z:SAVE.creativeMap==='island'?30:0,mats:500});me.y=World.ground(me.x,60,me.z,0);G.yaw=0;G.pitch=-.1;me.ammo={light:999,medium:999,shells:99,heavy:99,rockets:20};
    if(SAVE.creativeMap==='range'){['rifle','smg','shotgun','sniper','pistol'].forEach((id,i)=>me.slots[i+1]={id,r:2,clip:WEAPONS[id].mag});me.sel=1}Catalog.equip(me)}
   else if(mode==='deathrun')Deathrun.begin();
+  else if(mode==='bomb')Bomb.begin();
   else{Match.stage();if(SAVE.tokens){say('◆ '+SAVE.tokens+(SAVE.tokens>1?' tokens':' token')+' to spend with Vesna in Dobra Voda');UI.toastT=6}}
   View.q=null;View.build();
   UI.base();if(Spawn.on)Spawn.base();

@@ -9,7 +9,7 @@ const PC={
  set(d){SAVE.device=d;store();this.apply();App.apply()},
  apply(){document.body.classList.toggle('pc',this.on);if(!this.on)document.exitPointerLock?.();this.hints()},
  hints(){const K=SAVE.keys,n=a=>keyName(K[a]).toUpperCase(),build=G&&G.rules&&G.rules.build;
-  $('keys').textContent=(G&&G.run?[n('sprint')+' sprint',n('jump')+' jump',n('view')+' view','ESC pause']:[n('pickaxe')+' pickaxe',...(build?[n('wall')+' wall',n('ramp')+' ramp',n('floor')+' floor',n('edit')+' edit',n('mat')+' material']:[]),...(G&&G.mode==='creative'?[n('creative')+' tools',n('catalog')+' items']:[]),n('bag')+' / TAB bag',n('map')+' map','+/- zoom',n('view')+' view',n('emote')+' emote',n('ping')+' mark',n('last')+' last item',n('drop')+' drop','ESC pause']).join('  ·  ')},
+  $('keys').textContent=(G&&G.run?[n('sprint')+' sprint',n('jump')+' jump',n('view')+' view','ESC pause']:[n('pickaxe')+(G&&G.bomb?' knife':' pickaxe'),...(build?[n('wall')+' wall',n('ramp')+' ramp',n('floor')+' floor',n('edit')+' edit',n('mat')+' material']:[]),...(G&&G.mode==='creative'?[n('creative')+' tools',n('catalog')+' items']:[]),...(G&&G.bomb?[n('creative')+' buy']:[]),n('bag')+' / TAB bag',n('map')+' map','+/- zoom',n('view')+' view',n('emote')+' emote',n('ping')+' mark',n('last')+' last item',n('drop')+' drop','ESC pause']).join('  ·  ')},
  // ---- mouse ----
  locked(){return document.pointerLockElement===this.cv},
  // Grab the mouse, but only while actually playing.

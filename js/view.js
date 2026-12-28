@@ -27,7 +27,7 @@ const View={
    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),items.reduce((r,i)=>Math.max(r,Math.hypot(i.x-cx,i.y-cy,i.z-cz)+all*Math.max(i.sx,i.sy,i.sz)),0));mesh.frustumCulled=true;mesh.userData.culled=true;mesh.castShadow=shadow!==false;mesh.receiveShadow=true;Object.assign(mesh.userData,{x:cx,z:cz,r:far});mesh.matrixAutoUpdate=false;this.scene.add(mesh);this.chunks.push(mesh);out.push(mesh)}
   return out},
  // Ground colour: biome, then forest floor, beach, cliffs and roadside, all blended.
- groundColor(x,z,h){this.splat=[0,0,0,1];if(World.flat)return this.tmpColor.set((Math.floor(x/6)+Math.floor(z/6))%2?'#6f7f8c':'#67757f');
+ groundColor(x,z,h){this.splat=[0,0,0,1];if(World.mode==='bomb'){this.splat=[0,1,0,0];return this.tmpColor.set('#94794f').multiplyScalar(1+noise(x/9,z/9)*.09)}if(World.flat)return this.tmpColor.set((Math.floor(x/6)+Math.floor(z/6))%2?'#6f7f8c':'#67757f');
   const C=this.tints||(this.tints=Object.fromEntries(Object.entries({grass:'#548a3a',grass2:'#689a42',woods:'#3f7436',sand:'#dcbf85',sand2:'#cfa86c',snow:'#eef3f9',snow2:'#d4e0e8',beach:'#d8c793',bed:'#5a4c3a',mud:'#6e5034',rock:'#8b8b88',redrock:'#a8754e',road:'#b9ad95',ice:'#a9d6ea'}).map(([k,v])=>[k,new THREE.Color(v)]))),c=this.tmpColor;
   const snow=snowAt(x,z),des=desertAt(x,z),m=smooth(.5+noise(x/34,z/34)),wood=forestAt(x,z);
   let sand=des*(1-snow),stone=0;

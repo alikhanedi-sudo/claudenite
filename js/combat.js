@@ -107,7 +107,7 @@ function damage(q,amount,by,head,raw){
  if(by&&by!==q){if(by===G.me){const broke=had>0&&q.sh+q.os<=0&&q.hp>0;UI.hit(q,amount,head,soak+over>0,broke);Sound.hit(head,soak+over>0);if(q.hp<=0){const v=SAVE.sfx/100;Sound.tone(660,.12,.22*v);setTimeout(()=>Sound.tone(990,.14,.24*v),80);setTimeout(()=>Sound.tone(1320,.22,.2*v),170)}if(broke)Sound.crack()}if(q===G.me)UI.hurt(by);if(q.bot)Bots.alarm(q,by,amount)}else if(q===G.me)UI.hurt(null);
  if(q.down)by=by||q.downBy;
  if(q.hp<=0&&Revive.can(q)){Revive.knock(q,by);return}
- if(q.hp<=0){q.hp=0;q.alive=false;q.down=false;q.revive=null;if(by&&by!==q){by.kos++;if(by===G.me){UI.ko(q);Sound.ko();if(G.mode!=='creative'){SAVE.coins+=PAY.ko;SAVE.kos++;SAVE.pend=by.kos;store()}}}UI.feed((by&&by!==q?by.name:'The storm')+' eliminated '+q.name,by===G.me||q===G.me);
+ if(q.hp<=0){q.hp=0;q.alive=false;q.down=false;q.revive=null;if(by&&by!==q){by.kos++;if(by===G.me){UI.ko(q);Sound.ko();if(G.mode!=='creative'){SAVE.coins+=PAY.ko;SAVE.kos++;SAVE.pend=by.kos;store()}}}UI.feed((by&&by!==q?by.name:G.bomb?'The bomb':'The storm')+' eliminated '+q.name,by===G.me||q===G.me);
   // Everything they carried bursts out in a ring.
   let k=0;const burst=o=>{const w=k++*2.4+q.x,v=R(2,3.6);Loose.toss(spawnLoot(q.x,q.y+1,q.z,o,true),Math.cos(w)*v,R(3.6,5.6),Math.sin(w)*v,0)};
   q.slots.slice(1).forEach(it=>{if(it)burst({id:it.id,r:it.r,n:it.n,clip:it.clip})});for(const t in q.ammo)if(q.ammo[t]>0)burst({id:'ammo',ammo:t,n:q.ammo[t]});if(G.rules.build&&!G.rules.infinite)for(const k in MATS){const n=matCount(q,k);if(n>=10)burst({id:'wood',mat:k,n:Math.min(100,Math.round(n*.6/10)*10||10)})}View.dropActor(q);Revive.wipe(q)}}

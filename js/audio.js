@@ -25,7 +25,7 @@ const Sound={ctx:null,out:null,buf:null,wind:null,storm:null,voices:0,
  // filter, length, loudness, filter kind, and a knock or ring on top for hard floors
  STEPS:{grass:[520,.07,1],wood:[900,.06,1.1,'bandpass',150],stone:[2400,.04,.8,'bandpass',95],road:[1500,.05,.8,'bandpass'],metal:[1800,.05,.8,'bandpass',420],snow:[3600,.13,.7,'highpass'],sand:[1300,.11,.55],mud:[240,.16,1.4],water:[1500,.2,1,'bandpass']},
  surface(a){const h=World.height(a.x,a.z);for(const b of World.near(a.x,a.z,.3))if(Math.abs(b.y1-a.y)<.25&&a.x>b.x0-.3&&a.x<b.x1+.3&&a.z>b.z0-.3&&a.z<b.z1+.3&&b.y1>h+.01){const m=b.piece?b.piece.m:b.mat;return/wood|plank|siding|fabric|rug|bark/.test(m)?'wood':/metal|rust|cobalt|crimson|appliance/.test(m)?'metal':'stone'}
-  return a.y<WATER+.15?'water':a.y<WATER+1.8?'mud':!World.flat&&roadDist(a.x,a.z)<ROAD_HALF+.3?'road':!World.flat&&snowAt(a.x,a.z)>.5?'snow':!World.flat&&desertAt(a.x,a.z)>.5?'sand':'grass'},
+  return a.y<WATER+.15?'water':a.y<WATER+1.8?'mud':!World.flat&&roadDist(a.x,a.z)<ROAD_HALF+.3?'road':!World.flat&&snowAt(a.x,a.z)>.5?'snow':World.mode==='bomb'||!World.flat&&desertAt(a.x,a.z)>.5?'sand':'grass'},
  step(at,loud,who){const a=who||at||G&&G.me,[f,d,v,type,knock]=this.STEPS[a?this.surface(a):'grass'],jit=.9+Math.random()*.2;this.noise(f*jit,d,loud*v,at,type,'step');if(knock)this.noise(knock*jit,d*1.3,loud*.7,at,undefined,'step')},
  click(at){this.noise(3500,.035,.18,at,'highpass',at?undefined:'ui')},
  // One tick per shot, not one per shotgun pellet. A headshot rings higher and a shield sounds glassy.

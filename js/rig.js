@@ -42,7 +42,7 @@ const Rig={
   let pos=small?[-.14,-.14,.52]:id==='launcher'?[-.26,-.2,.62]:[-.15,-.155,.6],rot=[0,.07,0],two=true;
   if(melee){const q=this.view1,[x,y,z,p,w,r]=this.curve('chop',s,s.fromV),calm=s.hit>0?.25:1,t=s.t;
    // Low on the right, head forward and up, with a slow drift as the weight shifts from hand to hand.
-   pos=[q[0]+x+Math.sin(t*.9)*.0035*calm,q[1]+y+Math.sin(t*1.35+.6)*.004*calm,q[2]+z];rot=[q[3]+p+Math.sin(t*1.35)*.012*calm,q[4]+w+Math.sin(t*.9+.4)*.014*calm,q[5]+r+Math.sin(t*.7)*.018*calm];two=true}
+   pos=[q[0]+x+Math.sin(t*.9)*.0035*calm,q[1]+y+Math.sin(t*1.35+.6)*.004*calm,q[2]+z];rot=[q[3]+p+Math.sin(t*1.35)*.012*calm,q[4]+w+Math.sin(t*.9+.4)*.014*calm,q[5]+r+Math.sin(t*.7)*.018*calm];two=!this.oneHand}
   else if(item){const u=ease(s.use);pos=V.mix([-.15,-.17,.52],[-.03,-.16+Math.sin(s.t*9)*.014*u,.4],u);rot=[-.5*u,.1*Math.sin(s.t*4.5)*u,0];two=u>.5}
   else{pos=V.mix(pos,[0,-s.sight,.5],a);rot=V.mix(rot,[0,0,0],a)}
   // Sprinting: long guns cross the body, the pistol points up, the pickaxe pumps.

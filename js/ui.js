@@ -1,6 +1,6 @@
 'use strict';
 // HUD, inventory, maps, lobby and result screens.
-const MODES={br:['Battle Royale','Drop in, loot, build and outlast 39 bots.'],zero:['Zero Build','No building. A recharging overshield and more cover.'],deathrun:['Deathrun','Run, jump and do not touch the lava.'],creative:['Creative','Fly, spawn, build and save your own maps.']};
+const MODES={br:['Battle Royale','Drop in, loot, build and outlast 39 bots.'],zero:['Zero Build','No building. A recharging overshield and more cover.'],deathrun:['Deathrun','Run, jump and do not touch the lava.'],bomb:['Bomb Defusal','Military against Separatists. Plant or defuse, and watch your money.'],creative:['Creative','Fly, spawn, build and save your own maps.']};
 const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{},blips:[],
  el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e},
  toast(t){$('toast').textContent=t;this.toastT=1.8},
@@ -34,9 +34,9 @@ const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{}
  base(){if(this.mapBase)return this.mapBase;const on=Spawn.on;Spawn.on=false;try{return this.chart()}finally{Spawn.on=on}},
  chart(){const c=document.createElement('canvas');c.width=c.height=640;const g=c.getContext('2d'),k=640/(SIZE*2),P=v=>(v+SIZE)*k;
   // The land itself is the same from match to match, so it is painted once and kept; roads, trees and houses go on top.
-  let mark=World.flat?1:0;for(let i=0;i<World.heights.length;i+=97)mark=(mark*31+World.heights[i]*100|0)|0;
+  let mark=World.mode==='bomb'?2:World.flat?1:0;for(let i=0;i<World.heights.length;i+=97)mark=(mark*31+World.heights[i]*100|0)|0;
   if(this.landKey!==mark){this.landKey=mark;const n=214,land=this.land=document.createElement('canvas');land.width=land.height=n;const lg=land.getContext('2d'),img=lg.createImageData(n,n),d=img.data,GR=[127,163,79],WO=[85,124,62],SA=[220,191,133],SN=[236,242,248];
-   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const wx=(x*3+1.5)/k-SIZE,wz=(y*3+1.5)/k-SIZE,o=(y*n+x)*4;let r,q,b;if(World.flat&&World.height(wx,wz)>=WATER){const h=World.height(wx,wz);r=122+h*2;q=154+h*2;b=76+h}else if(World.height(wx,wz)<WATER){r=44;q=102;b=132}
+   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const wx=(x*3+1.5)/k-SIZE,wz=(y*3+1.5)/k-SIZE,o=(y*n+x)*4;let r,q,b;if(World.flat&&World.height(wx,wz)>=WATER){const h=World.height(wx,wz);r=122+h*2;q=154+h*2;b=76+h;if(World.mode==='bomb'){r=214;q=186;b=138}}else if(World.height(wx,wz)<WATER){r=44;q=102;b=132}
      else{const f=forestAt(wx,wz),s=Math.max(desertAt(wx,wz),causeway(wx,wz)),w=snowAt(wx,wz),sh=clamp(1+(World.height(wx-4,wz-4)-World.height(wx+4,wz+4))*.045,.65,1.3),at=i=>{let v=GR[i]+(WO[i]-GR[i])*f;v+=(SA[i]-v)*s;v+=(SN[i]-v)*w;return Math.min(255,v*sh)};r=at(0);q=at(1);b=at(2)}
      d[o]=r|0;d[o+1]=q|0;d[o+2]=b|0;d[o+3]=255}lg.putImageData(img,0,0)}
   g.imageSmoothingEnabled=false;g.drawImage(this.land,0,0,642,642);g.imageSmoothingEnabled=true;
