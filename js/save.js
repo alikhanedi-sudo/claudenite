@@ -56,6 +56,10 @@ const Saver={
  code(){const o={};for(const k of this.PROGRESS)if(k!=='history')o[k]=SAVE[k];const b=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return'CLAUDENITE-'+this.sum(b)+'-'+b},
  load(text){const m=/CLAUDENITE-([a-z0-9]+)-([A-Za-z0-9+/=]+)/.exec(String(text).replace(/\s+/g,''));if(!m||this.sum(m[2])!==m[1])return false;let o;try{o=JSON.parse(decodeURIComponent(escape(atob(m[2]))))}catch(e){return false}
   if(!Array.isArray(o.owned))return false;o.coins=Math.max(+o.coins||0,SAVE.coins);o.tokens=Math.max(+o.tokens||0,SAVE.tokens);o.progAt=Date.now();this.merge(o);this.write();this.refresh();return true},
+ // The owner's code shows unreleased items outside Claude, on this device only. The game holds just its fingerprint, never the code.
+ OWNER:'3707e6550ce99eee3162738ea9383480232569c46e0da28e26c92be230be0e84',
+ async unlock(code){try{const text=code||localStorage.getItem('claudenite-owner');if(!text||DEV)return false;const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text.trim().toUpperCase()));
+  if([...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')!==this.OWNER)return false;DEV=DEV||'code';if(code)localStorage.setItem('claudenite-owner',code);return true}catch(e){return!!DEV}},
  // ---- the Save page in Settings ----
  page(panel,el){const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),line=(a,b)=>{const d=el('div','','set');d.append(el('span',a,'lab'),el('b',b));panel.append(d)};
   panel.append(el('h3','Your progress'));line('Coins','🪙 '+SAVE.coins);line('Outfits, pickaxes and emotes',String(SAVE.owned.length)+' bought');line('Matches · wins · KOs',SAVE.played+' · '+SAVE.wins+' · '+SAVE.kos);
@@ -67,14 +71,14 @@ const Saver={
   // The code is only made, shown and copied after the warning has been accepted.
   copy.onclick=()=>{msg.textContent='';const yes=el('button','I understand, copy it','danger'),no=el('button','Cancel'),r=el('div','','row');r.append(no,yes);warn.replaceChildren(el('b','DO NOT SHARE YOUR ACCOUNT CODE.'),el('p','Anyone who has it can load a copy of your account, with your coins, outfits and progress. Nobody from Claudenite will ever ask for it. To add friends, use your friend code instead.'),r);warn.hidden=false;no.focus();
    no.onclick=()=>{warn.hidden=true;copy.focus()};yes.onclick=()=>{warn.hidden=true;box.value=this.code();const done=()=>msg.textContent='Copied. Keep it private, like a password.',fail=()=>msg.textContent='Your code is in the box: hold it to copy. Keep it private.';Clip.copy(box.value,box).then(ok=>ok?done():fail())}};
-  use.onclick=()=>{if(!box.value.trim()){msg.textContent='Paste a code into the box first.';return}if(this.load(box.value)){Settings.open();say('Account code loaded')}else msg.textContent='That code is not complete. Copy the whole thing and try again.'};
+  use.onclick=async()=>{if(!box.value.trim()){msg.textContent='Paste a code into the box first.';return}if(await this.unlock(box.value)){Settings.open();Lobby.toast('Unreleased items unlocked')}else if(this.load(box.value)){Settings.open();say('Account code loaded')}else msg.textContent='That code is not complete. Copy the whole thing and try again.'};
   const put=el('button','Paste');put.onclick=()=>Clip.paste(box,msg);row.append(copy,put,use);msg.setAttribute('aria-live','polite');panel.append(box,row,warn,msg)},
  async start(){Accounts.load();let had=null;try{had=localStorage.getItem(this.KEY)}catch(e){}let old=this.parse(had);if(old&&Accounts.cur!=='s1')this.merge({...old,progAt:Math.max(1,old.progAt||0)});
   if(!old){try{old=this.parse(localStorage.getItem(this.KEY+'-backup'))}catch(e){}if(old)this.merge({...old,progAt:Math.max(1,old.progAt||0)},true)}
   if(!SAVE.progAt&&(SAVE.played||SAVE.owned.length||SAVE.coins))SAVE.progAt=1;this.fresh=!old;if(old)this.at=old.savedAt||Date.now();this.last=this.sig();this.settle();
   document.addEventListener('visibilitychange',()=>{if(document.hidden){this.write();this.push()}});addEventListener('pagehide',()=>this.write());
   try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch(e){}
-  const slot=Accounts.cur,second=this.parse(await this.get(Accounts.store()));if(slot!==Accounts.cur){this.connect();return}if(second){if(this.merge(second,this.fresh)){this.note='Progress restored';this.refresh()}this.fresh=false;this.last=this.sig()}
+  await this.unlock();const slot=Accounts.cur,second=this.parse(await this.get(Accounts.store()));if(slot!==Accounts.cur){this.connect();return}if(second){if(this.merge(second,this.fresh)){this.note='Progress restored';this.refresh()}this.fresh=false;this.last=this.sig()}
   this.connect()},
  // Tokens earned in a match that was left early still count for the next one.
  settle(){if(SAVE.pend>0){SAVE.tokens=SAVE.pend;SAVE.pend=0;this.write()}}};
