@@ -106,3 +106,11 @@
 // Not released: only the owner sees it in the Locker.
 OUTFITS.developer={n:'Developer',npc:true,about:'Unreleased. Black hoodie, headset and green shades.',color:'#16181d',pants:'#23262d',boot:'#101114',gear:'#1d2026',accent:'#39ff88',wear:'hood',noVest:true,noPack:true,noHolster:true,shoes:['#1d2026','#39ff88','#e8ecf2'],
  head(g){Kit.hair(g,'#2a1c14','swept');Kit.shades(g,'#111318','#39ff88');Kit.headset(g,'#23262d')}};
+// Not released either. "Borz" is Chechen for wolf: a wool papakha and the Ichkerian flag across the back of the jacket.
+OUTFITS.borz={n:'Borz',npc:true,about:'Unreleased. Black jacket, wool papakha and the Ichkerian flag on the back.',color:'#1b1e22',pants:'#2b3037',boot:'#17181b',gear:'#24282d',glove:'#1d2024',accent:'#1c9a4b',trim:'#1c9a4b',wear:'zip',noVest:true,noPack:true,noHolster:true,noKnees:true,
+ head(g){const n=Geo.lo||Geo.mid?14:44,W='#2a2624',curl=(i,j)=>Math.abs(Math.sin((i%n)*12.9+j*78.2)*437.5)%1;Kit.hair(g,'#1d1512','under');Kit.beard(g,'#1d1512',{len:.03});
+  // curly wool: a tall hat a little wider at the top, with a flat crown
+  g.sheet('knit',W,8,n,(j,i)=>{const a=i/n*Math.PI*2,p=Skull.point(a,.236,.02),k=[.97,1.02,1.05,1.08,1.1,1.05,.7,.01][j]+(j>0&&j<6?curl(i,j)*.04-.02:0);return[p[0]*k,[.222,.24,.27,.302,.334,.354,.36,.357][j],p[2]*k]},{wrap:true,tone:(j,i)=>shade(W,.9+curl(i,j)*.35)})},
+ extra(J){const t=J.torso,T=Tailor,lean=Geo.lo||Geo.mid,R=lean?5:11,C=lean?7:15,w=.165,y0=.17,h=.225;Kit.zip(J,'#1b1e22');
+  const flag=(col,a,b,rows,off)=>t.sheet('cloth',col,rows,C,(j,i)=>{const x=(.5-i/(C-1))*2*w,y=y0+h*(a+(b-a)*j/(rows-1));return[x,y,T.z(x,y,true)-off]},{});
+  flag('#1c9a4b',0,1,R,.012);['#f6f6f2','#d3232f','#f6f6f2'].forEach((c,i)=>flag(c,.16+i*.09,.25+i*.09,2,.0135))}};
