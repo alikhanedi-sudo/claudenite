@@ -63,6 +63,8 @@ const Accounts={
  plain:t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),
  search(text){const[,n,tag]=/^(.*?)\s*(?:#\s*(\d{0,4}))?$/.exec(this.plain(text))||[];if(!n||n.length<2)return[];const mine=this.me()?.id,rank=c=>{const p=this.plain(c.n);return p===n?0:p.startsWith(n)?1:2};
   return[...this.cards.values()].filter(c=>!c.own&&c.i!==mine&&this.plain(c.n).includes(n)&&(!tag||this.tag(c.i).startsWith(tag))).sort((a,b)=>rank(a)-rank(b)||b.at-a.at).slice(0,8)},
+ // The developer's account. The name alone unlocks nothing: anyone can type a name, so Shop.open also needs DEV.
+ dev(){return this.plain(SAVE.name)==='invaderdudedev'},
  // One name, one player. Capitals, accents and extra spaces do not make a name different.
  owner(name,id=this.me()?.id){const n=this.plain(this.clean(name));if(this.list.some(a=>!a.gone&&a.id!==id&&this.plain(a.name||'')===n))return{own:true};return[...this.cards.values()].find(c=>c.i!==id&&!this.list.some(a=>a.id===c.i)&&this.plain(c.n)===n)||null},
  async free(name,id){const n=this.plain(this.clean(name));if(n==='player')return'Pick a name of your own.';if(this.db)await Promise.race([this.look(true),new Promise(r=>setTimeout(r,5000))]);const o=this.owner(name,id);return!o?'':o.own?'You already use that name on another account.':'That name is taken. Try another one.'},

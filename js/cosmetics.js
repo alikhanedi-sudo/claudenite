@@ -73,12 +73,12 @@ const PICKAXES={
  'pickaxe-dev':{n:'Debugger',about:'Unreleased. A black wrench with a green light.',npc:true,ping:[988,1480]}};
 const GOODS={outfit:OUTFITS,emote:EMOTES,pickaxe:PICKAXES};
 // ---- what you own ----
-// True only for the game's owner: shows what is not released (marked npc). Cosmetic only; the checks are in save.js.
+// True only for the game's owner, and only counts on the InvaderdudeDEV account (Accounts.dev): shows what is not released (marked npc). Cosmetic only; the checks are in save.js.
 // 'code' means unlocked with the owner's code outside Claude, where Vesna stays a trader only.
 let DEV=false;
 const Shop={
  key:(kind,id)=>kind[0]+':'+id,
- open:it=>!it.npc||DEV===true||DEV==='code'&&it!==OUTFITS.vesna,
+ open:it=>!it.npc||!!DEV&&Accounts.dev()&&(DEV===true||it!==OUTFITS.vesna),
  owns(kind,id){const it=GOODS[kind][id];return!!it&&this.open(it)&&(it.npc||(it.wins?SAVE.wins>=it.wins:!it.price||SAVE.owned.includes(this.key(kind,id))))},
  buy(kind,id){const it=GOODS[kind][id];if(!it||it.wins||this.owns(kind,id)||SAVE.coins<it.price)return false;SAVE.coins-=it.price;SAVE.owned.push(this.key(kind,id));store();return true},
  equip(kind,id){if(!this.owns(kind,id))return false;SAVE[kind]=id;store();return true},

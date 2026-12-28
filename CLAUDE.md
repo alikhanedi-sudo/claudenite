@@ -19,7 +19,7 @@ Each file starts with a comment saying what it does.
 
 ## itch.io
 `sh tools/itch.sh` builds claudenite-itch.zip to upload. Parties there connect browser to browser; they cannot join parties inside Claude.
-The owner sees unreleased items there (all but Vesna) by loading an owner code in Settings, Save. Only its SHA-256 is in save.js; never commit the code itself.
+The owner sees unreleased items there (all but Vesna) by loading an owner code in Settings, Save. It counts only on the account named InvaderdudeDEV (also inside Claude), never by the name alone. Only its SHA-256 is in save.js; never commit the code itself.
 
 ## Rules from the user
 - Reuse existing systems first; never duplicate; smallest change that fully works; remove redundant code after big updates.
