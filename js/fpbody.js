@@ -1,40 +1,60 @@
 'use strict';
-// First person with a body. Your arms start at your own shoulders, and the body under the camera is the same one everybody else sees.
+// First person is your own character, seen from its own eyes: the same skeleton, skin and clothes everybody else sees, in the same world.
+// Rig.view says where the gun belongs in front of the eyes. The body is then built up to it: the back and chest turn, lean and breathe,
+// the hips hang below them, the legs reach for the floor, and each arm is solved from its real shoulder to its place on the gun.
 const Body={
- extra:[[0,0,0],[0,0,0]],UP:.33,FORE:.31,sh:{L:[.24,-.2,-.1],R:[-.24,-.2,-.1]},down:0,pitch:0,lean:0,back:0,sink:0,
+ extra:[[0,0,0],[0,0,0]], // how far each elbow is pushed by recoil and running (viewmotion.js)
+ yaw:0,pitch:0,at:-9,chest:0,hip:0,tuck:0,off:0,
+ M:null,wrap:a=>Math.atan2(Math.sin(a),Math.cos(a)),
  // How far you are looking down: 0 at the horizon, 1 at your feet.
- look(p){return smooth((-p-.3)/.85)},
- // Where the shoulders are as the camera sees them. Body space first (feet at 0, z ahead), then turned with the view.
- place(v,a,P,eyeY){this.swing=null;for(const q of this.extra)q.fill(0);const p=clamp(G.pitch+(a.kick||0),-1.3,1.3),d=this.look(p),lean=.1+.3*d,hip=P.hips.y+.1,L=.42,y=hip+Math.cos(lean)*L,back=.09+.15*d;
-  // Crouched, the camera is lower than a real back can fold, so the body sinks with it.
-  this.sink=Math.min(0,eyeY-.19-y);this.lean=lean;this.back=back;this.down=d;this.pitch=p;const c=Math.cos(p),s=Math.sin(p),Y=y+this.sink-eyeY,Z=-back-Math.sin(lean)*L;
-  for(const[n,e]of[['L',1],['R',-1]])this.sh[n]=[e*.235,Y*c-Z*s,Y*s+Z*c]},
- // Straight down as the camera sees it, so elbows hang whichever way you look.
- pole(e){const c=Math.cos(this.pitch),s=Math.sin(this.pitch),y=-1,z=-.25;return[e*.62,y*c-z*s,y*s+z*c]},
- // Posed from the hand, as shooters do it: the forearm runs down and out to a bent elbow, so it is never a straight pole
- // and never points at the eye. Looking down blends to a real shoulder-to-hand solve, so the arms meet the body.
- solve(left,w){const V=Rig.v,e=left?1:-1,U=this.UP,F=this.FORE,sw=this.swing,p=sw?.[0]||0,turn=sw?.[1]||0;
-  // The swing moves the elbow: out and up on the wind-up, in and down through the blow.
-  let elbow=V.add(w,V.mul(V.norm([e*(.6+Math.max(0,-p)*.35)+turn*.2,-.66+Math.max(0,-p)*.2-Math.max(0,p)*.15,-.45]),F));elbow=V.add(elbow,this.extra[left?0:1]);let S=V.add(elbow,V.mul(V.norm([e*.25,-.8,-.55]),U));
-  const k=this.down;if(k>0){const R=this.sh[left?'L':'R'],d=V.sub(w,R),l=Math.hypot(...d),most=(U+F)*.96,at=l>most?V.add(R,V.mul(d,Math.min(.13,l-most)/l)):R,q=Rig.ik(at,w,this.pole(e),U,F);elbow=V.mix(elbow,q.elbow,k);S=V.mix(S,at,k)}
-  return{S,e:elbow}},
- arm(view,arm,left,w){const{S,e}=this.solve(left,w),V=Rig.v,a=V.sub(e,w),b=V.sub(S,e),la=Math.hypot(...a)||1,lb=Math.hypot(...b)||1;arm.sleeve.position.set(...w);view.aimBone(arm.sleeve,V.mul(a,1/la));arm.sleeve.scale.y=la/this.FORE;
-  arm.upper.visible=arm.sleeve.visible;arm.upper.position.set(...e);view.aimBone(arm.upper,V.mul(b,1/lb));arm.upper.scale.y=lb/this.UP},
- // The part from the elbow to the shoulder, along -y like the forearm.
- shape(L,left){const g=new Geo(),c=L.color;g.ball('cloth',c,0,0,0,.0515,.05,.0505,{rows:7,seg:22});g.loft('cloth',c,[[-.35,.03,.03],[-.335,.062,.062],[-.29,.0735,.071],[-.2,.0665,.0645],[-.1,.058,.0565],[-.02,.0515,.0505],[.012,.045,.045]],{seg:22,sub:2,folds:[.05,40,left?2:5]});g.loft('cloth',L.trim,[[-.075,.0585,.057],[-.068,.0605,.059],[-.02,.055,.054],[-.013,.0525,.0515]],{seg:22});return g}
+ look:p=>smooth((-p-.2)/.85),
+ // How far the left shoulder is turned toward the target. Pistols are held square on.
+ BLADE:{rifle:.5,smg:.42,shotgun:.5,sniper:.52,launcher:.3},
+ // Everything the pose places in front of the eyes, moved with the gun when the gun itself is turned and shifted.
+ carry(P,pos,rot){const V=Rig.v,g=P.gun;for(const n of['left','right','restL','restR'])if(P[n])P[n]=Rig.at(pos,rot,Joints.unturn(V.sub(P[n],g.pos),...g.rot));P.gun={pos,rot}},
+ // Up against a wall there is no room for a long gun: it is drawn in and the muzzle dips, unless you are aiming.
+ wall(P,u,aim,dt){let want=0;if(u&&u.muzzle>.1){const cam=View.cam.position,p=View.tmp.set(...Rig.at(P.gun.pos,P.gun.rot,[0,u.bore,u.muzzle+.1])).applyMatrix4(this.M.eye),l=p.distanceTo(cam);p.sub(cam).divideScalar(l);want=Math.max(0,l-World.ray(cam.x,cam.y,cam.z,p.x,p.y,p.z,l).t)}
+  this.tuck=Anim.damp(this.tuck,want,want>this.tuck?26:11,dt);if(this.tuck<.004)return;
+  const back=Math.min(this.tuck,.09),dip=Math.acos(clamp(1-(this.tuck-back)*(1-aim)/Math.max(.2,u?.muzzle||.5),.35,1)),{pos,rot}=P.gun;this.carry(P,[pos[0],pos[1]-dip*.03,pos[2]-back],[rot[0]+dip,rot[1]+dip*.35,rot[2]])},
+ // Where the chest is, seen from the feet.
+ spine(v){const m=this.M,j=v.j;m.up.identity();for(const o of[j.hips,j.torso,j.mid,j.mid.inner,j.chest,j.chest.inner]){o.updateMatrix();m.up.multiply(o.matrix)}return m.up},
+ // The ankle of a leg as posed, so that it can stay there when the hips move.
+ ankle(P,side){const V=Rig.v,n=side<0?'R':'L',O=[0,0,0],h=P.hips;return V.add([h.x||0,h.y-.035,h.z||0],Rig.at(O,h.rot,V.add([side*.105,-.02,0],Rig.at(O,P['leg'+n],V.add([0,-Rig.THIGH,0],Rig.at(O,P['shin'+n],[0,-Rig.SHIN,0]))))))},
+ pose(v,s,dt){const m=this.M||(this.M={eye:new THREE.Matrix4(),up:new THREE.Matrix4(),body:new THREE.Matrix4(),in:new THREE.Matrix4(),e:new THREE.Euler()}),V=Rig.v,cam=View.cam,u=v.gun?.userData,o=v.o,S=Rig.SHOULDER,item=s.gun||s.id,kind=kin(item);
+  // ---- looking round ---- the chest follows the eyes a moment later, and the hips after that
+  const on=s.t-this.at<.5&&s.t>=this.at,turn=on?this.wrap(G.yaw-this.yaw):0,tip=on?G.pitch-this.pitch:0,T=Math.max(dt,.001);this.yaw=G.yaw;this.pitch=G.pitch;this.at=s.t;
+  this.chest=clamp(Anim.damp((on?this.chest:0)+turn,0,15,dt),-.3,.3);this.hip=clamp(Anim.damp((on?this.hip:0)+turn,0,8,dt),-.55,.55);s.turnX=turn/T;s.turnY=tip/T;s.own=true;
+  const P=Rig.pose(s),E=s.bare?Bare.view(s,P):Rig.view(s);// The gun points where the bullets go, not where the eyes do: under automatic fire it climbs and sways through the spray pattern.
+  cam.updateMatrixWorld();m.eye.makeRotationFromEuler(m.e.set(-clamp(G.pitch+Recoil.gunUp,-1.3,1.3),G.yaw+Recoil.gunSide,0,'YXZ')).setPosition(cam.position);this.wall(E,u,s.bare?1:ease(s.aim),dt);
+  // ---- the upper body ----
+  const p=clamp(Math.asin(clamp(-cam.matrixWorld.elements[9],-1,1)),-1.3,1.3),d=this.look(p),up=Math.max(0,p),a=ease(s.aim),load=s.reloadW?ease(s.reloadW):0,ph=s.phase,go=clamp(s.speed/6,0,1.2)*(1-s.air)*(1-s.slide),run=ease(s.sprint)*go*(1-a),R=Motion.s,sw=s.id==='pickaxe'?Rig.curve('chop',s,s.fromV).slice(6):[0,0],breath=Math.sin(s.t*1.7)*(1-clamp(go,0,1)),
+   blade=E.two?(this.BLADE[kind]||0)*(1-run*.55)*(1-load*.35)*(1-d*.35):0,h=P.hips.rot,
+   lean=.07+run*.13+s.crouch*.12*(1-d)+s.land*.13+s.slide*.1-up*.62-d*.3+breath*.008+sw[0]*.13-R.back.x*1.3-R.up.x*.12,yaw=-blade-this.chest+sw[1]*.3+Math.sin(ph)*(.035*go+.09*run)+R.side.x*.6,roll=clamp(-s.moveS*.008,-.05,.05)+Math.sin(ph)*.02*go+R.roll.x*.4;
+  const feet=[this.ankle(P,1),this.ankle(P,-1)];h[0]*=.5;h[1]=h[1]*.6-this.hip;h[2]*=.6;P.torso=[lean-h[0],yaw-h[1],roll-h[2]];P.chest=[0,0,0];P.own=true;View.spine(v,P,1);
+  // The shoulders hang below and behind the eyes. Looking up the whole back leans with the view; looking down the chin goes out over the chest.
+  const C=m.body.copy(this.spine(v)),c=Math.cos(up*.62),q=Math.sin(up*.62),sy=-.205-.03*d-.04*up-Math.abs(Math.sin(ph))*.008*go+breath*.003,sz=-.095-.125*d-.05*up,X=C.elements;o.updateMatrix();m.in.copy(o.matrix).invert().multiply(m.eye);const A=m.in.elements;
+  const want=[A[12],A[13]+sy*c+sz*q,A[14]+sz*c-sy*q],mid=[X[4]*S[1]+X[12],X[5]*S[1]+X[13],X[6]*S[1]+X[14]],move=V.sub(want,mid);
+  // ---- the hands ---- out of reach, the shoulders lean in a little, and past that the gun comes closer: an arm never grows
+  const H=Grip.hold(item);if(!s.bare){const k=this.off=Anim.damp(this.off,E.two||s.reloadW>0?0:1,12,dt);E.off=k;if(!E.two)E.left=V.mix(E.restL,E.left,k)}
+  const from=move.slice(),wrist=[[E.left,E.restL,H.L],[E.right,E.restR,H.R]].map(([w,r,h])=>{const b=s.bare?w:V.add(Rig.at(E.gun.pos,E.gun.rot,Grip.wrist(h)),V.sub(w,r));return View.tmp.set(...b).applyMatrix4(m.in).toArray()}),pull=[0,0,0],
+   over=(most,k,to)=>{for(let n=0;n<3;n++)for(const i of[0,1]){if(i===0&&E.off>.5)continue;const e=i?-S[0]:S[0],D=[0,1,2].map(r=>wrist[i][r]+pull[r]-X[r]*e-mid[r]-move[r]),l=Math.hypot(...D);if(l>most)for(let r=0;r<3;r++)to[r]+=D[r]/l*(l-most)*k}},reach=Rig.UPPER+Holds.REACH;
+  over(reach*.95,.8,move);const push=V.sub(move,from),far=Math.hypot(...push),ok=Math.min(1,.055/(far||1));for(let r=0;r<3;r++)move[r]=from[r]+push[r]*ok;move[1]=Math.min(move[1],from[1]+.012);
+  over(reach*1.02,-.8,pull);if(pull.some(v=>v)){const b=View.tmp.set(...pull),l=b.length();b.transformDirection(m.up.copy(m.in).invert()).multiplyScalar(l);const by=b.toArray();E.gun.pos=V.add(E.gun.pos,by);for(const n of['left','right','restL','restR'])if(E[n])E[n]=V.add(E[n],by)}
+  P.hips.x=(P.hips.x||0)+move[0];P.hips.y+=move[1];P.hips.z=(P.hips.z||0)+move[2];X[12]+=move[0];X[13]+=move[1];X[14]+=move[2];
+  // Feet stay where they were: only the knees and hips give.
+  feet.forEach((f,i)=>Rig.reach(P,i?-1:1,f));
+  // ---- from the eyes' space into the chest's ----
+  m.in.premultiply(m.up.copy(C).invert());const into=w=>View.tmp.set(...w).applyMatrix4(m.in).toArray(),away=w=>View.tmp.set(...w).transformDirection(m.in).toArray();
+  const g=E.gun;m.up.makeRotationFromEuler(m.e.set(...g.rot,'XYZ')).premultiply(m.in);m.e.setFromRotationMatrix(m.up,'XYZ');
+  if(!s.bare){Object.assign(P,E);if(E.lev)P.lev=V.mul(away(E.lev),Math.hypot(...E.lev));P.restL=into(E.restL);P.restR=into(E.restR)}
+  P.gun={pos:into(g.pos),rot:[m.e.x,m.e.y,m.e.z]};P.left=into(E.left);P.right=into(E.right);P.openL=P.openR=false;Holds.solve(P,s);
+  // Recoil and running push the elbows, which swing round the line from shoulder to wrist, so no bone changes length.
+  for(const w of P.hold){const sh=[w.left?S[0]:-S[0],S[1],S[2]];w.arm=Rig.ik(sh,w.w,V.sub(V.add(w.arm.elbow,V.mul(this.extra[w.left?0:1],2)),sh),Rig.UPPER,Holds.REACH)}
+  View.pose(v,P,dt)}
 };
-// The forearm now ends in an elbow instead of running off the screen.
-Grip.sleeve=function(look,left){const g=new Geo(),{color,trim}=look;
- g.loft('matte',shade(look.glove,.85),[[-.075,.0325,.0305],[-.034,.03,.028],[-.012,.0282,.0258],[.012,.0258,.0232]],{seg:22});g.loft('cloth',trim,[[-.076,.037,.035],[-.072,.0392,.0372],[-.052,.0388,.0366],[-.048,.036,.0338]],{seg:22});
- g.loft('cloth',color,[[-.318,.046,.0455],[-.29,.0505,.0495],[-.23,.0525,.051],[-.16,.049,.0475],[-.11,.0435,.042],[-.066,.038,.036]],{seg:22,sub:2,folds:[.05,46,left?1:3]});if(look.accent)g.loft('cloth',look.accent,[[-.178,.0512,.0495],[-.156,.0498,.0482]],{seg:22,cap:false});g.rbox('matte',shade(color,1.16),left?.028:-.028,-.21,.04,.045,.066,.012,.005);
- if(left){g.loft('matte','#14161a',[[-.03,.0318,.0298],[-.014,.0311,.0291]],{seg:22,sq:2.4});g.rbox('metal','#3a4048',.0,-.022,.0338,.031,.031,.011,.005);g.rbox('glass','#6fe0c8',0,-.022,.0398,.023,.023,.003,.002)}return g};
-{const vm=View.viewModel;View.viewModel=function(look){const had=this.vm,m=vm.call(this,look);if(m!==had||!m.arms[0].upper)m.arms.forEach((arm,i)=>{const g=new THREE.Group();m.root.add(g);this.meshes(this.shapes('up'+(i===0)+m.tag,()=>Kit.level(false,()=>Body.shape(m.L,i===0))),g,false);arm.upper=g});return m};
- // Closer to the chest than before: an arm is only so long.
- const near={rifle:-.075,shotgun:-.085,sniper:-.06,smg:-.03,pistol:-.02,pickaxe:-.13,launcher:-.1};
- const view=Rig.view;Rig.view=function(s){Body.swing=s.id==='pickaxe'&&s.hit>0?this.curve('chop',s,s.fromV).slice(6):null;const P=view.call(this,s),k=(near[s.id]||0)*(1-ease(s.aim));if(k){P.gun.pos=[P.gun.pos[0],P.gun.pos[1],P.gun.pos[2]+k];for(const n of['left','right','restL','restR'])if(P[n])P[n]=[P[n][0],P[n][1],P[n][2]+k]}return P};
- View.toElbow=(left,w)=>{const{e}=Body.solve(left,w),d=Rig.v.sub(e,w);return Rig.v.norm(d)};
- const fp=View.firstPerson;View.firstPerson=function(v,a,dt,aspect){const m=fp.call(this,v,a,dt,aspect);
-  // The arms and the body share one lens when you look down, so they meet at the shoulder.
-  const f=62+(this.cam.fov-62)*Math.max(Body.down,.25)+SAVE.vmFov*(1-ease(v.anim.aim));
-  // Your own placement of the arms and gun; aiming goes back to the sights.
-  const off=.008*(1-ease(v.anim.aim));m.root.position.set(SAVE.vmX*off,SAVE.vmY*off,-SAVE.vmZ*off);if(Math.abs(m.cam.fov-f)>.05){m.cam.fov=f;m.cam.updateProjectionMatrix()}return m}}
+{// Closer to the chest than the drawing of the pose itself: an arm is only so long.
+ const near={rifle:-.115,shotgun:-.13,sniper:-.1,smg:-.055,pistol:-.045,pickaxe:-.15,launcher:-.14};
+ const view=Rig.view;Rig.view=function(s){const P=view.call(this,s),k=(near[s.id]||0)*(1-ease(s.aim)*.6),off=.008*(1-ease(s.aim)),d=[-SAVE.vmX*off,SAVE.vmY*off+(s.id==='pickaxe'?.05:0),k+SAVE.vmZ*off];
+  P.gun.pos=this.v.add(P.gun.pos,d);for(const n of['left','right','restL','restR'])P[n]=this.v.add(P[n],d);return P};
+ // Your own head is not drawn, but it still throws a shadow.
+ View.ownHead=function(v,fp){if(!!v.ghost===fp)return;v.ghost=fp;const g=skin=>this.mats['ghost'+skin]||(this.mats['ghost'+skin]=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,skinning:skin}));v.j.neck.traverse(m=>{if(m.isMesh){if(fp){m.userData.worn=m.material;m.material=g(!!m.isSkinnedMesh)}else m.material=m.userData.worn}})}}

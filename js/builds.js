@@ -28,19 +28,28 @@ const Builds={
   else{const t=-Math.atan(this.RISE),l=Math.hypot(4,3),w=s===1?2:4,x=s===1?-1:0,on=(a,u)=>[1.5+Math.sin(-t)*a+Math.cos(t)*u,Math.cos(t)*a-Math.sin(-t)*u];const put=(dx,a,u,W,H,D2,tone)=>{const[y,z]=on(a,u);b(x+dx,y,z,W,H,D2,tone,t)};
    put(0,0,-.07,w,.1,l,1);if(!low){for(const e of[-1,1])put(e*(w/2-.09),0,-.08,.18,.2,l,L);for(let i=0;i<7;i++)put(0,-l/2+.36+i*.71,-.005,w-.36,.05,.09,D);for(const a of[-1.6,1.6])put(0,a,-.17,w-.3,.12,.14,D)}}
   return o.map(q=>q.map((v,i)=>i<6?v*this.K:v))},
+ // ---- going up ---- A new piece is put together in front of you: the boards shoot out of the ground one after another, then the frame snaps on.
+ // Only the drawing: it is solid from the moment it is placed.
+ RISE_T:.36,
+ // The same look with every big sheet cut into boards. Each part gets [axis it grows along, delay, seconds].
+ boards(p){const out=[],n=5,wall=p.type==='wall';for(const q of this.look(p)){const[x,y,z,w,h,d,t,tilt]=q,big=t===1&&(wall?w*h:w*d)>2;
+   if(!big){const long=w>=h&&w>=d?'w':h>=d?'h':'d';out.push([...q,long,.13+(out.length*37%5)*.014,.1]);continue}
+   for(let i=0;i<n;i++)out.push([x+((i+.5)/n-.5)*w,y,z,w/n*.985,h,d,t*(i&1?.95:1.03),tilt,wall?'h':'d',i*.028,.15])}return out},
+ // How far out a part is after a while: fast, a touch too far, then settled.
+ grown(age,at,len){const u=clamp((age-at)/len,0,1)-1;return Math.max(.001,1+2.2*u*u*u+1.2*u*u)},
  // ---- the batch ----
  // One batch for each material.
  CAP:4096,all:{},batch(k='wood'){const V=View,old=this.all[k];if(old&&old.scene===V.scene)return old;const skin=MATS[k].skin,m=new THREE.InstancedMesh(Fast.share(V.geo.box),V.material(skin,true),this.CAP);m.setColorAt(0,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.visible=false;V.scene.add(m);
   return this.all[k]={scene:V.scene,m,free:[],top:0,o:new THREE.Object3D(),c:new THREE.Color(),base:new THREE.Color(V.SKINS[skin][0])}},
- show(p){if(!View.scene||!View.ready&&View.ready!==undefined&&!G.live)return;this.hide(p);const B=this.batch(p.m),L=this.look(p);p.slots=L.map(()=>B.free.pop()??(B.top<this.CAP?B.top++:-1));p.looks=L;p.seen=B;this.write(p,1);B.m.count=B.top;B.m.visible=B.top>0},
- write(p,k,dx=0,dz=0){const B=p.seen,yaw=Math.atan2(p.fx,p.fz),c=Math.cos(yaw),s=Math.sin(yaw),a=B.m.instanceMatrix.array,hurt=.55+.45*clamp((p.hp??MATS[p.m||'wood'].hp)/MATS[p.m||'wood'].hp,0,1);let lo=1e9,hi=-1;
-  p.looks.forEach(([x,y,z,w,h,d,t,tilt],i)=>{const n=p.slots[i];if(n<0)return;/* scale, tilt about x, turn about y, move: written straight into the batch */const C=Math.cos(tilt),S=Math.sin(tilt),q=n*16,X=x*k,Z=z*k,mid=1.5*this.K,Y=mid+(y-mid)*k;w*=k;h*=k;d*=k;
+ show(p){if(!View.scene||!View.ready&&View.ready!==undefined&&!G.live)return;this.hide(p);const B=this.batch(p.m),fresh=G.live&&G.t-(p.born??-9)<.03&&!p.up,L=fresh?this.boards(p):this.look(p);p.up=fresh;p.slots=L.map(()=>B.free.pop()??(B.top<this.CAP?B.top++:-1));p.looks=L;p.seen=B;this.write(p,1,0,0,fresh?0:9);B.m.count=B.top;B.m.visible=B.top>0},
+ write(p,k,dx=0,dz=0,age=9){const B=p.seen,yaw=Math.atan2(p.fx,p.fz),c=Math.cos(yaw),s=Math.sin(yaw),a=B.m.instanceMatrix.array,hurt=.55+.45*clamp((p.hp??MATS[p.m||'wood'].hp)/MATS[p.m||'wood'].hp,0,1);let lo=1e9,hi=-1;
+  p.looks.forEach(([x,y,z,w,h,d,t,tilt,grow,at,len],i)=>{const n=p.slots[i];if(n<0)return;if(grow){const e=this.grown(age,at,len);/* boards grow from their foot, the frame from its middle */if(grow==='w')w*=e;else if(grow==='h'){y-=h*(1-e)/2;h*=e}else{const a=d*(1-e)/2;y+=Math.sin(tilt)*a;z-=Math.cos(tilt)*a;d*=e}}/* scale, tilt about x, turn about y, move: written straight into the batch */const C=Math.cos(tilt),S=Math.sin(tilt),q=n*16,X=x*k,Z=z*k,mid=1.5*this.K,Y=mid+(y-mid)*k;w*=k;h*=k;d*=k;
    a[q]=c*w;a[q+1]=0;a[q+2]=-s*w;a[q+3]=0;a[q+4]=s*S*h;a[q+5]=C*h;a[q+6]=c*S*h;a[q+7]=0;a[q+8]=s*C*d;a[q+9]=-S*d;a[q+10]=c*C*d;a[q+11]=0;a[q+12]=p.x+dx+c*X+s*Z;a[q+13]=p.y+Y;a[q+14]=p.z+dz-s*X+c*Z;a[q+15]=1;B.m.setColorAt(n,B.c.copy(B.base).multiplyScalar(t*hurt));if(n<lo)lo=n;if(n>hi)hi=n});
   if(hi>=0){Fast.touch(B.m.instanceMatrix,lo*16,(hi-lo+1)*16);Fast.touch(B.m.instanceColor,lo*3,(hi-lo+1)*3)}},
  hide(p){const B=p.seen;if(!p.slots)return;if(B&&B.scene===View.scene){const a=B.m.instanceMatrix.array;let lo=1e9,hi=-1;for(const n of p.slots)if(n>=0){a.fill(0,n*16,n*16+16);B.free.push(n);if(n<lo)lo=n;if(n>hi)hi=n}if(hi>=0)Fast.touch(B.m.instanceMatrix,lo*16,(hi-lo+1)*16)}p.slots=null},
  // New pieces snap up to size, hit ones shudder.
  moving:new Set(),
- frame(){for(const p of this.moving){if(!p.slots||p.seen.scene!==View.scene){this.moving.delete(p);continue}const age=G.t-(p.born??-9),hit=G.t-(p.struck??-9);let k=1,j=0;if(age<.13)k=.72+.28*ease(age/.13);if(hit<.18)j=Math.sin(hit*95)*.045*(1-hit/.18);else if(age>=.13)this.moving.delete(p);this.write(p,k,p.fx*j,p.fz*j)}},
+ frame(){for(const p of this.moving){if(!p.slots||p.seen.scene!==View.scene){this.moving.delete(p);continue}const age=G.t-(p.born??-9);if(p.up){for(const t of[.07,.15,.24])if(age>=t&&(p.heard||0)<t){p.heard=t;Sound.noise(1500+t*3000,.045,.16,p)}if(age<this.RISE_T)this.write(p,1,0,0,Math.max(0,age));else{p.born=-9;this.show(p);this.moving.delete(p)}continue}const hit=G.t-(p.struck??-9);let k=1,j=0;if(age<.13)k=.72+.28*ease(age/.13);if(hit<.18)j=Math.sin(hit*95)*.045*(1-hit/.18);else if(age>=.13)this.moving.delete(p);this.write(p,k,p.fx*j,p.fz*j)}},
  // ---- damage ----
  hurt(p,n,by){if(p.gone)return;p.hp=(p.hp??MATS[p.m||'wood'].hp)-n;p.struck=G.t;if(p.hp>0){this.moving.add(p);if(p.slots)Sound.noise(520,.09,.22,p);return}
   for(const b of p.boxes)Chips.burst(b,p.boxes.length*(p.type==='ramp'?.6:1));Sound.noise(800,.45,.5,p);removePiece(p)},

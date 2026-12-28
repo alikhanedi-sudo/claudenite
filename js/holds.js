@@ -1,22 +1,32 @@
 'use strict';
-// Third person: the same hands you see in first person, closed round the gun, with the forearms running straight into the wrists.
+// The same hands in first and third person, closed round the gun, with the forearms running straight into the wrists.
 const Holds={
  // WRIST is how long the forearm shape is; REACH is how far a real one goes: a little less than the upper arm.
  WRIST:.2,REACH:.258,PULL:{rifle:-.06,smg:-.02,sniper:-.04,shotgun:-.07,pickaxe:-.05},
  drop(v){for(const k in v.grips||{})v.grips[k].visible=false;for(const m of v.j.arms){m.hand.visible=true;m.fore.scale.y=1}},
- // Which grips are in use and where, in the space of the chest.
- solve(P,s){const{pos,rot}=P.gun,H=Grip.hold(s.gun||s.id),S=Rig.SHOULDER,out=[],style=handling(s.gun).reload,arm=(h,at,left,turn)=>{const w=Rig.v.add(at,Rig.at([0,0,0],rot,Grip.wrist(h,turn)));return Rig.ik([left?S[0]:-S[0],S[1],S[2]],w,left?[.5,-1,-.05]:[-.6,-.95,-.3],Rig.UPPER,this.REACH)};
-  const put=(left,key,h,at)=>{let turn=0,a=arm(h,at,left,0);if(h.roll)for(let i=0;i<2;i++){turn=Grip.follow(a.fore.map(v=>-v),rot);a=arm(h,at,left,turn)}out.push({left,key,h,at,turn,arm:a})};
-  const knob=P.rightOn>.55&&s.id!=='smg';put(false,knob?'knob':'R'+(s.gun||s.id),knob?Grip.KNOB:H.R,knob?P.right:P.lev?Rig.v.add(pos,P.lev):pos);
-  if(P.two){const off=Math.hypot(...[0,1,2].map(q=>P.left[q]-P.restL[q])),fist=s.reloadW>0&&(style==='mag'||style==='shell')&&off>.04,d=Rig.v.sub(Rig.at([0,0,0],rot,[0,0,(this.PULL[s.id]||0)]),[0,0,0]);
-   if(fist)put(true,'fist',Grip.FIST,P.left);else put(true,'L'+(s.gun||s.id),H.L,Rig.v.add(pos,[0,1,2].map(q=>P.left[q]-P.restL[q]+d[q])))}
-  P.hold=out;return P}};
-{const pose=Rig.pose;Rig.pose=function(s){const P=pose.call(this,s);return s.emote||s.st||s.bare||!(WEAPONS[s.gun]?.mag||s.id==='pickaxe')?P:Holds.solve(P,s)};
+ // Which grips are in use and where, in the space of the chest. A hand on the gun turns with it; whatever the animation asks for on top
+ // (reloading, pumping, working the bolt) is added as a shift. A hand letting go eases from the gun's angle into its own shape.
+ solve(P,s){const V=Rig.v,{pos,rot}=P.gun,O=[0,0,0],id=s.gun||s.id,H=Grip.hold(id),out=P.hold=[],style=handling(s.gun).reload,gun=new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot));
+  for(const left of[true,false]){const far=left?P.off||0:0,arm=w=>Rig.ik([left?Rig.SHOULDER[0]:-Rig.SHOULDER[0],Rig.SHOULDER[1],Rig.SHOULDER[2]],w,left?[.5,-1,-.05]:[-.6,-.95,-.3],Rig.UPPER,this.REACH);
+   if(s.bare||far>.5){this.loose(out,left,arm(left?P.left:P.right));continue}if(left&&!P.two&&!(far<1&&s.own))continue;
+   const own=left?H.L:H.R,want=left?P.left:P.right,rest=left?P.restL:P.restR,shift=V.sub(want,rest);if(!left&&P.lev)for(let i=0;i<3;i++)shift[i]+=P.lev[i];
+   const off=Math.hypot(...shift),free=left?s.reloadW>0&&(style==='mag'||style==='shell')&&off>.004?ease(clamp((off-.004)/.12,0,1))||.001:0:P.rightOn>.03&&s.id!=='smg'?ease(clamp((P.rightOn-.03)/.8,0,1))||.001:0;
+   if(free){const h=left?Grip.FIST:Grip.KNOB,B=Grip.basis(own),home=Rig.at(pos,rot,[0,1,2].map(i=>own.c[i]+B.x[i]*(own.r-h.r))),at=[0,1,2].map(i=>home[i]+shift[i]+(want[i]-home[i]-shift[i])*free),q=gun.clone().multiply((own.free||(own.free=Grip.turn(own,h))).clone().slerp(this.none,free)),w=this.v.set(...Grip.wrist(h)).applyQuaternion(q).toArray().map((v,i)=>v+at[i]);
+    out.push({left,key:left?'fist':'knob',h,at,q,turn:0,w,arm:arm(w)});continue}
+   if(left&&!s.own)for(const[i,v]of Rig.at(O,rot,[0,0,this.PULL[s.id]||0]).entries())shift[i]+=v;
+   const at=V.add(pos,shift);let turn=0,w,a;for(let i=own.roll?0:2;i<3;i++){w=V.add(at,Rig.at(O,rot,Grip.wrist(own,turn)));a=arm(w);if(own.roll&&i<2)turn=Grip.follow(a.fore.map(v=>-v),rot)}
+   out.push({left,key:(left?'L':'R')+id,h:own,at,q:gun,turn,w,arm:a})}
+  return P},
+ // An empty hand hangs straight from its forearm, thumb up.
+ loose(out,left,a){const h=Grip.FREE[left?0:1],m=this.m,y=this.v.set(...a.fore),z=this.z.set(0,1,.25).addScaledVector(y,-(y.y+y.z*.25)).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(m.makeBasis(this.x.crossVectors(y,z),y,z)),o=this.x.set(...Grip.wrist(h)).applyQuaternion(q);
+  out.push({left,key:left?'freeL':'freeR',h,at:[a.end[0]-o.x,a.end[1]-o.y,a.end[2]-o.z],q,turn:0,w:a.end,arm:a})},
+ v:new THREE.Vector3(),x:new THREE.Vector3(),z:new THREE.Vector3(),m:new THREE.Matrix4(),none:new THREE.Quaternion()};
+{const pose=Rig.pose;Rig.pose=function(s){const P=pose.call(this,s);return s.own||s.emote||s.st||s.bare||!(WEAPONS[s.gun]?.mag||s.id==='pickaxe')?P:Holds.solve(P,s)};
  const show=View.pose;View.pose=function(v,P,dt){const on=P.hold&&v.hand.visible!==false,H=v.grips||(v.grips={});
   if(on)for(const g of P.hold)P[g.left?'armL':'armR']=g.arm;show.call(this,v,P,dt);
   for(const k in H)H[k].visible=false;const me=v===this.actors?.[0];
   v.j.arms.forEach((m,i)=>{const g=on&&P.hold.find(g=>g.left===(i===0));m.hand.visible=!g;if(!g){m.fore.scale.y=1;return}
    let o=H[g.key];if(!o){const L=v.gripLook||(v.gripLook=this.lookOf(v.look));o=H[g.key]=new THREE.Group();this.meshes(Fast.hand(g.key,g.h,L,me),o);v.hand.parent.add(o)}
-   o.visible=v.hand.visible!==false;o.position.set(...g.at);o.rotation.set(...P.gun.rot);o.children[0].rotation.z=g.turn;
+   o.visible=v.hand.visible!==false;o.position.set(...g.at);o.quaternion.copy(g.q);o.children[0].rotation.z=g.turn;
    // The forearm reaches exactly to the wrist.
-   const w=Rig.v.add(g.at,Rig.at([0,0,0],P.gun.rot,Grip.wrist(g.h,g.turn))),e=[m.fore.position.x,m.fore.position.y,m.fore.position.z],d=Rig.v.sub(w,e),l=Math.hypot(...d)||1;m.fd=d.map(q=>q/l);this.aimBone(m.fore,m.fd);m.fore.scale.y=clamp(l/Holds.WRIST,.85,1.45)})}}
+   const w=g.w,e=[m.fore.position.x,m.fore.position.y,m.fore.position.z],d=Rig.v.sub(w,e),l=Math.hypot(...d)||1;m.fd=d.map(q=>q/l);this.aimBone(m.fore,m.fd);m.fore.scale.y=clamp(l/Holds.WRIST,.85,1.45)})}}

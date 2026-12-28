@@ -1,7 +1,7 @@
 'use strict';
 // Rendering only. Static scenery is instanced per material and map chunk so it culls cheaply.
 const View={
- tmpColor:null,tmpB:null,ren:null,cam:null,scene:null,mats:{},geo:null,pool:{},made:0,down:null,tmp:null,vm:null,
+ tmpColor:null,tmpB:null,ren:null,cam:null,scene:null,mats:{},geo:null,pool:{},made:0,down:null,tmp:null,
  init(holder){this.ren=new THREE.WebGLRenderer({antialias:SAVE.aa&&!SAVE.potato,powerPreference:'high-performance'});this.ren.shadowMap.type=THREE.PCFSoftShadowMap;holder.prepend(this.ren.domElement);
   this.cam=new THREE.PerspectiveCamera(70,16/9,.15,2600);this.down=new THREE.Vector3(0,-1,0);this.tmpColor=new THREE.Color();this.tmpB=new THREE.Color();this.tmp=new THREE.Vector3();this.geo={box:new THREE.BoxGeometry(1,1,1),ball:new THREE.SphereGeometry(1,10,8),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),rock:new THREE.DodecahedronGeometry(1),blade:new THREE.ConeGeometry(.12,.55,3)}},
  SKINS:{wood:['#9b7148','plank'],plank:['#c59a62','plank'],siding:['#d9d2bd','plank'],brick:['#b0654c','brick'],concrete:['#b3b4b0','noise'],stone:['#9aa0a8','stone'],sandstone:['#d9b67c','stone'],cobalt:['#2f6390','ridge'],crimson:['#a63c30','ridge'],metal:['#7e8b96','ridge'],rust:['#a06038','ridge'],camo:['#6b7048','noise'],roof:['#6a4a42','ridge'],cloth:['#46647a','noise'],glass:['#59636a','window'],bark:['#63462e','plank'],rock:['#8b8a85','rock'],
@@ -101,7 +101,7 @@ const View={
   if(!G.live){Lobby.build();return}
   Deathrun.unview();
   this.sky=null;
-  if(Geo.lo!==!!SAVE.potato){Geo.lo=!!SAVE.potato;this.cache.clear();Scenery.cache={};this.mats={};this.vm=null}
+  if(Geo.lo!==!!SAVE.potato){Geo.lo=!!SAVE.potato;this.cache.clear();Scenery.cache={};this.mats={}}
   $('arena').classList.toggle('potato',Geo.lo);
   if(this.scene){this.scene.traverse(o=>{if(o.isInstancedMesh||o.userData.own)Fast.free(o);if(o.isLight)o.shadow?.map?.dispose?.();if(o.skeleton)o.skeleton.dispose?.()})}
   const scene=this.scene=new THREE.Scene(),q=this.quality();Fast.scene(scene);this.chunkAt=null;
@@ -172,12 +172,9 @@ const View={
  // short-lived effects come from pools so firing never allocates meshes
  spawn(kind,make,life){if((!SAVE.effects||SAVE.potato)&&kind[0]==='p')return null;const free=this.pool[kind]||(this.pool[kind]=[]);let m=free.pop();if(!m){if(this.fx.length>140)return null;m=make();this.scene.add(m)}m.visible=true;this.fx.push({m,kind,life,max:life});return m},
  tracer(by,end,r){const m=this.spawn('t',()=>new THREE.Mesh(this.geo.box,new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.8})),.06);if(!m)return;m.visible=false;this.pending.push({m,by,end})},
- placeTracers(hands){for(const{m,by,end}of this.pending){const a=this.muzzle(by,hands),dx=end.x-a.x,dy=end.y-a.y,dz=end.z-a.z,l=Math.hypot(dx,dy,dz);m.position.set((a.x+end.x)/2,(a.y+end.y)/2,(a.z+end.z)/2);m.scale.set(.025,.025,l);m.lookAt(end.x,end.y,end.z);m.visible=true}this.pending.length=0},
+ placeTracers(){for(const{m,by,end}of this.pending){const a=this.muzzle(by),dx=end.x-a.x,dy=end.y-a.y,dz=end.z-a.z,l=Math.hypot(dx,dy,dz);m.position.set((a.x+end.x)/2,(a.y+end.y)/2,(a.z+end.z)/2);m.scale.set(.025,.025,l);m.lookAt(end.x,end.y,end.z);m.visible=true}this.pending.length=0},
  // Where a fighter's muzzle is in the world.
- muzzle(a,hands){const p=this.spare||(this.spare=new THREE.Vector3()),v=this.actors[G.actors.indexOf(a)],cam=this.cam;
-  if(a===G.me&&hands&&hands.gun){ // first person: the gun lives in its own scene, so find the same spot on screen
-   const u=hands.gun.userData;hands.gun.updateWorldMatrix(true,false);hands.gun.localToWorld(p.set(0,u.bore,u.muzzle));const depth=Math.max(.2,-p.z),k=Math.tan(cam.fov*Math.PI/360)/Math.tan(hands.cam.fov*Math.PI/360);
-   cam.updateMatrixWorld();cam.localToWorld(p.set(p.x*k*cam.aspect/hands.cam.aspect,p.y*k,-depth));return{x:p.x,y:p.y,z:p.z}}
+ muzzle(a){const p=this.spare||(this.spare=new THREE.Vector3()),v=this.actors[G.actors.indexOf(a)];
   if(v&&v.gun&&v.o.visible&&v.root.visible&&v.hand.visible){const u=v.gun.userData;v.gun.updateWorldMatrix(true,false);v.gun.localToWorld(p.set(0,u.bore,u.muzzle));return{x:p.x,y:p.y,z:p.z}}
   // too far away to have a posed gun, or looking down a scope: about chest height, just ahead
   return{x:a.x+Math.sin(a.yaw)*.8-Math.cos(a.yaw)*.15,y:a.y+eye(a)-.35,z:a.z+Math.cos(a.yaw)*.8+Math.sin(a.yaw)*.15}},
@@ -201,10 +198,11 @@ const View={
    cam.position.set(px-d.x*back,Math.max(py-d.y*back,World.height(px-d.x*back,pz-d.z*back)+.25),pz-d.z*back);
    if(me.st==='ship'&&me===G.me)Plane.camera(cam,d);
    else cam.lookAt(px+d.x*20,py+d.y*20,pz+d.z*20)}
+  // Your own gun and chest are closer to the eye than anything else ever is.
+  {const near=first?.06:.15;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}}
   if(Spawn.on)Spawn.camera(cam);
   // In a crowd only the three nearest people in view get the full model. The extra metre stops two of them trading places back and forth.
   const full=Math.min(q.close,G.actors.filter(a=>a!==you&&a.alive&&!a.removed&&this.sees(a.x,a.z)).map(a=>dist(a,me)*(scoped?Math.min(1,cam.fov/60):1)).sort((a,b)=>a-b)[3]??q.close);
-  let hands=null;
   G.actors.forEach((a,i)=>{const v=this.actors[i],d=dist(a,me)*(scoped?Math.min(1,cam.fov/60):1);if(a.removed){v.o.visible=false;return}const rides=a.st==='ship'&&G.live;v.o.visible=a.st!=='lobby'&&dist(a,me)<q.view&&(a.alive||v.fall<1.6)&&(a.st!=='ship'||rides);if(!v.o.visible)return;
    if(a!==you&&d>6&&!rides&&!this.sees(a.x,a.z)){v.o.visible=false;return}
    if(rides){if(!Plane.stand(v,a,i,dt))v.o.visible=false;else if(a!==you)this.detail(v,1);return}
@@ -213,18 +211,17 @@ const View={
    if(!a.alive){v.fall+=dt;Holds.drop(v);const k=Math.min(1,v.fall*v.fall*3.5),fallen=near?v.root:v.far;fallen.rotation.x=-1.5*k;fallen.position.y=.16*k;
     if(near){v.j.legs[0].shin.rotation.x=.7*k;v.j.legs[1].leg.rotation.x=-.4*k;v.j.head.rotation.x=-.3*k;for(const[n,m]of v.j.arms.entries())m.upper.rotation.set(-.4*k,0,(n?-1:1)*1.1*k);v.flash.visible=false}return}
    v.root.rotation.x=v.far.rotation.x=0;v.root.position.set(0,0,0);v.far.position.y=0;
-   const fp=a===you&&first;v.j.head.visible=!fp;if(v.j.neck)v.j.neck.visible=!fp;v.hand.visible=!fp&&!a.emote&&!a.down;for(const m of v.j.arms)m.upper.visible=m.fore.visible=!fp;
+   const fp=a===you&&first;v.j.head.visible=true;if(a===you)this.ownHead(v,fp);v.hand.visible=!a.emote&&!a.down;for(const m of v.j.arms)m.upper.visible=m.fore.visible=true;
    if(near)this.detail(v,a===you||d<full+(v.level?0:1)?0:1);
    // Further away, thirty or twenty poses a second are plenty.
    let dts=dt;if(a!==you&&d>20){v.wait=(v.wait||0)+dt;if((this.beat+i)%(d>38?3:2))return;dts=v.wait;v.wait=0}
    const aiming=a===you?!!G.aim:!!(a.bot&&a.bot.target&&!a.sprinting);
    Anim.step(v.anim,a,held(a),dts,aiming);this.hold(v);
    if(!near){v.posed=false;v.far.scale.y=a.down?.45:1-v.anim.crouch*.34;return}
-   const now=Anim.state(v.anim,a,v.gun?.userData);now.pitch=a===you?G.pitch:a.pitch||0;now.emote=a.emote?.id;now.et=a.emote?.t;const P=Rig.pose(now);if(fp){Body.place(v,a,P,this.eyeY+(a.st?0:a.rise||0)*0);const L=-Body.lean;P.torso=[L,0,0];P.chest=[0,0,0];P.hips.rot=[0,P.hips.rot[1]*.6,P.hips.rot[2]*.5]}this.pose(v,P,dts);
-   if(fp){v.root.position.z=-Body.back;v.root.position.y=Body.sink;v.o.visible=!scoped;if(!scoped&&a.alive)hands=this.firstPerson(v,a,dt,cam.aspect)}
+   const now=Anim.state(v.anim,a,v.gun?.userData);now.pitch=a===you?G.pitch+Recoil.gunUp:a.pitch||0;now.emote=a.emote?.id;now.et=a.emote?.t;if(fp){v.o.visible=!scoped;Body.pose(v,now,dts)}else this.pose(v,Rig.pose(now),dts);
    // A wall behind you pulls the camera in close: hide your own body rather than look through it.
    if(a===you&&!first&&tight)v.o.visible=false;
-   v.flash.visible=a.flash>0&&!!v.gun&&!fp&&!spec(a)?.quiet;if(v.gun)v.flash.position.set(0,v.gun.userData.bore,v.gun.userData.muzzle+.08)});
+   v.flash.visible=a.flash>0&&!!v.gun&&!spec(a)?.quiet;v.flash.scale.set(...(fp?[.035,.035,.08]:[.07,.07,.14]));if(v.gun)v.flash.position.set(0,v.gun.userData.bore,v.gun.userData.muzzle+.08)});
   Storm.frame(dt);
   Supply.frame(dt);
   // Loot models only exist for items near you.
@@ -243,10 +240,10 @@ const View={
   if(this.tufts){this.tufts.visible=this.blooms.visible=!high;if(!high&&G.live)this.sowMeadow(me.x,me.z)}
   if(Spawn.on)Spawn.frame(dt,cam);
   Trader.frame(dt);Stops.frame(dt);Deathrun.frame(dt);this.swingLids(dt);this.weather(dt);if(this.snow&&G.live)this.snow.visible=snowAt(me.x,me.z)>.4;
-  this.placeTracers(hands);
+  this.placeTracers();
   while(this.proj.length<G.shots.length){const g=new THREE.Group();this.scene.add(g);g.userData={ball:this.part('ball',this.flat(0x3c4a22),0,0,0,.16,.16,.16,g),rocket:this.meshes(this.shapes('rocket',()=>Models.rocket()),g),gravity:this.meshes(this.shapes('gravity',()=>Models.weapon('gravity').body),g)};g.userData.gravity.scale.setScalar(1.7);this.proj.push(g)}
   this.proj.forEach((m,i)=>{const s=G.shots[i];m.visible=!!s;if(!s)return;m.userData.ball.visible=!s.rocket&&!s.hurl;m.userData.gravity.visible=!!s.hurl;m.userData.gravity.rotation.set(s.fuse*11,0,s.fuse*7);m.userData.gravity.scale.setScalar(s.armed===undefined?1.7:1.7+s.armed*2.6);m.userData.rocket.visible=!!s.rocket;let x=s.x,y=s.y,z=s.z;
-   if(s.rocket||s.lob){if(!s.off){const from=this.muzzle(s.by,hands);s.off=[from.x-s.by.x,from.y-s.by.y-eye(s.by),from.z-s.by.z];s.age=0}s.age+=dt;const k=Math.max(0,1-s.age/.3);x+=s.off[0]*k;y+=s.off[1]*k;z+=s.off[2]*k}
+   if(s.rocket||s.lob){if(!s.off){const from=this.muzzle(s.by);s.off=[from.x-s.by.x,from.y-s.by.y-eye(s.by),from.z-s.by.z];s.age=0}s.age+=dt;const k=Math.max(0,1-s.age/.3);x+=s.off[0]*k;y+=s.off[1]*k;z+=s.off[2]*k}
    m.position.set(x,y,z);if(s.rocket){m.lookAt(x+s.vx,y+s.vy,z+s.vz);if(Math.random()<.5)this.puff(x,y,z,0xbbbbbb)}});
   for(const e of this.fx){e.life-=dt;if(e.kind.startsWith('boom')){const k=1-e.life/e.max;e.m.scale.setScalar(Math.max(.1,e.m.userData.r*k*.8));e.m.material.opacity=.8*(1-k)}if(e.life<=0){e.m.visible=false;this.pool[e.kind].push(e.m)}}
   {const f=this.fx;let n=0;for(let i=0;i<f.length;i++)if(f[i].life>0)f[n++]=f[i];f.length=n}
@@ -255,7 +252,6 @@ const View={
   this.preview();
   for(const c of G.cars){let g=this.cars.get(c);if(!g){g=this.meshes(this.shapes('vbuggy',()=>Scenery.make('buggy')),this.scene);this.cars.set(c,g)}g.position.set(c.x,c.y,c.z);g.rotation.y=c.yaw}
   for(const[c,g]of this.cars)if(!G.cars.includes(c)){this.scene.remove(g);this.cars.delete(c)}
-  this.ren.render(this.scene,cam);
-  if(hands){this.ren.autoClear=false;this.ren.clearDepth();this.ren.render(hands.scene,hands.cam);this.ren.autoClear=true}},
+  this.ren.render(this.scene,cam);},
  // See-through outline of the piece you are about to place.
  };

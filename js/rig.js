@@ -108,7 +108,7 @@ const Rig={
   if(!s.st){h.right=s.cycle>0&&handling(s.id).cycle==='bolt'?h.right:this.at(pos,rot,[0,-.04,-.02]);if(two&&!(s.reloadW>0))h.left=this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]+act.slide])}
   if(s.st==='glide'){h.right=[-.34,.82,.04];h.left=[.34,.82,.04]}else if(s.st==='dive'){const w=Math.sin(s.t*9)*.04;h.right=[-.55,.3+w,.15];h.left=[.55,.3-w,.15]}
   if(s.zip>0)h.left=V.mix(h.left,[.2,1.02,.05],s.zip);
-  P.gun={pos,rot};Object.assign(P,act);P.left=h.left.slice();P.right=h.right.slice();P.two=two;P.restL=this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]]);
+  P.gun={pos,rot};Object.assign(P,act);P.left=h.left.slice();P.right=h.right.slice();P.two=two;P.restL=this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]]);P.restR=this.at(pos,rot,[0,-.04,-.02]);
   P.armR=this.ik([-S[0],S[1],S[2]],h.right,[-.7,-.8,-.25]);P.armL=this.ik([S[0],S[1],S[2]],h.left,[.8,-.7,-.1]);
   return s.ko?this.crawl(s,P):P},
  // Downed: on hands and knees, the back level and the head up. Opposite hand and knee move together.

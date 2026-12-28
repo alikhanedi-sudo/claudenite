@@ -19,8 +19,7 @@ const Joints={
    g.tube('leather',shade(glove,1.04),[[-side*.033,-.213,.011],[-side*.057,-.237,.018],[-side*.0755,-.262,.0225],[-side*.0865,-.283,.0235]],[[.0165,.0165],[.0138,.0135],[.0118,.0115],[.0078,.0078]],{seg:8,out:[0,0,1]});
    P['leg'+n]=J['leg'+n];P['shin'+n]=J['shin'+n]}
   return P},
- // Everything matt shares one material, tiny buckles and studs included, so more joints do not mean more work for the phone.
- };
+ turn(o,k,x,y,z){const r=o.rotation;r.set(r.x+(x-r.x)*k,r.y+(y-r.y)*k,r.z+(z-r.z)*k)}};
 Joints.watch();
 View.body=function(color,skin,hair,style,outfit){const key='c'+[color,skin,hair,style,outfit].join();let j=this.cache.get(key);if(!j){const look={color,skin,hair,style,outfit},P=Joints.pieces(Models.character(look),look);j=Bend.body(P);this.cache.set(key,j)}return j};
 View.fighter=function(a){const n=this.made++,kit=OUTFITS[a.outfit]||{},look={color:kit.color||'#'+a.color.toString(16).padStart(6,'0'),skin:Models.SKINS[n%5],hair:Models.HAIR[(n*3)%5],style:n%4,outfit:a.outfit&&a.outfit!=='ranger'?a.outfit:''},J=this.body(look.color,look.skin,look.hair,look.style,look.outfit);
@@ -37,11 +36,12 @@ View.fighter=function(a){const n=this.made++,kit=OUTFITS[a.outfit]||{},look={col
  const chute=group(o);for(const x of[-1,1]){const w=this.part('box',this.flat(a.color),x*.95,3.1,0,1.9,.07,1.1,chute);w.rotation.z=-x*.25;const l=this.part('box',this.flat(0x23262b),x*.55,2.25,0,.03,1.9,.03,chute);l.rotation.z=-x*.45}
  const flash=this.part('ball',this.glow(0xffd27a),0,0,0,.07,.07,.14,hand);flash.castShadow=false;
  return{o,n,root,j,half,loose,sleeves,lids,wink:1+Math.random()*3,hand,far,chute,flash,look,key:'',gun:null,fall:0,posed:false,anim:Anim.create(Math.random()*6)}};
-View.pose=function(v,P,dt){const j=v.j,k=v.posed&&dt?1-Math.exp(-28*dt):1;v.posed=true;if(v.lids&&dt){v.wink-=dt;if(v.wink<-.13)v.wink=1.8+Math.random()*3.6;v.lids.visible=v.wink<0}const O=[0,0,0],T=P.torso,C=P.chest||O,N=P.head;
- const turn=(o,x,y,z)=>{const r=o.rotation;r.set(r.x+(x-r.x)*k,r.y+(y-r.y)*k,r.z+(z-r.z)*k)},hp=j.hips.position,hr=P.hips.rot;
- hp.y+=(P.hips.y-hp.y)*k;hp.x+=((P.hips.x||0)-hp.x)*k;hp.z+=((P.hips.z||0)-hp.z)*k;turn(j.hips,hr[0],hr[1],hr[2]);
+// Hips, back, neck and head, each a step k of the way to the pose.
+View.spine=function(v,P,k){const j=v.j,T=P.torso,C=P.chest||[0,0,0],N=P.head,hp=j.hips.position,hr=P.hips.rot;
+ hp.y+=(P.hips.y-hp.y)*k;hp.x+=((P.hips.x||0)-hp.x)*k;hp.z+=((P.hips.z||0)-hp.z)*k;Joints.turn(j.hips,k,hr[0],hr[1],hr[2]);
  // One bend of the back is shared by three joints, so it curves instead of folding.
- turn(j.torso,T[0]*.38,T[1]*.34,T[2]*.38);turn(j.mid,T[0]*.32+C[0]*.45,T[1]*.33+C[1]*.45,T[2]*.32+C[2]*.45);turn(j.chest,T[0]*.3+C[0]*.55,T[1]*.33+C[1]*.55,T[2]*.3+C[2]*.55);turn(j.neck,N[0]*.42,N[1]*.4,N[2]*.45);turn(j.head,N[0]*.58,N[1]*.6,N[2]*.55);
+ Joints.turn(j.torso,k,T[0]*.38,T[1]*.34,T[2]*.38);Joints.turn(j.mid,k,T[0]*.32+C[0]*.45,T[1]*.33+C[1]*.45,T[2]*.32+C[2]*.45);Joints.turn(j.chest,k,T[0]*.3+C[0]*.55,T[1]*.33+C[1]*.55,T[2]*.3+C[2]*.55);Joints.turn(j.neck,k,N[0]*.42,N[1]*.4,N[2]*.45);Joints.turn(j.head,k,N[0]*.58,N[1]*.6,N[2]*.55);};
+View.pose=function(v,P,dt){const j=v.j,k=v.posed&&dt&&!P.own?1-Math.exp(-28*dt):1;v.posed=true;if(v.lids&&dt){v.wink-=dt;if(v.wink<-.13)v.wink=1.8+Math.random()*3.6;v.lids.visible=v.wink<0}const O=[0,0,0],hr=P.hips.rot,turn=(o,x,y,z)=>Joints.turn(o,k,x,y,z);this.spine(v,P,k);
  for(let i=0;i<2;i++){const l=j.legs[i],A=P[i?'legR':'legL'],B=P[i?'shinR':'shinL'],F=P[i?'footR':'footL'];turn(l.leg,A[0],A[1],A[2]);turn(l.shin,B[0],B[1],B[2]);
   // Soles stay flat on the ground unless a pose says otherwise; in the air the toes point.
   const tip=hr[0]+A[0]+B[0],flat=hr[0]>1?.55:clamp(-tip*.82,-.62,.7);turn(l.foot,flat+(F?F[0]:0),F?F[1]:0,clamp(-(A[2]+hr[2])*.8,-.35,.35)+(F?F[2]||0:0))}

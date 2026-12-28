@@ -10,7 +10,7 @@ const Lobby={
  SLOTS:[[-1.42,-1.2],[1.42,-1.2],[-2.55,-2.5]],TALL:[[-1.04,-1.2],[1.04,-1.2],[-.56,-3.3]],
  portrait(){const a=$('arena');return a.clientWidth<a.clientHeight},
  build(){const V=View,old=V.scene;if(old){old.traverse(o=>{if(o.isInstancedMesh||o.userData.own)Fast.free(o);if(o.isLight)o.shadow?.map?.dispose?.()})}
-  if(Geo.lo!==!!SAVE.potato){Geo.lo=!!SAVE.potato;V.cache.clear();Scenery.cache={};V.mats={};V.vm=null}$('arena').classList.toggle('potato',Geo.lo);
+  if(Geo.lo!==!!SAVE.potato){Geo.lo=!!SAVE.potato;V.cache.clear();Scenery.cache={};V.mats={}}$('arena').classList.toggle('potato',Geo.lo);
   const s=this.scene=V.scene=new THREE.Scene(),q=V.quality(),lite=SAVE.potato||SAVE.perf;V.ready=false;V.q=null;V.ren.setPixelRatio(SAVE.potato?1:Math.max(V.ratio(q),Math.min(devicePixelRatio||1,1.5)));V.ren.shadowMap.enabled=q.shadow>0;s.background=new THREE.Color('#0b1f63');
   s.add(new THREE.HemisphereLight(0xcfe3ff,0x2b3f9a,.78));const key=new THREE.DirectionalLight(0xfff0dc,1.05);key.position.set(2.6,4.6,5);key.castShadow=q.shadow>0;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0006;key.shadow.normalBias=.02;Object.assign(key.shadow.camera,{left:-3.6,right:3.6,top:3.6,bottom:-3.6,near:1,far:16});s.add(key,key.target);
   const rim=new THREE.DirectionalLight(0x7cc4ff,lite?.5:.95);rim.position.set(-3.4,3.2,-4.5);s.add(rim);

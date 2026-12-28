@@ -73,7 +73,7 @@ const Motion={
   const a=ease(s.aim),free=1-a*.88,turn=H.sway*free,ph=s.phase,sn=Math.sin(ph),two=Math.sin(ph*2),dip=Math.abs(Math.cos(ph)),
    loading=s.reloadW?ease(s.reloadW):0,ground=(1-s.air)*(1-s.slide),m=clamp(s.speed/6,0,1.2)*ground*H.bob*free,
    run=ease(s.sprint)*ground*clamp(s.speed/5,0,1)*(1-a)*(1-loading),walk=m*(1-run*.7),still=(1-clamp(s.speed/3,0,1))*free*H.sway;
-  const sx=S.swayX.x*turn,sy=S.swayY.x*turn,kick=1-a*.7,back=(S.back.x*.8+S.hold.x*(F.back||0))*(1-a*.35),up=(S.up.x*.85+S.hold.x*(F.up||0)*.6)*kick,side=S.side.x*kick,pivot=F.pivot||0;
+  const sx=S.swayX.x*turn,sy=S.swayY.x*turn,kick=1-a*.7,back=(S.back.x*.8+S.hold.x*(F.back||0))*(1-a*.35),up=(S.up.x*.85+S.hold.x*(F.up||0)*.15)*kick,side=S.side.x*kick,pivot=F.pivot||0;
   // ---- where it goes: breathing, then steps, then the run, then weight, then recoil ----
   const x=Math.sin(s.t*.85)*.004*still+sn*.009*walk+sn*.022*run+sx+S.inX.x*free-side*pivot,
    y=Math.sin(s.t*1.7)*.005*still+(.0055-dip*.011)*walk+(.012-dip*.024)*run+sy+S.drop.x*(1-a*.6)+S.lift.x*kick-up*pivot,

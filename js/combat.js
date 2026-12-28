@@ -179,7 +179,7 @@ const Recoil={
   lmg:[[0,0,0],[1,.7,0],[4,3,.4],[9,6.2,-.8],[15,8,-2.4],[24,8.4,1.4],[34,8.5,2.9],[48,8.6,-1.8],[62,8.6,1.6],[75,8.7,0]],
   minigun:[[0,0,0],[4,.9,.2],[12,2.2,-.6],[30,2.8,.9],[60,3,-1],[120,3,.6]],
   autoshotgun:[[0,0,0],[1,1.5,.2],[4,4.5,-.5],[8,5.8,1],[12,6,-.6]]},
- VIEW:.45,n:0,ease:1,rest:0,up:0,side:0,id:'',
+ VIEW:.45,n:0,ease:1,rest:0,up:0,side:0,gunUp:0,gunSide:0,id:'',
  // where the spray points after n shots, in radians (up, and left as yaw counts it)
  at(id,n,out){const w=WEAPONS[id],S=this.SPRAY[id];let u=0,r=0;if(S){n=Math.min(n,S[S.length-1][0]);let i=1;while(i<S.length-1&&S[i][0]<n)i++;const a=S[i-1],b=S[i],t=(n-a[0])/(b[0]-a[0]);u=(a[1]+(b[1]-a[1])*t)*Math.PI/180;r=(a[2]+(b[2]-a[2])*t)*Math.PI/180}
   else if(w?.recoil)for(let i=0,k=1;i<n&&i<30;i++,k*=.8){const q=w.recoil[i%w.recoil.length],part=Math.min(1,n-i)*k;u+=q[0]*part;r+=q[1]*part}out.up=u;out.side=-r},
@@ -188,8 +188,10 @@ const Recoil={
   // Letting go: an automatic is steady again in under half a second. Single shots take nearly twice their own pace, so spamming a big pistol climbs.
   if(this.rest<=0&&this.n>0){const c=w?.auto?1:.12/Math.min(.7,(w?.rate||.3)*1.8);this.n=Math.max(0,(this.n+1.2)*Math.exp(-6.5*c*(a.crouch?1.25:1)*dt)-1.2)}
   this.ease+=((a.crouch?.8:1)*(G.aim?.85:1)-this.ease)*(1-Math.exp(-12*dt));this.at(this.id,this.n,this);this.up*=this.ease;this.side*=this.ease;
-  const k=1-Math.exp(-28*dt),v=this.VIEW*(SAVE.lowShake?.4:1);a.kick+=(this.up*v-a.kick)*k;a.kickX=(a.kickX||0)+(this.side*v-(a.kickX||0))*k},
- clear(){this.n=this.rest=this.up=this.side=0;this.ease=1}};
+  const k=1-Math.exp(-28*dt),v=this.VIEW*(SAVE.lowShake?.4:1);a.kick+=(this.up*v-a.kick)*k;a.kickX=(a.kickX||0)+(this.side*v-(a.kickX||0))*k;
+  // The barrel climbs the whole way with the bullets, while the eyes only follow part of it.
+  const g=1-Math.exp(-45*dt);this.gunUp+=(this.up-this.gunUp)*g;this.gunSide+=(this.side-this.gunSide)*g},
+ clear(){this.n=this.rest=this.up=this.side=this.gunUp=this.gunSide=0;this.ease=1}};
 function tickActor(a,dt){
  if(a===G.me)Recoil.tick(a,dt);
  a.cd=Math.max(-dt,a.cd-dt);a.swing=Math.max(0,a.swing-dt);a.flash=Math.max(0,a.flash-dt);a.bloom=Math.max(0,a.bloom-dt*.07);

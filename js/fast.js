@@ -60,7 +60,7 @@ const Fast={
  lines:{},turn:0,
  prepare(){this.lines={mine:[],far:[],grips:[],guns:[],icons:[]};if(!G.live||!G.loot||G.run)return;const V=View,L=this.lines,ids=new Map(),seen=new Set(),me=V.actors[0];
   for(const a of G.actors)for(const it of a.slots)if(it&&!it.n)ids.set(it.id+(it.r||0),[it.id,it.r||0]);for(const l of G.loot)if(l.id!=='ammo')ids.set(l.id+(l.r||0),[l.id,l.r||0]);
-  const kinds=[...new Set(['pickaxe',...[...ids.values()].map(v=>v[0])])].filter(id=>WEAPONS[id]&&(WEAPONS[id].mag||id==='pickaxe')),hands=(look,fine,line)=>{const add=(k,h)=>line.push(()=>this.hand(k,h,look,fine));for(const id of kinds){const H=Grip.hold(id);add('R'+id,H.R);add('L'+id,H.L)}add('fist',Grip.FIST);if(fine)add('knob',Grip.KNOB)};
+  const kinds=[...new Set(['pickaxe',...[...ids.values()].map(v=>v[0])])].filter(id=>WEAPONS[id]&&(WEAPONS[id].mag||id==='pickaxe')),hands=(look,fine,line)=>{const add=(k,h)=>line.push(()=>this.hand(k,h,look,fine));for(const id of kinds){const H=Grip.hold(id);add('R'+id,H.R);add('L'+id,H.L)}add('fist',Grip.FIST);if(fine){add('knob',Grip.KNOB);add('freeL',Grip.FREE[0]);add('freeR',Grip.FREE[1])}};
   if(me)hands(V.lookOf(me.look),true,L.mine);for(const v of V.actors)if(v.bot){const o=V.lookOf(v.look),k=[o.glove,o.pad,o.tip,o.accent].join();if(!seen.has(k)){seen.add(k);hands(o,false,L.grips)}}
   for(const[id,r]of ids.values()){L.guns.push(()=>this.flat(id,r));L.icons.push(()=>UI.icon(id,r));if(G.actors.length>1&&WEAPONS[id])L.far.push(()=>V.weaponInfo(id,r,true))}},
  COST:{mine:4,far:1.5,grips:1.5,guns:4,icons:9},

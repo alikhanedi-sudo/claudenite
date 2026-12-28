@@ -181,36 +181,15 @@ const Grip={
  FIST:{up:[.1,.94,.3],palm:[.92,-.1,-.36],go:[0,0,1],r:.0125,c:[0,0,0]},
  // The turn that lines hand b up with hand a, so one can grow into the other instead of jumping.
  turn(a,b){const m=o=>{const B=this.basis(o);return new THREE.Matrix4().makeBasis(...[B.x,B.y,B.z].map(v=>new THREE.Vector3(...v)))};return new THREE.Quaternion().setFromRotationMatrix(m(a).multiply(m(b).transpose()))},
+ // the same fist with nothing to do, as it hangs from its wrist: fingers along y, thumb along z
+ FREE:[1,-1].map(e=>({up:[0,0,1],palm:[-e,0,0],go:[0,1,0],r:.0125,c:[0,0,0]})),
  // round the knob of a bolt
  KNOB:{up:[.35,.75,.55],palm:[-.92,-.1,-.38],go:[0,0,1],r:.0135,c:[0,0,0]},
  // the trigger, in the hand's own space
  finger(o,p){const B=this.basis(o),d=p.map((v,i)=>v-o.c[i]),V=this.V;return[V.dot(d,B.x),V.dot(d,B.y),V.dot(d,B.z)]}};
-// ---------------------------------------------------------------- the first person view model
+// ---------------------------------------------------------------- where the gun sits in first person
 {const POS={pistol:[-.055,-.108,.45],smg:[-.13,-.15,.4],rifle:[-.13,-.155,.385],shotgun:[-.13,-.155,.395],sniper:[-.125,-.17,.4],launcher:[-.17,-.185,.5]},AIM={pistol:.42,smg:.33,rifle:.33,shotgun:.36,sniper:.34,launcher:.44};
  // Closer to the eye and lower, so the stock passes under the view instead of filling it.
- const view=Rig.view;Rig.view=function(s){const P=view.call(this,s);if(!POS[s.id])return P;const a=ease(s.aim),run=ease(s.sprint)*(1-a)*(s.reloadW?1-s.reloadW:1),q=POS[s.id],base=s.id==='pistol'?[-.14,-.14,.52]:s.id==='launcher'?[-.26,-.2,.62]:[-.15,-.155,.6],k=(1-a)*(1-run),lift=s.reloadW?ease(s.reloadW)*(1-phaseOf(s.reload,.84,1)):0,d=[0,1,2].map(i=>(q[i]-base[i])*k);d[2]+=(AIM[s.id]-.5)*a;if(s.cycle>0&&s.id==='sniper'){const o=P.rightOn;d[0]+=.045*o;d[1]+=.035*o;d[2]+=.2*o}d[1]+=lift*.03;d[2]+=lift*.17;
+ const view=Rig.view;Rig.view=function(s){const P=view.call(this,s);if(!POS[s.id])return P;const a=ease(s.aim),run=ease(s.sprint)*(1-a)*(s.reloadW?1-s.reloadW:1),q=POS[s.id],base=s.id==='pistol'?[-.14,-.14,.52]:s.id==='launcher'?[-.26,-.2,.62]:[-.15,-.155,.6],k=(1-a)*(1-run),lift=s.reloadW?ease(s.reloadW)*(1-phaseOf(s.reload,.84,1)):0,d=[0,1,2].map(i=>(q[i]-base[i])*k);d[2]+=(AIM[s.id]-.5)*a;if(s.cycle>0&&s.id==='sniper'){const o=P.rightOn;d[0]+=.1*o;d[1]+=.005*o;d[2]+=.2*o}d[1]+=lift*.03;d[2]+=lift*.17;
   const g=P.gun.pos,push=v=>[v[0]+d[0],v[1]+d[1],v[2]+d[2]];P.gun.pos=push(g);for(const n of['left','right','restL','restR'])P[n]=push(P[n]);return P};
- const lookOf=View.lookOf=l=>{const o=OUTFITS[l.outfit]||{};return{color:l.color,trim:shade(l.color,.66),skin:l.skin,glove:o.glove||'#5a5d50',pad:o.pad||shade(o.glove||'#4a4c42',.74),accent:o.accent}};
- View.viewModel=function(look){const key=JSON.stringify(look)+this.quality().shadow+Geo.lo;if(this.vm&&this.vm.key===key)return this.vm;const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(56,16/9,.02,8),root=new THREE.Group();root.rotation.y=Math.PI;scene.add(root);
-  const hemi=new THREE.HemisphereLight(0xdfeeff,0x55503f,.8),sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(-.6,1,.5);scene.add(hemi,sun);const group=()=>{const g=new THREE.Group();root.add(g);return g},hand=group(),L=lookOf(look),tag=JSON.stringify(L)+Geo.lo;
-  const arms=[true,false].map(left=>{const o=group(),sleeve=group();this.meshes(this.shapes('sl'+left+tag,()=>Kit.level(false,()=>Grip.sleeve(L,left))),sleeve,false);return{hold:o,sleeve,shown:null,meshes:{}}});const flash=this.part('ball',this.glow(0xffd27a),0,0,0,.035,.035,.08,hand);flash.castShadow=flash.receiveShadow=false;
-  return this.vm={key,scene,cam,root,arms,hand,flash,hemi,sun,L,tag,gun:null,gunKey:'',seen:false,yaw:0,pitch:0,swayX:0,swayY:0}};
- Object.assign(View,{easeQ:new THREE.Quaternion(),noQ:new THREE.Quaternion(),easeV:new THREE.Vector3()});
- View.firstPerson=function(v,a,dt,aspect){const m=this.viewModel(v.look),n=v.anim,item=n.item?n.item.id:'pickaxe';if(m.gunKey!==v.key){m.gunKey=v.key;if(m.gun)m.hand.remove(m.gun);m.gun=n.item?this.gun(v.model,n.item.r,false):null;if(m.gun)m.hand.add(m.gun)}
-  const turn=m.seen?Math.atan2(Math.sin(G.yaw-m.yaw),Math.cos(G.yaw-m.yaw)):0,tip=m.seen?G.pitch-m.pitch:0,rate=turn/Math.max(dt,.001),up=tip/Math.max(dt,.001);m.yaw=G.yaw;m.pitch=G.pitch;m.seen=true;
-  const s=Anim.state(n,a,v.gun?.userData);s.turnX=rate;s.turnY=up;const P=Rig.view(s),pos=P.gun.pos,rot=P.gun.rot,H=Grip.hold(item);
-  m.hand.position.set(...pos);m.hand.rotation.set(...rot);if(m.gun)this.moveMag(m.gun,P);
-  const two=!!P.two||s.reloadW>0,knob=P.rightOn>.03&&kin(item)!=='smg'?ease(clamp((P.rightOn-.03)/.8,0,1))||.001:0;
-  // Away from its place on the gun the left hand closes into a loose fist. It leaves and comes back smoothly, so only the fingers change.
-  const off=Math.hypot(...[0,1,2].map(q=>P.left[q]-P.restL[q])),style=handling(n.item?.id).reload,fist=s.reloadW>0&&(style==='mag'||style==='shell')&&off>.004?ease(clamp((off-.004)/.12,0,1))||.001:0;
-  m.arms.forEach((arm,i)=>{const left=i===0,on=!left||two,h=left?fist?Grip.FIST:H.L:knob?Grip.KNOB:H.R,key=left&&fist?'fist':(left?'L':knob?'knob':'R')+item;arm.hold.visible=arm.sleeve.visible=arm.upper.visible=on;if(!on)return;
-   if(arm.shown!==key){if(arm.shown&&arm.meshes[arm.shown])arm.meshes[arm.shown].visible=false;if(!arm.meshes[key])arm.meshes[key]=this.meshes(Fast.hand(key,h,m.L,true),arm.hold,false);arm.meshes[key].visible=true;arm.shown=key}
-   // The hand rides on the gun; whatever the animation asks for on top of that (reloading, pumping, working the bolt) is added as a shift.
-   // A hand letting go (free, 0 to 1) starts out turned exactly as it was on the gun and eases into its own shape, so nothing jumps.
-   const turn=h.roll?Grip.follow(this.toElbow(left,Rig.at(pos,rot,h.c),rot),rot):0;arm.meshes[key].rotation.z=turn;const want=left?P.left:P.right,rest=left?P.restL:P.restR,free=left?fist:knob,shift=[0,1,2].map(q=>want[q]-rest[q]);
-   arm.hold.rotation.set(...rot);let w;
-   if(free){const own=left?H.L:H.R,B=Grip.basis(own),home=Rig.at(pos,rot,[0,1,2].map(q=>own.c[q]+B.x[q]*(own.r-h.r))),at=[0,1,2].map(q=>home[q]+shift[q]+(want[q]-home[q]-shift[q])*free),q=own.free||(own.free=Grip.turn(own,h));
-    arm.hold.position.set(...at);arm.hold.quaternion.multiply(this.easeQ.copy(q).slerp(this.noQ,free));w=this.easeV.set(...Grip.wrist(h)).applyQuaternion(arm.hold.quaternion).toArray().map((v,q)=>v+at[q])}
-   else{arm.hold.position.set(pos[0]+shift[0],pos[1]+shift[1],pos[2]+shift[2]);w=Rig.at(pos,rot,Grip.wrist(h,turn)).map((v,q)=>v+shift[q])}
-   Body.arm(this,arm,left,w)});
-  m.flash.visible=(a.flash>0||n.shotAt===n.t)&&!!m.gun&&!WEAPONS[n.item?.id]?.quiet;if(m.gun)m.flash.position.set(0,m.gun.userData.bore,m.gun.userData.muzzle+.04);m.hemi.intensity=Math.max(.66,this.hemi.intensity);m.sun.intensity=Math.max(.5,this.sun.intensity*.85);m.sun.color.copy(this.sun.color);if(m.cam.aspect!==aspect){m.cam.aspect=aspect;m.cam.updateProjectionMatrix()}return m}}
+ View.lookOf=l=>{const o=OUTFITS[l.outfit]||{};return{color:l.color,trim:shade(l.color,.66),skin:l.skin,glove:o.glove||'#5a5d50',pad:o.pad||shade(o.glove||'#4a4c42',.74),accent:o.accent}};}

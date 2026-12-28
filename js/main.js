@@ -147,5 +147,5 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   onblur=()=>{this.release();if(SAVE.muteBlur){Sound.muted=true;Sound.volume()}};onfocus=()=>{Sound.muted=false;Sound.volume()}},
  boot(){if(typeof THREE==='undefined'){$('statussub').textContent=$('desc').textContent='The 3D library did not load. Check your connection and reopen the game.';return}
   Rank.start();
-  View.init($('arena'));Fast.watch($('arena'));Art.watch(()=>{View.mats={};View.vm=null;View.q=null;View.build()});this.bind();PC.apply();this.apply();this.home();PC.ask();Saver.start();requestAnimationFrame(x=>this.loop(x))}};
+  View.init($('arena'));Fast.watch($('arena'));Art.watch(()=>{View.mats={};View.q=null;View.build()});this.bind();PC.apply();this.apply();this.home();PC.ask();Saver.start();requestAnimationFrame(x=>this.loop(x))}};
 App.boot();

@@ -42,8 +42,9 @@ architect (Opus): only for design across many systems or a problem Sonnet failed
 
 ## Gotchas
 - A new gun needs a hand pose in Grip.HOLDS (guns.js) and a row in FEEL (viewmotion.js); without them it borrows its `kin`'s.
+- First person has no separate arms or scene: `Body.pose` (fpbody.js) takes the gun's place in front of the eyes from `Rig.view`, builds the real skeleton up to it, and `Holds.solve` puts the hands on. An arm out of reach is not stretched far: the shoulders lean in, then the gun comes closer.
 - First person weapon motion is drawing only and goes in viewmotion.js, on its springs: never into aim, bullets or input.
-- Recoil is `Recoil` in combat.js: spray patterns (SPRAY) bend the shot (`aimDir`), the camera shows part of it; it never touches G.pitch or G.yaw.
+- Recoil is `Recoil` in combat.js: spray patterns (SPRAY) bend the shot (`aimDir`), the camera shows part of it, the gun all of it (`gunUp`, `gunSide`); it never touches G.pitch or G.yaw.
 - My movement runs in fixed 1/120 s ticks (`walk` in main.js) and is drawn between them; Deathrun keeps its own steps.
 - Smooth solid shapes: `Geo.forge`, `Geo.curve`, `sheet`, `tube`. A sheet faces (column direction) x (row direction); get it backwards and it is see-through.
 - Sculpted or polygon parts with a bevel over half their thickness, or very sharp corners, spike.

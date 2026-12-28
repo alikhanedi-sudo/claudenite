@@ -32,8 +32,7 @@ Guns.leveraction=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,w='#6338
  const L=[[.078,.016],[.084,-.026],[.07,-.036],[.022,-.034],[.022,-.05],[.03,-.075],[.016,-.112],[-.014,-.137],[-.046,-.142],[-.058,-.128],[-.034,-.1]];for(let i=1;i<L.length;i++)a.rod('metal',i>3?g2:K.dark,[0,L[i-1][1],L[i-1][0]],[0,L[i][1],L[i][0]],.0054,.0054,7);a.rod('metal',K.dark,[-.012,.016,.078],[.012,.016,.078],.008,.008,9);
  return{body:b,mag:m,act:a,pivot:Lever.Y,travel:0,muzzle:.737,fore:[0,.016,.3],sight:y}};
 {const gun=View.gun;View.gun=function(id,...r){const g=gun.call(this,id,...r);if(WEAPONS[id]?.lever)g.userData.lever=true;return g};
- const mag=View.moveMag;View.moveMag=function(g,P){mag.call(this,g,P);const u=g.userData;if(!u.lever)return;const t=Lever.turn(P.back||0),z=Lever.Z;u.act.rotation.set(t,0,0);u.act.position.set(0,Lever.Y+Math.sin(t)*z,z-Math.cos(t)*z)};
- const view=Rig.view;Rig.view=function(s){const P=view.call(this,s);if(P.lev)P.right=P.right.map((v,i)=>v+P.lev[i]);return P}}
+ const mag=View.moveMag;View.moveMag=function(g,P){mag.call(this,g,P);const u=g.userData;if(!u.lever)return;const t=Lever.turn(P.back||0),z=Lever.Z;u.act.rotation.set(t,0,0);u.act.position.set(0,Lever.Y+Math.sin(t)*z,z-Math.cos(t)*z)}}
 Object.assign(Foley.SOUNDS,{
  'leveraction.shot':F=>{const d=F.make(1.2);F.hiss(d,0,.018,2.1,7600,4200,'high').hiss(d,0,.2,2.7,2400,300).thump(d,0,.26,2.2,140,38).hiss(d,.03,1,.7,600,120);return F.echo(d,[[.12,.28],[.25,.18]]).done(d,1,2.1)},
  'lever.open':F=>{const d=F.make(.2);F.clack(d,0,.6,1500,.5).clack(d,.07,.5,2300,.4).ring(d,.07,.09,.1,2600);return F.done(d,.6)},

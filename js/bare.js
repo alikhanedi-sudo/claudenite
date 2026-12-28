@@ -40,18 +40,10 @@ const Bare={
   P.handL=[.05-f*.08*go,-1.25,.05];P.handR=[.05+f*.08*go,1.25,-.05];
   const wide=s.air*clamp((-s.vy-11)/9,0,1)>.5||s.slide>.5;P.openL=P.openR=wide;this.limb(P,1,L);this.limb(P,-1,R);return P}};
 {const state=Anim.state;Anim.state=function(n,a,d){const s=state.call(this,n,a,d);s.bare=!n.item;return s};
- const pose=Rig.pose;Rig.pose=function(s){const P=pose.call(this,s);return s.bare&&!s.emote&&!s.st?Bare.pose(P,s):P};
- // ---- first person: your own fists pumping at the bottom of the view ----
- const fp=View.firstPerson,FIST={R:{up:[.12,.96,.25],palm:[-1,.1,-.12],go:[0,0,1],r:.0105,c:[0,0,0]},L:{up:[-.12,.96,.25],palm:[1,.1,-.12],go:[0,0,1],r:.0105,c:[0,0,0]}};
- View.firstPerson=function(v,a,dt,aspect){if(v.anim.item)return fp.call(this,v,a,dt,aspect);
-  const m=this.viewModel(v.look),n=v.anim,s=Anim.state(n,a),turn=m.seen?Math.atan2(Math.sin(G.yaw-m.yaw),Math.cos(G.yaw-m.yaw)):0,tip=m.seen?G.pitch-m.pitch:0,t=Math.max(dt,.001);m.yaw=G.yaw;m.pitch=G.pitch;m.seen=true;
-  m.swayX=Anim.damp(m.swayX,clamp(turn/t*.008,-.04,.04),9,dt);m.swayY=Anim.damp(m.swayY,clamp(-tip/t*.007,-.032,.032),9,dt);if(m.gun){m.hand.remove(m.gun);m.gun=null}m.gunKey=v.key;m.flash.visible=false;
-  const go=clamp(s.speed/5.5,0,1)*(1-s.air)*(1-s.slide),run=clamp((s.speed-2.2)/3.6,0,1)*(1-s.air)*(1-s.slide),f=Math.sin(s.phase)*(s.moveF<-1?.5:1),fall=s.air*clamp((-s.vy-11)/9,0,1),b=Math.sin(s.t*1.8)*.004;
-  m.arms.forEach((arm,i)=>{const e=i===0?1:-1,h=i===0?FIST.L:FIST.R,key='fist'+i,x=e*f,ahead=x*.5+.5;arm.hold.visible=arm.sleeve.visible=true;
-   if(arm.shown!==key){if(arm.shown&&arm.meshes[arm.shown])arm.meshes[arm.shown].visible=false;if(!arm.meshes[key])arm.meshes[key]=this.meshes(this.shapes('hd'+key+m.tag,()=>Kit.level(false,()=>Grip.shape(h,m.L))),arm.hold,false);arm.meshes[key].visible=true;arm.shown=key}
-   // Low and out of the way when standing, up into view in turn when running, out to the sides in a fall.
-   let p=[e*.25,-.47+b,.4],r=[-.25,0,0];const V=Rig.v,to=(q,w,k)=>{p=V.mix(p,q,k);r=V.mix(r,w,k)};to([e*(.235-ahead*.045),-.45+ahead*.1,.37+ahead*.06],[-.3-ahead*.2,0,0],go);to([e*(.25-ahead*.115),-.47+ahead*.265+s.sprint*ahead*.03,.33+ahead*.15],[-.35-ahead*.55,e*-.12*ahead,e*.12*ahead],run);
-   {const lead=(f<0?-1:1)*e>0;to(lead?[e*.17,-.265,.46]:[e*.27,-.42,.36],lead?[-.6,0,e*.06]:[-.3,0,0],s.air*(1-fall))}to([e*(.34+Math.cos(s.t*3.4+i*2)*.015),-.27+Math.sin(s.t*3.4+i*2)*.025,.42],[-.3,0,e*-.5],fall);to([e*.3,-.3,.42],[-.3,0,e*-.3],s.slide);
-   p[0]+=m.swayX;p[1]+=m.swayY-s.land*.07+s.crouch*.015;arm.hold.position.set(...p);arm.hold.rotation.set(...r);
-   Body.arm(this,arm,i===0,Rig.at(p,r,Grip.wrist(h)))});
-  m.hemi.intensity=Math.max(.66,this.hemi.intensity);m.sun.intensity=Math.max(.5,this.sun.intensity*.85);m.sun.color.copy(this.sun.color);if(m.cam.aspect!==aspect){m.cam.aspect=aspect;m.cam.updateProjectionMatrix()}return m}}
+ const pose=Rig.pose;Rig.pose=function(s){const P=pose.call(this,s);return s.bare&&!s.emote&&!s.st?Bare.pose(P,s):P};}
+// First person: where your own fists are, in front of the eyes. Low and out of the way when standing, up into view in turn when running,
+// out to the sides in a fall. They belong to the body, so they mostly stay put while you look up and down.
+Bare.view=function(s){const V=Rig.v,go=clamp(s.speed/5.5,0,1)*(1-s.air)*(1-s.slide),run=clamp((s.speed-2.2)/3.6,0,1)*(1-s.air)*(1-s.slide),f=Math.sin(s.phase)*(s.moveF<-1?.5:1),fall=s.air*clamp((-s.vy-11)/9,0,1),b=Math.sin(s.t*1.8)*.004,tip=Body.pitch*(1-run*.55);
+ const hand=(e,i)=>{const ahead=e*f*.5+.5,lead=(f<0?-1:1)*e>0;let p=[e*.21,-.43+b,.27];const to=(q,k)=>{p=V.mix(p,q,k)};to([e*(.24-ahead*.045),-.47+ahead*.1,.24+ahead*.1],go);to([e*(.25-ahead*.115),-.47+ahead*.265+s.sprint*ahead*.03,.25+ahead*.15],run);
+  to(lead?[e*.17,-.265,.38]:[e*.27,-.42,.28],s.air*(1-fall));to([e*(.4+Math.cos(s.t*3.4+i*2)*.015),-.24+Math.sin(s.t*3.4+i*2)*.025,.34],fall);to([e*.3,-.3,.34],s.slide);p[1]-=s.land*.07;return Rig.at([0,0,0],[tip,0,0],p)};
+ return{gun:{pos:[0,0,0],rot:[0,0,0]},left:hand(1,0),right:hand(-1,1)}};
