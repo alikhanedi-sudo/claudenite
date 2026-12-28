@@ -20,9 +20,6 @@ const Scenery={
  // One tier of a fir: a ragged skirt of drooping branch tips.
  bough(g,col,y,r,h,n,turn){const rim=[],apex=[0,y+h,0];for(let i=0;i<n*2;i++){const a=i/(n*2)*Math.PI*2+turn,tip=i%2===0,k=(tip?1:.66)*r*(1+jit(i,turn,4)*.18);rim.push({p:[Math.cos(a)*k,y+(tip?-.12:.14)+jit(turn,i,5)*.1,Math.sin(a)*k],n:[Math.cos(a)*.8,.6,Math.sin(a)*.8]})}
   for(let i=0;i<rim.length;i++){const a=rim[i],b=rim[(i+1)%rim.length],tint=shade(col,i%2?.9:1.08);g.tri('matte',tint,apex,b.p,a.p,[0,1,0],b.n,a.n);g.tri('matte',shade(col,.62),[0,y+h*.22,0],a.p,b.p)}},
- // A tuft of bent blades, darker at the root.
- tuft(){const g=new Geo(),up=[0,1,0];for(let i=0;i<6;i++){const a=i*1.13,c=Math.cos(a),s=Math.sin(a),o=.08+(i%3)*.05,h=.3+(i%4)*.07,w=.028,bx=c*o,bz=s*o,mx=c*(o+.05),mz=s*(o+.05),tx=c*(o+.17),tz=s*(o+.17),L=[bx-s*w,0,bz+c*w],Rg=[bx+s*w,0,bz-c*w],ML=[mx-s*w*.7,h*.66,mz+c*w*.7],MR=[mx+s*w*.7,h*.66,mz-c*w*.7];
-   g.tri('matte','#a9a9a9',L,Rg,MR,up,up,up);g.tri('matte','#c6c6c6',L,MR,ML,up,up,up);g.tri('matte','#ffffff',ML,MR,[tx,h,tz],up,up,up)}return g},
  bloom(){const g=new Geo(),up=[0,1,0];for(const[x,z,h]of[[0,0,.34],[.14,.1,.24],[-.12,.13,.28]]){for(let i=0;i<6;i++){const a=i*1.047,b=a+.7;g.tri('matte','#ffffff',[x,h,z],[x+Math.cos(b)*.075,h+.012,z+Math.sin(b)*.075],[x+Math.cos(a)*.075,h+.012,z+Math.sin(a)*.075],up,up,up)}g.ball('matte','#ffb52e',x,h+.012,z,.022,.016,.022,{rows:3,seg:5});g.rod('matte','#5f8a3a',[x,0,z],[x,h,z],.008,.006,3)}return g},
  // Furniture is modelled in a 1x1x1 box standing on the floor, facing +z, then stretched to fit its collision box.
  furniture(g,kind,variant){const m='matte',b=(c,x,y,z,w,h,d,r)=>g.rbox(m,c,x,y,z,w,h,d,r??.015),cyl=(c,a,bb,r0,r1)=>g.rod(m,c,a,bb,r0,r1??r0,r0>.3?18:10),wood=['#8a5f3c','#a9784a','#6e4a30'][variant],cloth=['#4f7391','#a35147','#5c7a52'][variant],dark=shade(wood,.72),brass='#d9b45a';
@@ -86,7 +83,6 @@ const Scenery={
  lifeboat(g,rod,x,y,z){g.ball('matte','#ee6a2e',x,y,z,.95,.8,2.5,{rows:7,seg:12});g.rbox('matte','#ffffff',x,y+.2,z,1.93,.18,3.2,.05);for(const k of[-1.7,1.7]){const e=Math.sign(x);rod('#eef0ee',[x-e*1.2,y-1.2,z+k],[x-e*.5,y+1.6,z+k],.09,.09,6);rod('#eef0ee',[x-e*.5,y+1.6,z+k],[x,y+1.5,z+k],.08,.08,6)}},
  build(k){const g=new Geo(),m='matte',snow='#f3f7fb',bare=k.includes('~'),dark='#23262c',wood='#6e4a30';
   const box=(c,x,y,z,w,h,d,r,rot)=>bare&&c===snow?0:g.rbox(m,c,x,y,z,w,h,d,r||0,rot),rod=(c,a,b,r0,r1,s)=>bare&&c===snow?0:g.rod(m,c,a,b,r0,r1??r0,s||6),
-   wheel=(x,z,r,w)=>{rod('#17181c',[x-w/2,r,z],[x+w/2,r,z],r,r,10);rod('#b9c0c8',[x-w/2-.02,r,z],[x+w/2+.02,r,z],r*.45,r*.45,8)},
    cone=(c,y,r,h,seg)=>bare&&c===snow?0:g.loft(m,c,[[y,r,r],[y+h*.45,r*.55,r*.55],[y+h,.03,.03]],{seg:seg||8,flat:true});
   const[full,arg]=k.split(':'),kind=full.replace('~','');
   const green=['#3f7a3a','#4c8a3c','#386c34'],leaf=(c,x,y,z,r,h,seg,rows)=>g.ball(m,c,x,y,z,r,h,r,{rows:rows||4,seg:seg||8,flat:true});

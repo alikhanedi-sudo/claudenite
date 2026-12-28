@@ -114,7 +114,7 @@ const Tailor={wear:'zip',shirt:'#d8d4c8',
    g.cloth('cloth',color,R.slice(0,-1),{seg:18,sq:2.4,sub:2,gap:gapT,mold:T.torso,hem:0,lip:1,t:.012,folds:crisp?[.024,34,style]:null,env:y=>(.5+clamp((.24-y)*4,0,1))*clamp((.36-y)*9,0,1)});
    for(const s of[-1,1]){g.strap('cloth',light,[[s*(gapT(0)+.012),0,.126],[s*(gapT(.12)+.013),.12,.126],[s*(gapT(.26)+.013),.26,.142],[s*(gapT(.36)+.013),.36,.142]],.024,.006);
     // the collar lies folded back on the chest
-    g.strap('cloth',light,[[s*.05,.3,.148],[s*.07,.385,.151],[s*.092,.462,.134],[s*.1,.525,.08],[s*.098,.561,.0],[s*.062,.568,-.074],[0,.568,-.1]],.05,.012,[0,.38,0]);0;
+    g.strap('cloth',light,[[s*.05,.3,.148],[s*.07,.385,.151],[s*.092,.462,.134],[s*.1,.525,.08],[s*.098,.561,.0],[s*.062,.568,-.074],[0,.568,-.1]],.05,.012,[0,.38,0]);
     if(o.noVest){g.cbox('cloth',shade(color,.93),s*.122,.315,.126,.07,.078,.018,{c:.006,rot:[-.02,s*.5,0]});g.cbox('cloth',light,s*.123,.356,.129,.077,.03,.023,{c:.007,rot:[-.1,s*.5,0]})}}}
   else{const tuck=wear==='tuck';g.cloth('cloth',color,R,{seg:18,sq:2.4,sub:2,mold:T.torso,folds:crisp?[tuck?.034:.026,tuck?44:36,style]:null,env:y=>(.45+clamp((.24-y)*5,0,1))*clamp((.36-y)*9,0,1)});
    if(tuck)g.cloth('cloth',color,[[-.034,.172,.12],[-.012,.194,.137],[.018,.194,.137],[.05,.178,.124]],{seg:20,sq:2.4,sub:2,loose:true,folds:crisp?[.03,60,style]:null});

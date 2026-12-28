@@ -82,18 +82,6 @@ const View={
     if(town&&(cross(i-1)||cross(i+1)))for(let k=-3;k<=2;k++)strip(k+.2,k+.75,edge,PAINT,.1,.9);else if(i%2)strip(-.12,.12,'#f0c94a',PAINT)}});
   const mat=Art.worldMaterial(this.lit({vertexColors:true,map:this.textured?Art.texture('noise'):null,roughness:.96,side:THREE.DoubleSide}));
   for(const t of tiles.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(t.pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(t.col,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.userData.own=true;m.matrixAutoUpdate=false;this.scene.add(m)}},
- // Grass clumps and flowers live in a patch that follows the camera, so a huge map costs no more than a small one.
- meadow(q){this.tufts=this.blooms=null;const n=World.flat?0:Math.min(2600,Math.round(q.grass*.55));if(!n)return;
-  const patch=(key,make,count)=>{const[part]=this.shapes(key,make),mat=this.mats[key]||(this.mats[key]=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide})),m=new THREE.InstancedMesh(Fast.share(part[1]),mat,count);m.frustumCulled=false;m.receiveShadow=true;m.userData.own=true;this.scene.add(m);return m};
-  this.tufts=patch('gtuft',()=>Scenery.tuft(),n);this.blooms=patch('gbloom',()=>Scenery.bloom(),Math.round(n/11));
-  const tint=new THREE.Color('#9dbb5c');for(let i=0;i<n;i++)this.tufts.setColorAt(i,tint);const petals=['#ffffff','#ffd84a','#c89bff','#ff8f7a'];for(let i=0;i<this.blooms.count;i++)this.blooms.setColorAt(i,tint.set(petals[i%4]));
-  this.seeds=Array.from({length:n},()=>[R(0,64),R(0,64),R(.7,1.35),R(.65,1.25),R(0,6)]);this.meadowAt=null},
- sowMeadow(x,z){const m=this.tufts;if(!m)return;const all=!this.meadowAt||Math.abs(x-this.meadowAt[0])+Math.abs(z-this.meadowAt[1])>16;let changed=false;this.meadowAt=[x,z];const d=this.dummy||(this.dummy=new THREE.Object3D()),wrap=(v,c)=>c+((((v-c)%64)+96)%64)-32,tint=this.tuftTint||(this.tuftTint=new THREE.Color()),white=this.white||(this.white=new THREE.Color('#ffffff'));
-  // A slice of the patch is looked at each frame, and only tufts that came round to the other side are planted again.
-  const seeds=this.seeds,from=all||!(this.sown<seeds.length)?0:this.sown,to=all?seeds.length:Math.min(seeds.length,from+Math.ceil(seeds.length/11));this.sown=all?0:to;for(let i=from;i<to;i++){const e=seeds[i],[sx,sz,w,h,ry]=e,px=wrap(sx,x),pz=wrap(sz,z);if(e[5]===px&&e[6]===pz)continue;e[5]=px;e[6]=pz;changed=true;const y=World.height(px,pz),show=Spawn.on?Spawn.grassy(px,pz):y>.2&&y<20&&roadDist(px,pz)>4.4&&!Stops.paved(px,pz)&&snowAt(px,pz)<.4&&desertAt(px,pz)<.4;
-   d.position.set(px,y-.02,pz);d.rotation.set(0,ry,0);d.scale.set(show?w:0,show?h:0,show?w:0);d.updateMatrix();m.setMatrixAt(i,d.matrix);if(show)m.setColorAt(i,tint.copy(this.tints.grass).lerp(this.tints.grass2,smooth(.5+noise(px/34,pz/34))).lerp(this.tints.woods,forestAt(px,pz)*.85).lerp(white,.13));
-   if(i%11===0&&i/11<this.blooms.count){const bloom=show&&noise(px/9,pz/9+7)>.12;d.scale.setScalar(bloom?w:0);d.updateMatrix();this.blooms.setMatrixAt(i/11,d.matrix)}}
-  if(!changed)return;const send=(a,n,k)=>all?Fast.whole(a):n<k&&Fast.touch(a,n*a.itemSize,(k-n)*a.itemSize),b0=Math.ceil(from/11),b1=Math.min(this.blooms.count,Math.ceil(to/11));send(m.instanceMatrix,from,to);if(m.instanceColor)send(m.instanceColor,from,to);send(this.blooms.instanceMatrix,b0,b1)},
  snowfall(q){this.snow=null;if(!SAVE.weather||!q.snow||World.flat)return;const n=Math.round(q.snow*SAVE.weather/100),pos=new Float32Array(n*3);for(let i=0;i<n*3;i+=3){pos[i]=R(-30,30);pos[i+1]=R(0,24);pos[i+2]=R(-30,30)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const m=this.snow=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.11,transparent:true,opacity:.85,depthWrite:false}));m.frustumCulled=false;m.userData.own=true;this.scene.add(m)},
  weather(dt){const m=this.snow;if(!m)return;const p=m.geometry.attributes.position,a=p.array,c=this.cam.position,t=performance.now()*.001;
@@ -168,20 +156,10 @@ const View={
  shapes(key,make){let c=this.cache.get(key);if(c)return c;const geo=make();c=[];for(const[name,B]of Object.entries(geo.g)){c.push([name,Fast.geometry(B.p,B.n,Art.shade(B,key[0]==='v'))])}this.cache.set(key,c);return c},
  meshes(parts,parent,shadow){const out=new THREE.Group();for(const[name,g]of parts){const m=new THREE.Mesh(g,this.surface(name));m.castShadow=m.receiveShadow=shadow!==false;m.matrixAutoUpdate=false;m.matrixWorld=out.matrixWorld;m.fixed=true;out.add(m)}if(parent)parent.add(out);return out},
  BORE:{pistol:.062,smg:.062,rifle:.058,shotgun:.078,sniper:.062,launcher:.085},
- weaponInfo(id,r){const key='w'+id+(RARITY[r]||RARITY[0]).c;let w=this.cache.get(key+'i');if(!w){const src=Models.weapon(id,(RARITY[r]||RARITY[0]).c);w={muzzle:src.muzzle,fore:src.fore,sight:src.sight,back:[src.body,src.mag].flatMap(g=>Object.values(g.g)).reduce((m,B)=>{for(let i=2;i<B.p.length;i+=3)m=Math.min(m,B.p[i]);return m},0),body:this.shapes(key+'b',()=>src.body),mag:this.shapes(key+'m',()=>src.mag)};this.cache.set(key+'i',w)}return w},
- gun(id,r,shadow){const w=this.weaponInfo(id,r),g=new THREE.Group();this.meshes(w.body,g,shadow);g.userData={mag:this.meshes(w.mag,g,shadow),bore:this.BORE[id]||0,muzzle:w.muzzle,fore:w.fore,sight:w.sight,back:w.back};return g},
  // Swap your own character for a freshly dressed one, for trying things on in the lobby.
  redress(){const old=this.actors[0];if(!old)return;const made=this.made;this.made=old.n;this.scene.remove(old.o);this.actors[0]=this.fighter(G.me);this.made=made},
  // Swap the mesh only when the animator says the old item is out of sight.
  aimBone(bone,d){bone.quaternion.setFromUnitVectors(this.down,this.tmp.set(d[0],d[1],d[2]))},
- moveMag(gun,P){const m=gun.userData.mag;m.visible=!P.magOut;m.position.set(0,-P.magDrop,P.slide)},
- // Legs, hips, chest and head ease toward their targets so no pose ever snaps.
- pose(v,P,dt){const j=v.j,k=v.posed&&dt?1-Math.exp(-28*dt):1;v.posed=true;
-  const turn=(o,t)=>{const r=o.rotation;r.set(r.x+(t[0]-r.x)*k,r.y+(t[1]-r.y)*k,r.z+(t[2]-r.z)*k)};
-  j.hips.position.y+=(P.hips.y-j.hips.position.y)*k;turn(j.hips,P.hips.rot);turn(j.torso,P.torso);turn(j.head,P.head);
-  j.legs.forEach((l,i)=>{turn(l.leg,P[i?'legR':'legL']);turn(l.shin,P[i?'shinR':'shinL'])});
-  j.arms.forEach((m,i)=>{const s=P[i?'armR':'armL'];this.aimBone(m.upper,s.upper);this.aimBone(m.fore,s.fore);m.fore.position.set(...s.elbow)});
-  v.hand.position.set(...P.gun.pos);v.hand.rotation.set(...P.gun.rot);if(v.gun)this.moveMag(v.gun,P)},
  // ---- first person: its own little scene, drawn over the world so nothing can clip through it ----
  // The first person view model and its pose are in guns.js.
  addLoot(l){if(!this.ready||!this.scene||!this.lootMeshes||this.lootMeshes.has(l))return;const g=new THREE.Group();g.position.set(l.x,l.y+.45,l.z);
@@ -280,7 +258,4 @@ const View={
   this.ren.render(this.scene,cam);
   if(hands){this.ren.autoClear=false;this.ren.clearDepth();this.ren.render(hands.scene,hands.cam);this.ren.autoClear=true}},
  // See-through outline of the piece you are about to place.
- preview(){const g=this.ghost;g.visible=!!G.piece&&!G.me.st&&G.me.alive;if(!g.visible)return;const p=piecePlan(G.me,G.piece,G.yaw,G.pitch),ok=!p.bad&&(G.rules.infinite||G.me.mats>=10),key=p.type+p.fx+p.fz+ok+p.skirt+(p.own&&p.type==='ramp');
-  if(key!==this.ghostKey){this.ghostKey=key;while(g.children.length)g.remove(g.children[0]);const thin=p.own&&p.type==='ramp',mk='gh'+ok+thin,m=this.mats[mk]||(this.mats[mk]=new THREE.MeshBasicMaterial({color:ok?0x6fd0ff:0xff5555,transparent:true,opacity:thin?.07:.35,depthWrite:false}));
-   for(const s of pieceParts(p)){const r=partBox({...p,x:0,y:0,z:0},s);this.part('box',m,r.x,r.y+r.h/2,r.z,r.w,r.h,r.d,g).castShadow=false}}
-  g.position.set(p.x,p.y,p.z)}};
+ };

@@ -74,7 +74,7 @@ function roadDist(x,z){const c=Roads.buckets.get(Math.floor(x/Roads.B)*1000+Math
 // ---- terrain before roads ----
 function natural(x,z){
  const c=coastDist(x,z);if(c<=0)return Math.max(-6,-1.7+c*.22);
- const snow=snowAt(x,z),des=desertAt(x,z),wd=waterDist(x,z);
+ const des=desertAt(x,z),wd=waterDist(x,z);
  let h=4.2+noise(x/150,z/150)*3.2+noise(x/52+5,z/52)*1.5+noise(x/19,z/19+3)*.35+des*(Math.sin(x*.085+noise(x/60,z/60)*3)*.9);
  // Hills stay clear of rivers and towns.
  let rise=0;for(const[mx,mz,r,top]of MOUNTAINS){const d=Math.hypot(x-mx,z-mz)/(r*(1+noise(x/31,z/31)*.18));if(d<1)rise=Math.max(rise,top*smooth((1-d)/.9)*(1+noise(x/14,z/14)*.07))}

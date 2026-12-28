@@ -72,7 +72,7 @@ const Supply={
   // the canopy pops open, and folds away sideways after landing
   const ch=v.chute;if(hang){const k=clamp((c.t-1.1)/.55,0,1),o=1+Math.sin(k*Math.PI)*.18;ch.visible=true;ch.scale.set(E(k)*o+.02,.55+.45*E(k),E(k)*o+.02);v.fold=0}else if(c.state==='down'&&(v.fold===0||v.fold>0)&&v.fold<1.6){v.fold+=dt;const k=clamp(v.fold/1.5,0,1);ch.visible=k<1;ch.scale.set(1-k*.15,Math.max(.03,1-E(k)*.97),1-k*.15);ch.position.set(k*3.4,0,k*1.2)}else ch.visible=false;
   // walls crash down with a small bounce; the lid is blown up and over the back
-  const u=clamp((t-.5)/.42,0,1),b=t>.92?Math.exp(-(t-.92)*7)*Math.abs(Math.sin((t-.92)*13))*.2:0;v.walls.forEach((h,i)=>{const w=clamp((t-.5-i*.035)/.42,0,1);h.rotation.z=-(w*w*1.62-(w>=1?b:0))});
+  const b=t>.92?Math.exp(-(t-.92)*7)*Math.abs(Math.sin((t-.92)*13))*.2:0;v.walls.forEach((h,i)=>{const w=clamp((t-.5-i*.035)/.42,0,1);h.rotation.z=-(w*w*1.62-(w>=1?b:0))});
   const L=v.lid,top=this.H-.02,j=clamp((t-.3)/1.05,0,1);if(!t)L.position.set(0,top,0);else if(!j){L.position.set(Math.sin(t*90)*.012,top+t*.06,0)}else{L.position.set(.25*j,top+5.6*j-(5.6+top-.34)*j*j,-3.75*j)}L.rotation.set(-Math.PI*j,j*.35,0);
   v.beam.visible=!c.open&&c.state!=='plane';v.beam.position.set(c.x,c.y+57.5,c.z);v.beam.material.opacity=.16+.06*Math.sin(T*3);this.smoke(c,v,dt,T,me)},
  smoke(c,v,dt,T,me){const far=Math.hypot(c.x-me.x,c.z-me.z)>260,on=!far&&c.state!=='plane',white=c.open,t=c.t,fade=white?clamp((t-.28)/.35,0,1)*clamp((15-t)/6,0,1):1,fall=c.state==='drop',thick=white?clamp(1.15-t/14,.35,1):1;

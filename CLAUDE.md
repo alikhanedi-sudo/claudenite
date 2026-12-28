@@ -47,5 +47,6 @@ architect (Opus): only for design across many systems or a problem Sonnet failed
 - My movement runs in fixed 1/120 s ticks (`walk` in main.js) and is drawn between them; Deathrun keeps its own steps.
 - Smooth solid shapes: `Geo.forge`, `Geo.curve`, `sheet`, `tube`. A sheet faces (column direction) x (row direction); get it backwards and it is see-through.
 - Sculpted or polygon parts with a bevel over half their thickness, or very sharp corners, spike.
+- When a later file replaces a function outright (keeps no `old`), delete the original: edits to it do nothing.
 - A focused button stays focused after a click: don't key menu hiding on :focus-within.
 - Don't cut index.html between two text markers without checking both are unique.

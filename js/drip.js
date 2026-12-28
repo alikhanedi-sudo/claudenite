@@ -39,7 +39,7 @@
   if(id!==(v.propId||'')){if(v.prop)v.prop.parent.remove(v.prop);v.propId=id;v.prop=id?this.gun(id,0):null;if(v.prop)v.hand.parent.add(v.prop)}
   if(p){const[x,y]=p.along,V=(a,b,c)=>new THREE.Vector3(a,b,c).normalize();v.prop.position.set(...p.at);v.prop.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,0,1),V(y,-x,0),V(x,y,0)))}}}
  const old=Rig.emotePose;Rig.emotePose=function(s){const id=s.emote;if(!['salute','shrug','pushup','kazak','disco','twist','sprinkler','backslide','shred','flex'].includes(id))return old.call(this,s);
-  const t=s.et||0,S=this.SHOULDER,H=this.HIP,sin=Math.sin,cos=Math.cos,P=old.call(this,{emote:'wave',et:0}),V=(...a)=>a;
+  const t=s.et||0,S=this.SHOULDER,H=this.HIP,sin=Math.sin,cos=Math.cos,P=old.call(this,{emote:'wave',et:0});
   let R,L,pr=[-1,-.6,-.4],pl=[1,-.6,-.4],fl=[.1,0,0],fr=[-.1,0,0];P.shL=[0,0];P.shR=[0,0];P.handL=[0,0,0];P.handR=[0,0,0];P.openL=P.openR=false;
   if(id==='salute'){const T=t%3.6,k=ease(clamp(T/.24,0,1))*(1-ease(clamp((T-2.5)/.3,0,1))),snap=Math.exp(-Math.max(0,T-.24)*11)*sin(Math.max(0,T-.24)*40)*.02*(T<2.5?1:0),br=sin(t*2)*.006;
    P.hips={y:H-.012,x:0,z:0,rot:[0,0,0]};P.torso=[-.03,0,0];P.chest=[-.07+br,0,0];P.head=[-.02,0,snap*2];const c=(a,b)=>a.map((v,i)=>v+(b[i]-v)*k);

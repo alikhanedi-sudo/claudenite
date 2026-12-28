@@ -20,8 +20,7 @@ const Joints={
    P['leg'+n]=J['leg'+n];P['shin'+n]=J['shin'+n]}
   return P},
  // Everything matt shares one material, tiny buckles and studs included, so more joints do not mean more work for the phone.
- geometry(geo){const by={};for(const[s,B]of Object.entries(geo.g)){if(!B.p.length)continue;const k=s==='glass'||s==='shell'||s==='metal'&&B.p.length>9*260?s:'matte',d=by[k]||(by[k]={p:[],n:[],c:[]}),c=Art.shade(B,false);for(const v of B.p)d.p.push(v);for(const v of B.n)d.n.push(v);for(const v of c)d.c.push(v)}
-  return Object.entries(by).map(([k,d])=>{return[k,Fast.geometry(d.p,d.n,d.c)]})}};
+ };
 Joints.watch();
 View.body=function(color,skin,hair,style,outfit){const key='c'+[color,skin,hair,style,outfit].join();let j=this.cache.get(key);if(!j){const look={color,skin,hair,style,outfit},P=Joints.pieces(Models.character(look),look);j=Bend.body(P);this.cache.set(key,j)}return j};
 View.fighter=function(a){const n=this.made++,kit=OUTFITS[a.outfit]||{},look={color:kit.color||'#'+a.color.toString(16).padStart(6,'0'),skin:Models.SKINS[n%5],hair:Models.HAIR[(n*3)%5],style:n%4,outfit:a.outfit&&a.outfit!=='ranger'?a.outfit:''},J=this.body(look.color,look.skin,look.hair,look.style,look.outfit);
@@ -48,7 +47,7 @@ View.pose=function(v,P,dt){const j=v.j,k=v.posed&&dt?1-Math.exp(-28*dt):1;v.pose
   const tip=hr[0]+A[0]+B[0],flat=hr[0]>1?.55:clamp(-tip*.82,-.62,.7);turn(l.foot,flat+(F?F[0]:0),F?F[1]:0,clamp(-(A[2]+hr[2])*.8,-.35,.35)+(F?F[2]||0:0))}
  for(let i=0;i<2;i++){const m=j.arms[i],s=P[i?'armR':'armL'],side=i?-1:1,S=Rig.SHOULDER,e=s.elbow,sh=P[i?'shR':'shL']||O,H=P[i?'handR':'handL']||O;
   // Shoulders rise and roll with the arm.
-  const lift=Math.max(0,s.upper[1]+.35)*.042+sh[0],fwd=clamp(s.upper[2],-.8,1)*.022+sh[1],x=side*(S[0]-Math.max(0,s.upper[1])*.022),y=S[1]+lift,z=S[2]+fwd,c=m.cap.position;c.x+=(x-side*S[0]-c.x)*k;c.y+=(lift-c.y)*k;c.z+=(fwd-c.z)*k;m.upper.position.set(side*S[0]+c.x,S[1]+c.y,S[2]+c.z);
+  const lift=Math.max(0,s.upper[1]+.35)*.042+sh[0],fwd=clamp(s.upper[2],-.8,1)*.022+sh[1],x=side*(S[0]-Math.max(0,s.upper[1])*.022),c=m.cap.position;c.x+=(x-side*S[0]-c.x)*k;c.y+=(lift-c.y)*k;c.z+=(fwd-c.z)*k;m.upper.position.set(side*S[0]+c.x,S[1]+c.y,S[2]+c.z);
   const dx=e[0]-m.upper.position.x,dy=e[1]-m.upper.position.y,dz=e[2]-m.upper.position.z,d=Math.hypot(dx,dy,dz)||1;m.ud=[dx/d,dy/d,dz/d];m.fd=s.fore;this.aimBone(m.upper,m.ud);m.upper.scale.y=clamp(d/Rig.UPPER,.8,1.2);this.aimBone(m.fore,s.fore);m.fore.position.set(e[0],e[1],e[2]);turn(m.hand,H[0],H[1],H[2]);const wide=!!(i?P.openR:P.openL);m.open.visible=wide;m.grip.visible=!wide}
  v.hand.position.set(...P.gun.pos);v.hand.rotation.set(...P.gun.rot);if(v.gun)this.moveMag(v.gun,P)};
 // ---- legs that reach for a spot on the floor ---- target: [x, height, z, toe pitch, toe turn], in front of the character
@@ -65,7 +64,7 @@ Rig.emotePose=function(s){const t=s.et||0,S=this.SHOULDER,H=this.HIP,sin=Math.si
   P.hips={y:H-.03-c*.17+h*.27,x:0,z:-c*.05,rot:[c*.32-h*.1,sin(t*3.6)*.12,0]};P.torso=[c*.34-up*.12,0,0];P.chest=[c*.18-up*.3,0,sin(t*7.3)*.05];P.head=[-c*.35-up*.22,0,sin(t*7.3)*.06];
   const q=.02+up*.76,sway=sin(t*7.3)*.06*up;R=[-.33-up*.02+sway,q+h*.05,.2-up*.06];L=[.33+up*.02+sway,q+h*.05,.2-up*.06];pr=[-1,-.3,-.2-c];pl=[1,-.3,-.2-c];P.handR=[-.35*up+c*.4,0,.18];P.handL=[-.35*up+c*.4,0,-.18];P.shL=P.shR=[up*.045-c*.01,0];
   fl=[.15,h*.24,-h*.2,h*.75+up*.0,.2];fr=[-.15,h*.27,-h*.06,h*.75,-.2]}
- else if(id==='groove'){const w=t*4.9,a=sin(w),d=sin(w-.55),e=sin(w-1.15),b=Math.abs(cos(w)),n=.5-.5*cos(w*2);
+ else if(id==='groove'){const w=t*4.9,a=sin(w),d=sin(w-.55),e=sin(w-1.15),n=.5-.5*cos(w*2);
   // The move starts in the hips and travels up: hips, ribs, shoulders, head.
   P.hips={y:H-.07-n*.035,x:a*.085,z:cos(w*2)*.012,rot:[.04,a*.16,-a*.13]};P.torso=[.05,-d*.2,d*.2];P.chest=[-.05+n*.12,-d*.26,d*.14];P.head=[-.06+(.5-.5*cos(w*2-.7))*.2,e*.2,-e*.12];P.shL=[Math.max(0,d)*.05,d*.03];P.shR=[Math.max(0,-d)*.05,-d*.03];
   R=[-.34-d*.1,.14-d*.2,.27+a*.07];L=[.34-d*.1,.14+d*.2,.27-a*.07];pr=[-1,-.5,-.55];pl=[1,-.5,-.55];P.handR=[.15-e*.5,0,-.2-e*.25];P.handL=[.15+e*.5,0,.2-e*.25];

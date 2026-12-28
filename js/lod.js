@@ -1,8 +1,7 @@
 'use strict';
 // Drawing less: a full model up close, a light one further off, nothing for what the camera cannot see,
 // and a picture size that follows how fast the phone really is.
-{const geometry=Joints.geometry;Joints.geometry=function(geo,one){if(!one)return geometry.call(this,geo);const all=new Geo(),B=all.bucket('matte');B.p=[];B.n=[];B.c=[];for(const[s,q]of Object.entries(geo.g)){if(!q.p.length)continue;const c=Art.shade(q,false);for(const v of q.p)B.p.push(v);for(const v of q.n)B.n.push(v);for(const v of c)B.c.push(v)}
-  return B.p.length?[['matte',Fast.geometry(B.p,B.n,B.c)]]:[]};
+{
  const body=View.body;View.body=function(...a){return Kit.level(SAVE.potato,()=>body.apply(this,a))};
  View.bodyFar=function(color,skin,hair,style,outfit){const key='f'+[color,skin,hair,style,outfit].join();let j=this.cache.get(key);if(!j){const J=Kit.level(true,()=>Models.character({color,skin,hair,style,outfit}));j={};for(const n in J)j[n]=Joints.geometry(J[n],true);this.cache.set(key,j)}return j};
  const fighter=View.fighter;View.fighter=function(a){let v;if(a.bot){const n=this.made;if(a.outfit===undefined){const k=(n+(G.wear??(G.wear=Math.random()*BOTWEAR.length|0)))%BOTWEAR.length;a.outfit=BOTWEAR[k];a.wearN=k;if(!a.outfit)a.color=COLOURS[k%COLOURS.length][1]}

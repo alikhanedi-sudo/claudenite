@@ -184,24 +184,17 @@ const Grip={
  // round the knob of a bolt
  KNOB:{up:[.35,.75,.55],palm:[-.92,-.1,-.38],go:[0,0,1],r:.0135,c:[0,0,0]},
  // the trigger, in the hand's own space
- finger(o,p){const B=this.basis(o),d=p.map((v,i)=>v-o.c[i]),V=this.V;return[V.dot(d,B.x),V.dot(d,B.y),V.dot(d,B.z)]},
- sleeve(look,left){const g=new Geo(),{color,trim,skin,pad}=look;// from the wrist down to the elbow, along -y
-  g.loft('matte',shade(look.glove,.85),[[-.075,.0335,.0315],[-.034,.0308,.0288],[-.012,.0288,.0262],[.012,.0262,.0235]],{seg:22});g.loft('cloth',trim,[[-.074,.0395,.037],[-.07,.0415,.039],[-.052,.041,.0385],[-.048,.0385,.036]],{seg:22});
-  g.loft('cloth',color,[[-.56,.066,.066],[-.42,.0625,.061],[-.3,.0585,.0565],[-.2,.053,.051],[-.12,.0465,.0445],[-.066,.0405,.038]],{seg:22,sub:3,folds:[.055,58,left?1:3]});if(look.accent)g.loft('cloth',look.accent,[[-.175,.0525,.0505],[-.15,.0505,.0485]],{seg:22,cap:false});g.rbox('matte',shade(color,1.16),left?.03:-.03,-.24,.044,.05,.075,.012,.005);
-  if(left){g.loft('matte','#14161a',[[-.03,.0325,.0305],[-.014,.0318,.0298]],{seg:22,sq:2.4});g.rbox('metal','#3a4048',.0,-.022,.0345,.031,.031,.011,.005);g.rbox('glass','#6fe0c8',0,-.022,.0405,.023,.023,.003,.002)}return g}};
+ finger(o,p){const B=this.basis(o),d=p.map((v,i)=>v-o.c[i]),V=this.V;return[V.dot(d,B.x),V.dot(d,B.y),V.dot(d,B.z)]}};
 // ---------------------------------------------------------------- the first person view model
 {const POS={pistol:[-.055,-.108,.45],smg:[-.13,-.15,.4],rifle:[-.13,-.155,.385],shotgun:[-.13,-.155,.395],sniper:[-.125,-.17,.4],launcher:[-.17,-.185,.5]},AIM={pistol:.42,smg:.33,rifle:.33,shotgun:.36,sniper:.34,launcher:.44};
  // Closer to the eye and lower, so the stock passes under the view instead of filling it.
  const view=Rig.view;Rig.view=function(s){const P=view.call(this,s);if(!POS[s.id])return P;const a=ease(s.aim),run=ease(s.sprint)*(1-a)*(s.reloadW?1-s.reloadW:1),q=POS[s.id],base=s.id==='pistol'?[-.14,-.14,.52]:s.id==='launcher'?[-.26,-.2,.62]:[-.15,-.155,.6],k=(1-a)*(1-run),lift=s.reloadW?ease(s.reloadW)*(1-phaseOf(s.reload,.84,1)):0,d=[0,1,2].map(i=>(q[i]-base[i])*k);d[2]+=(AIM[s.id]-.5)*a;if(s.cycle>0&&s.id==='sniper'){const o=P.rightOn;d[0]+=.045*o;d[1]+=.035*o;d[2]+=.2*o}d[1]+=lift*.03;d[2]+=lift*.17;
   const g=P.gun.pos,push=v=>[v[0]+d[0],v[1]+d[1],v[2]+d[2]];P.gun.pos=push(g);for(const n of['left','right','restL','restR'])P[n]=push(P[n]);return P};
- const lookOf=View.lookOf=l=>{const o=OUTFITS[l.outfit]||{},glove=o.glove||'#33373d';return{color:l.color,trim:shade(l.color,.66),skin:l.skin,glove:o.glove||'#5a5d50',pad:o.pad||shade(o.glove||'#4a4c42',.74),accent:o.accent}};
+ const lookOf=View.lookOf=l=>{const o=OUTFITS[l.outfit]||{};return{color:l.color,trim:shade(l.color,.66),skin:l.skin,glove:o.glove||'#5a5d50',pad:o.pad||shade(o.glove||'#4a4c42',.74),accent:o.accent}};
  View.viewModel=function(look){const key=JSON.stringify(look)+this.quality().shadow+Geo.lo;if(this.vm&&this.vm.key===key)return this.vm;const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(56,16/9,.02,8),root=new THREE.Group();root.rotation.y=Math.PI;scene.add(root);
   const hemi=new THREE.HemisphereLight(0xdfeeff,0x55503f,.8),sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(-.6,1,.5);scene.add(hemi,sun);const group=()=>{const g=new THREE.Group();root.add(g);return g},hand=group(),L=lookOf(look),tag=JSON.stringify(L)+Geo.lo;
   const arms=[true,false].map(left=>{const o=group(),sleeve=group();this.meshes(this.shapes('sl'+left+tag,()=>Kit.level(false,()=>Grip.sleeve(L,left))),sleeve,false);return{hold:o,sleeve,shown:null,meshes:{}}});const flash=this.part('ball',this.glow(0xffd27a),0,0,0,.035,.035,.08,hand);flash.castShadow=flash.receiveShadow=false;
   return this.vm={key,scene,cam,root,arms,hand,flash,hemi,sun,L,tag,gun:null,gunKey:'',seen:false,yaw:0,pitch:0,swayX:0,swayY:0}};
- // From a hand towards its elbow, for tools that are not aimed: the shoulder sits below and beside the eyes, and the elbow hangs a little.
- // The elbow also swings out of the way when the handle would otherwise fold the wrist.
- View.toElbow=(left,w,rot)=>{const N=Grip.V.norm,d=N([(left?.24:-.06)-w[0],(left?-.52:-.4)-w[1],-.08-w[2]]),h=Rig.at([0,0,0],rot,[0,0,1]),k=Grip.V.dot(d,h)*(left?.2:.4);return N(d.map((v,i)=>v-h[i]*k))};
  Object.assign(View,{easeQ:new THREE.Quaternion(),noQ:new THREE.Quaternion(),easeV:new THREE.Vector3()});
  View.firstPerson=function(v,a,dt,aspect){const m=this.viewModel(v.look),n=v.anim,item=n.item?n.item.id:'pickaxe';if(m.gunKey!==v.key){m.gunKey=v.key;if(m.gun)m.hand.remove(m.gun);m.gun=n.item?this.gun(v.model,n.item.r,false):null;if(m.gun)m.hand.add(m.gun)}
   const turn=m.seen?Math.atan2(Math.sin(G.yaw-m.yaw),Math.cos(G.yaw-m.yaw)):0,tip=m.seen?G.pitch-m.pitch:0,rate=turn/Math.max(dt,.001),up=tip/Math.max(dt,.001);m.yaw=G.yaw;m.pitch=G.pitch;m.seen=true;

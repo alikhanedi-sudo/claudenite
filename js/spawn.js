@@ -97,7 +97,7 @@ const Spawn={
   // The training range: a covered counter, sandbags behind the targets, posts between the lanes.
   const[U,V]=this.RANGE,r=(c,x,y,z,w,h,d,s)=>b(c,U+x,.3+y,V+z,w,h,d,s);r('#7a5a3a',13.6,0,0,.9,.95,12.6);r(dark,13.6,.95,0,1.1,.07,12.8);r('#4f6b45',15.4,3.3,0,5.6,.16,13.6);for(const x of[13,17.8])for(const z of[-6.5,6.5])r('#6e4a30',x,0,z,.22,3.3,.22);
   for(let i=0;i<3;i++)for(let k=0;k<8;k++)r(k%2?'#c4ac7a':'#b59c69',-16.4,i*.75,-6.1+k*1.75+(i%2)*.4,1.3-i*.2,.78,1.72,i?0:1);r('#b59c69',-16.4,.7,0,1,1.7,13.6,2);for(const z of[-6.6,6.6])for(let i=0;i<6;i++)r('#86603b',-13+i*5,0,z,.16,1,.16,0),r('#c9b184',-11.6+i*4.6,.8,z,4.6,.1,.08,0);
-  for(const x of[3.6,-4.4,-12.4])r('#e9e6dc',x+1.2,.0,0,.12,.03,12.4,0);const w0=L.length;write('RANGE',U+18.25,.3+3.55,V,.24,yel);return L},
+  for(const x of[3.6,-4.4,-12.4])r('#e9e6dc',x+1.2,.0,0,.12,.03,12.4,0);write('RANGE',U+18.25,.3+3.55,V,.24,yel);return L},
  solids(){return this.blocks().filter(b=>b[7]).map(b=>b.slice(1,7))},
  town(g){for(const[c,x,y,z,w,h,d,s]of this.blocks())if(s!==2)g.rbox(/a97f4e|8a6236|7a5a3a|6e5a42/.test(c)?'wood':'matte',c,x,y+h/2,z,w,h,d,Math.min(.04,w*.2,h*.2,d*.2));
   // Corrugated, slightly arched roof.
@@ -145,7 +145,7 @@ const Spawn={
   {const lip=[];for(let y=798;y<=952;y+=11){let x=700;while(x<780&&this.coast(...P(x,y))<.1)x+=1;lip.push(P(x,y))}sheet(lip,[-1,.04]);const m=P(1094,262);let k=0;while(this.coast(m[0],m[1]-k)>0&&k<20)k+=.2;while(this.coast(m[0],m[1]-k)<0&&k>-20)k-=.2;sheet([[m[0]-2,m[1]-k],[m[0]+2,m[1]-k]],[0,-1]);this.lip=lip[7]}
   return this.models={top:this.geo(top,T),water:this.geo({...water,spl:null},()=>0),surf,cliff:this.geo(cliff),fall}},
  // Runway, bridges, camp fire and pads, all modelled in one go.
- props(){const g=new Geo(),m='matte',lo=Geo.lo,[ax,az]=this.U,yaw=Math.atan2(ax,az),at=(x,z,y=0)=>{const p=this.world(x,z);return[p[0],y,p[1]]},slab=(c,x0,x1,z0,z1,y)=>g.quad(m,c,at(x0,z0,y),at(x0,z1,y),at(x1,z1,y),at(x1,z0,y));
+ props(){const g=new Geo(),m='matte',at=(x,z,y=0)=>{const p=this.world(x,z);return[p[0],y,p[1]]},slab=(c,x0,x1,z0,z1,y)=>g.quad(m,c,at(x0,z0,y),at(x0,z1,y),at(x1,z1,y),at(x1,z0,y));
   let edge=10;while(this.coast(...this.world(0,edge))>.4&&edge<60)edge+=.5;let z0=-44;const side=x=>{let e=10;while(this.coast(...this.world(x,e))>.3&&e<60)e+=.5;return e};this.edge=edge;
   for(let x=-9;x<9;x+=1.5){const e=Math.min(side(x),side(x+1.5));slab(x%3?'#4d535c':'#515760',x,x+1.5,z0,e,.05)}for(const s of[-1,1])slab('#e9e6dc',s*8.5-.14,s*8.5+.14,z0,Math.min(side(s*8.3),side(s*8.7))-.4,.07);
   for(let z=z0+7;z<edge-3;z+=5)slab('#f1efe6',-.16,.16,z,z+2.7,.07);for(let i=0;i<8;i++){const x=-6.6+i*1.75;slab('#f1efe6',x,x+.9,z0+1,z0+5.4,.07)}
@@ -198,7 +198,7 @@ void main(){ float d = max( 0.0, -v.y ); float s = n( vec2( v.x * 1.6, sqrt( d )
   if(View.tufts){View.tufts.visible=View.blooms.visible=true;View.sowMeadow(me.x,me.z)}this.pointer(cam)},
  grassy(x,z){return this.inside(x,z)&&this.grid(this.F,x,z)>1&&this.grid(this.V,x,z)>1.6&&!(Math.abs(this.local(x,z)[0])<10&&this.local(x,z)[1]>-46)&&Math.hypot(x-this.HOME[0],z-this.HOME[1])>6.5&&this.grid(this.T,x,z)<6&&!(Math.abs(x-this.DEPOT[0]+2)<20&&Math.abs(z-this.DEPOT[1])<13)&&!(Math.abs(x-this.RANGE[0])<19&&Math.abs(z-this.RANGE[1])<7.6)},
  // The marker that always points to the plane, held at the screen edge when it is out of view.
- pointer(cam){const e=$('goplane'),show=!G.takeoff&&App.running&&!App.paused();e.hidden=!show;if(!show)return;const r=this.world(0,-15),v=this.tmp||(this.tmp=new THREE.Vector3()),a=$('arena'),w=Fast.w,h=Fast.h,d=Math.max(0,Math.hypot(G.me.x-r[0],G.me.z-r[1])-2);
+ pointer(cam){const e=$('goplane'),show=!G.takeoff&&App.running&&!App.paused();e.hidden=!show;if(!show)return;const r=this.world(0,-15),v=this.tmp||(this.tmp=new THREE.Vector3()),w=Fast.w,h=Fast.h,d=Math.max(0,Math.hypot(G.me.x-r[0],G.me.z-r[1])-2);
   let turn=Math.atan2(r[0]-G.me.x,r[1]-G.me.z)-G.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));v.set(r[0],this.Y+4.5,r[1]).project(cam);e.hidden=!(Math.abs(turn)<1.3&&v.z<1&&Math.abs(v.x)<1);if(e.hidden)return; // only while the plane is on screen
   let x=(v.x+1)/2*w,y=(1-v.y)/2*h;const px=x;x=clamp(x,w*.36,w*.62);y=clamp(y,h*.33,h*.55);
   e.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%)';const side=px<x-2?-1:px>x+2?1:0;if(e.side!==side){e.side=side;$('goarrow').textContent=side<0?'◀':side>0?'▶':'▼'}const m=Math.round(d)+' m';if($('godist').textContent!==m)$('godist').textContent=m},

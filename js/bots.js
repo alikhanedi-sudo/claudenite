@@ -86,7 +86,7 @@ const Bots={
   if(b.box){this.boxing(a,dt);return}
   if(b.reactTo&&G.t>=b.reactTo.at){this.respond(a);if(b.box)return}
   b.think-=dt;if(b.think<=0){b.think=dist(a,G.me)<80?.25:.6;this.think(a);if(b.box)return}
-  let gx=null,gz=null,gy,sprint=false,crouch=false,jump=false,face=null,near=1,feel=true;const t=b.target;
+  let gx=null,gz=null,gy,sprint=false,crouch=false,jump=false,face=null,near=1;const t=b.target;
   if(b.mode==='fight'&&t){const d=dist(a,t),it=held(a),w=spec(a),k=it?classOf(it.id):'',mine=a.hp+a.sh,weak=mine>35&&(b.landed>0&&t.hp+t.sh<S.push||mine>60&&d<30&&(t.reload>.5||t.use>.4)&&S.near<1.2),close=w?.melee?1.5:k==='shotgun'?6:k==='sniper'?50:k==='smg'?13:20,ideal=weak?Math.min(5,close):close*S.near;
    face=Math.atan2(t.x-a.x,t.z-a.z);a.yaw=turnTo(a.yaw,face,Math.min(1,dt*7*b.skill));
    b.dodge-=dt;if(b.dodge<=0){b.dodge=R(.4,1.2);b.strafe=pick([-1,1,Math.random()<L.wit?1:0]);if(Math.random()<(d<14?.3:.1)*L.wit)jump=true;b.duck=d>16&&Math.random()<.3}

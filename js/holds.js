@@ -8,7 +8,7 @@ const Holds={
  solve(P,s){const{pos,rot}=P.gun,H=Grip.hold(s.gun||s.id),S=Rig.SHOULDER,out=[],style=handling(s.gun).reload,arm=(h,at,left,turn)=>{const w=Rig.v.add(at,Rig.at([0,0,0],rot,Grip.wrist(h,turn)));return Rig.ik([left?S[0]:-S[0],S[1],S[2]],w,left?[.5,-1,-.05]:[-.6,-.95,-.3],Rig.UPPER,this.REACH)};
   const put=(left,key,h,at)=>{let turn=0,a=arm(h,at,left,0);if(h.roll)for(let i=0;i<2;i++){turn=Grip.follow(a.fore.map(v=>-v),rot);a=arm(h,at,left,turn)}out.push({left,key,h,at,turn,arm:a})};
   const knob=P.rightOn>.55&&s.id!=='smg';put(false,knob?'knob':'R'+(s.gun||s.id),knob?Grip.KNOB:H.R,knob?P.right:P.lev?Rig.v.add(pos,P.lev):pos);
-  if(P.two){const off=Math.hypot(...[0,1,2].map(q=>P.left[q]-P.restL[q])),fist=s.reloadW>0&&(style==='mag'||style==='shell')&&off>.04,slide=P.slide||0,d=Rig.v.sub(Rig.at([0,0,0],rot,[0,0,(this.PULL[s.id]||0)]),[0,0,0]);
+  if(P.two){const off=Math.hypot(...[0,1,2].map(q=>P.left[q]-P.restL[q])),fist=s.reloadW>0&&(style==='mag'||style==='shell')&&off>.04,d=Rig.v.sub(Rig.at([0,0,0],rot,[0,0,(this.PULL[s.id]||0)]),[0,0,0]);
    if(fist)put(true,'fist',Grip.FIST,P.left);else put(true,'L'+(s.gun||s.id),H.L,Rig.v.add(pos,[0,1,2].map(q=>P.left[q]-P.restL[q]+d[q])))}
   P.hold=out;return P}};
 {const pose=Rig.pose;Rig.pose=function(s){const P=pose.call(this,s);return s.emote||s.st||s.bare||!(WEAPONS[s.gun]?.mag||s.id==='pickaxe')?P:Holds.solve(P,s)};

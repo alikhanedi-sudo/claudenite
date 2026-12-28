@@ -2,7 +2,7 @@
 // PC mode: the device question, mouse capture and everything else a keyboard player needs.
 const PC={
  get on(){return SAVE.device==='pc'},
- cv:null,everLocked:false,noLock:false,lockedAt:0,pausedAt:0,last:null,edge:0,
+ cv:null,everLocked:false,noLock:false,pausedAt:0,last:null,edge:0,
  // Asked every time the game opens. The likely answer is focused, so Enter accepts it.
  ask(){const touch=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches),guess=SAVE.device||(touch?'mobile':'pc'),page=$('device');
   page.hidden=false;for(const d of['pc','mobile']){const b=$('dev-'+d);b.setAttribute('aria-pressed',d===guess);b.onclick=()=>{Sound.start();this.set(d);page.hidden=true}}$('dev-'+guess).focus?.()},

@@ -1,7 +1,7 @@
 'use strict';
 // The art style: hand-painted textures generated at load, shader touches that map them onto the world, the sky and the baked shading.
 const Art={
- plain:false,pixels:{},textures:{},paintUniform:null,
+ plain:false,pixels:{},textures:{},
  // ---- painting. Everything wraps, so textures tile without seams. ----
  rand(seed){let s=seed*9301+49297;return()=>(s=(s*16807)%2147483647)/2147483647},
  noise(size,cells,seed){const r=this.rand(seed),g=Array.from({length:cells*cells},r),out=new Float32Array(size*size);
@@ -84,7 +84,7 @@ const Art={
  shade(g,ground){const n=g.n,p=g.p,c=new Array(g.c.length);for(let i=0;i<g.c.length;i+=3){const up=n[i+1]*.5+.5,foot=ground?Math.min(1,Math.max(0,.72+p[i+1]*.5)):1,k=(.87+up*.19)*foot;
    c[i]=Math.min(1,g.c[i]*k*(.985+up*.04));c[i+1]=Math.min(1,g.c[i+1]*k);c[i+2]=Math.min(1,g.c[i+2]*k*(1.045-up*.055))}return c},
  // ---- sky: a gradient dome with drifting painted clouds and a sun, coloured by time of day ----
- sky(zenith,horizon,sunColor,sunDir){const W=72,H=24,pos=[],col=[],idx=[],r=this.rand(77),cloud=this.noise(128,9,31),fine=this.noise(128,29,32),rgb=h=>hex(h),z=rgb(zenith),hz=rgb(horizon),sc=rgb(sunColor),sl=Math.hypot(...sunDir),sd=sunDir.map(v=>v/sl);
+ sky(zenith,horizon,sunColor,sunDir){const W=72,H=24,pos=[],col=[],idx=[],cloud=this.noise(128,9,31),fine=this.noise(128,29,32),rgb=h=>hex(h),z=rgb(zenith),hz=rgb(horizon),sc=rgb(sunColor),sl=Math.hypot(...sunDir),sd=sunDir.map(v=>v/sl);
   for(let j=0;j<=H;j++){const el=-.12+1.12*Math.pow(j/H,1.25),phi=el*Math.PI/2;for(let i=0;i<=W;i++){const a=i/W*Math.PI*2,x=Math.cos(a)*Math.cos(phi),y=Math.sin(phi),zz=Math.sin(a)*Math.cos(phi);pos.push(x,y,zz);
     const k=Math.pow(Math.max(0,y),.6),c=hz.map((v,n)=>v+(z[n]-v)*k),u=(i%W)/W*256|0,v=j*9,at=(t,q)=>t[(q%128)*128+(t===cloud?u%128:(u*3)%128)];
     let cl=Math.max(0,Math.min(1,(at(cloud,v)*.75+at(fine,v)*.35-.56)*3.2))*Math.max(0,Math.min(1,y*7))*Math.max(0,1-Math.max(0,y-.5)*2.4);

@@ -40,7 +40,6 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
  jump(){if(!this.running)return;if(G.me.st==='ship'){if(G.ship.d>50&&!G.boot?.hit)Match.leap(G.me)}else this.jumpQ=true},
  aim(){const w=spec(G.me);G.piece=null;if(w&&!w.melee&&w.spread!==undefined)G.aim=!G.aim},
  piece(type){if(!G.rules.build)return;if(G.piece===type){G.piece=null;return}G.piece=type;G.aim=false;this.fire=false},
- pickBuild(type){if(!G.piece&&SAVE.resetPiece&&type!=='wall')this.piece(type);else this.piece(type)},
  slot(i){if(!this.running)return;Emotes.stop();G.piece=null;equip(G.me,i)},
  use(down){if(!this.running)return;const u=Match.usable();if(!u)return;if(u.hold){this.holding=down!==false;this.holdT=0}else if(down!==false)u.run()},
  edit(){editPiece(G.me,this.aimDir())},

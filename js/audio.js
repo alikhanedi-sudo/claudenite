@@ -28,7 +28,6 @@ const Sound={ctx:null,out:null,buf:null,wind:null,storm:null,voices:0,
   return a.y<WATER+.15?'water':a.y<WATER+1.8?'mud':!World.flat&&roadDist(a.x,a.z)<ROAD_HALF+.3?'road':!World.flat&&snowAt(a.x,a.z)>.5?'snow':!World.flat&&desertAt(a.x,a.z)>.5?'sand':'grass'},
  step(at,loud,who){const a=who||at||G&&G.me,[f,d,v,type,knock]=this.STEPS[a?this.surface(a):'grass'],jit=.9+Math.random()*.2;this.noise(f*jit,d,loud*v,at,type,'step');if(knock)this.noise(knock*jit,d*1.3,loud*.7,at,undefined,'step')},
  click(at){this.noise(3500,.035,.18,at,'highpass',at?undefined:'ui')},
- reload(at){this.click(at);setTimeout(()=>this.click(at),180)},
  // One tick per shot, not one per shotgun pellet. A headshot rings higher and a shield sounds glassy.
  hit(head,shield){const t=performance.now();if(t-(this.hitAt||0)<35)return;this.hitAt=t;const v=SAVE.sfx/100;this.tone(head?1500:shield?1150:850,.08,.2*v);if(head)this.tone(2250,.12,.1*v);this.noise(shield?5200:2600,.04,.16,undefined,'highpass')},
  crack(){this.noise(4200,.28,.34,undefined,'highpass');this.tone(1900,.16,.12*SAVE.sfx/100)},

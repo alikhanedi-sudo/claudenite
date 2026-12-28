@@ -61,7 +61,7 @@ class Geo{
  // o.n adds points along the lines; o.tone(strip, t) colours it.
  forge(s,col,lines,o={}){const L=lines.map(l=>Geo.curve(l,o.n||4)),R=L.length,N=L[0].length,x=o.x||0,skin=(rows,want,c)=>{const r=rows.length,m=rows[0].length,j=(r-1)>>1,i=(m-1)>>1,P=rows[j],Q=rows[j+1],u=[0,1,2].map(q=>P[i+1][q]-P[i][q]+Q[i+1][q]-Q[i][q]),v=[0,1,2].map(q=>Q[i][q]-P[i][q]+Q[i+1][q]-P[i+1][q]),k=(u[1]*v[2]-u[2]*v[1])*want[0]+(u[2]*v[0]-u[0]*v[2])*want[1]+(u[0]*v[1]-u[1]*v[0])*want[2],at=k<0?(a,b)=>rows[a][m-1-b]:(a,b)=>rows[a][b];this.sheet(s,c||col,r,m,at,o.tone&&!c?{tone:(a,b)=>o.tone(want[0]?a:0,(k<0?m-1-b:b)/(m-1),a)}:{})};
   const pt=(p,e)=>[x+e*p[2],p[1],p[0]];for(const e of[1,-1]){const F=L.map(l=>l.map(p=>pt(p,e)));if(o.soft)skin(F,[e,0,0]);else for(let j=0;j<R-1;j++){const tone=o.tone;if(tone)skin([F[j],F[j+1]],[e,0,0],tone(j,0));else skin([F[j],F[j+1]],[e,0,0])}}
-  const mid=L[R>>1][N>>1],out=(a,b)=>{const y=a[1]-b[1],z=a[0]-b[0];return[0,y,z]};for(const[a,b]of[[0,1],[R-1,R-2]])if(L[a].some(p=>p[2]>.0012))skin([L[a].map(p=>pt(p,1)),L[a].map(p=>pt(p,-1))],out(L[a][N>>1],L[b][N>>1]),o.rim||col);
+  const out=(a,b)=>{const y=a[1]-b[1],z=a[0]-b[0];return[0,y,z]};for(const[a,b]of[[0,1],[R-1,R-2]])if(L[a].some(p=>p[2]>.0012))skin([L[a].map(p=>pt(p,1)),L[a].map(p=>pt(p,-1))],out(L[a][N>>1],L[b][N>>1]),o.rim||col);
   for(const[a,b]of[[0,1],[N-1,N-2]])if(L.some(l=>l[a][2]>.0012))skin([L.map(l=>pt(l[a],1)),L.map(l=>pt(l[a],-1))],out(L[R>>1][a],L[R>>1][b]),o.rim||col);return this}
  get tris(){return Object.values(this.g).reduce((n,b)=>n+b.p.length/9,0)}
 }

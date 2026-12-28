@@ -3,7 +3,7 @@
 // the start, the race clock, the order of finish and who is in; everyone else follows it. Messages travel through Claude's live room,
 // or straight between browsers (p2p.js) when the game is played outside Claude.
 const Online={
- MAX:4,room:undefined,crew:null,code:'',hosting:false,host:null,srv:null,race:null,sent:'',off:null,others:new Map(),near:new Map(),beat:0,fps:0,msgs:'',
+ MAX:4,room:undefined,crew:null,code:'',hosting:false,host:null,srv:null,race:null,sent:'',off:null,others:new Map(),near:new Map(),beat:0,fps:0,
  get on(){return!!this.crew&&!!this.srv},
  num(v,lo,hi,d=0){v=+v;return Number.isFinite(v)?clamp(v,lo,hi):d},
  me(){return this.crew?.peers().find(p=>p.sameTab)},

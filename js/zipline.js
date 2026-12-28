@@ -22,7 +22,7 @@ const Zip={
  near(a){if(!this.on)return null;let best=null,bd=2.7;for(const L of this.lines){const ux=(L.b.x-L.a.x)/L.len,uz=(L.b.z-L.a.z)/L.len,t=clamp((a.x-L.a.x)*ux+(a.z-L.a.z)*uz,1.2,L.len-1.2),p=this.at(L,t),d=Math.hypot(p.x-a.x,p.z-a.z),up=p.y-this.DROP-a.y;if(d<bd&&up>-2&&up<3.4){bd=d;best={L,t,ux,uz}}}return best},
  grab(a){const n=this.near(a);if(!n||a.mantle)return;const s=n.ux*Math.sin(a.yaw)+n.uz*Math.cos(a.yaw),dir=n.t<4?1:n.t>n.L.len-4?-1:s>=0?1:-1;a.zip={L:n.L,t:n.t,dir,v:clamp((a.vx*n.ux+a.vz*n.uz)*dir,3,20),k:0,ux:n.ux,uz:n.uz,x0:a.x,y0:a.y,z0:a.z,hum:0};a.slide=0;a.emote=null;a.sprinting=a.crouch=false;Sound.noise(2600,.25,.3,a===G.me?null:a)},
  // Letting go keeps your speed, so a rope is also a run-up.
- off(a,hop){const z=a.zip;a.zip=null;a.vy=hop?6:0;if(a===G.me){Feel.buf=Feel.coyote=0;Sound.noise(1500,.12,.25)}},
+ off(a,hop){a.zip=null;a.vy=hop?6:0;if(a===G.me){Feel.buf=Feel.coyote=0;Sound.noise(1500,.12,.25)}},
  ride(a,want,dt){const z=a.zip,L=z.L;z.k=Math.min(1,z.k+dt/.28);const fall=(L.a.y-L.b.y)/L.len*z.dir;z.v+=(clamp(16+fall*14,11,20)-z.v)*Math.min(1,dt*1.7);z.t+=z.dir*z.v*dt;
   const p=this.at(L,z.t),k=smooth(z.k),nx=z.x0+(p.x-z.x0)*k,ny=z.y0+(p.y-this.DROP-z.y0)*k,nz=z.z0+(p.z-z.z0)*k;a.vx=z.ux*z.dir*z.v;a.vz=z.uz*z.dir*z.v;a.vy=0;a.sprinting=false;a.crouch=false;a.slide=0;a.stamina=Math.min(100,a.stamina+22*dt);
   if(z.k>=1&&World.near(nx,nz,.6).some(b=>b.built&&!b.ghost&&b.x1>nx-.35&&b.x0<nx+.35&&b.z1>nz-.35&&b.z0<nz+.35&&b.y1>ny+.3&&b.y0<ny+1.6)){a.vx=a.vz=0;this.off(a);return} // somebody built in the way

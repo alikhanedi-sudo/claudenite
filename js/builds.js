@@ -33,7 +33,7 @@ const Builds={
  CAP:4096,all:{},batch(k='wood'){const V=View,old=this.all[k];if(old&&old.scene===V.scene)return old;const skin=MATS[k].skin,m=new THREE.InstancedMesh(Fast.share(V.geo.box),V.material(skin,true),this.CAP);m.setColorAt(0,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.visible=false;V.scene.add(m);
   return this.all[k]={scene:V.scene,m,free:[],top:0,o:new THREE.Object3D(),c:new THREE.Color(),base:new THREE.Color(V.SKINS[skin][0])}},
  show(p){if(!View.scene||!View.ready&&View.ready!==undefined&&!G.live)return;this.hide(p);const B=this.batch(p.m),L=this.look(p);p.slots=L.map(()=>B.free.pop()??(B.top<this.CAP?B.top++:-1));p.looks=L;p.seen=B;this.write(p,1);B.m.count=B.top;B.m.visible=B.top>0},
- write(p,k,dx=0,dz=0){const B=p.seen,o=B.o,yaw=Math.atan2(p.fx,p.fz),c=Math.cos(yaw),s=Math.sin(yaw),a=B.m.instanceMatrix.array,hurt=.55+.45*clamp((p.hp??MATS[p.m||'wood'].hp)/MATS[p.m||'wood'].hp,0,1);let lo=1e9,hi=-1;
+ write(p,k,dx=0,dz=0){const B=p.seen,yaw=Math.atan2(p.fx,p.fz),c=Math.cos(yaw),s=Math.sin(yaw),a=B.m.instanceMatrix.array,hurt=.55+.45*clamp((p.hp??MATS[p.m||'wood'].hp)/MATS[p.m||'wood'].hp,0,1);let lo=1e9,hi=-1;
   p.looks.forEach(([x,y,z,w,h,d,t,tilt],i)=>{const n=p.slots[i];if(n<0)return;/* scale, tilt about x, turn about y, move: written straight into the batch */const C=Math.cos(tilt),S=Math.sin(tilt),q=n*16,X=x*k,Z=z*k,mid=1.5*this.K,Y=mid+(y-mid)*k;w*=k;h*=k;d*=k;
    a[q]=c*w;a[q+1]=0;a[q+2]=-s*w;a[q+3]=0;a[q+4]=s*S*h;a[q+5]=C*h;a[q+6]=c*S*h;a[q+7]=0;a[q+8]=s*C*d;a[q+9]=-S*d;a[q+10]=c*C*d;a[q+11]=0;a[q+12]=p.x+dx+c*X+s*Z;a[q+13]=p.y+Y;a[q+14]=p.z+dz-s*X+c*Z;a[q+15]=1;B.m.setColorAt(n,B.c.copy(B.base).multiplyScalar(t*hurt));if(n<lo)lo=n;if(n>hi)hi=n});
   if(hi>=0){Fast.touch(B.m.instanceMatrix,lo*16,(hi-lo+1)*16);Fast.touch(B.m.instanceColor,lo*3,(hi-lo+1)*3)}},
@@ -73,7 +73,7 @@ const Builds={
  tick(){const p=this.pick;if(p&&(p.gone||!G.me.alive||G.me.st||dist(p,G.me)>9.6||!App.running||G.piece))this.close();
   if(this.aimed()&&(App.fire||App.keys[SAVE.keys.fire]))this.aim();else this.paintOff=null},
  // A little picture of each ramp choice.
- icon(type,s){const r=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5"/>`,g=[];const w=s===1?20:40;g.push(`<path d="M4 40V34L${4+w} 8V14Z"/>`);if(s==='turn')g.push('<path d="M30 40a10 10 0 0 0 10-10l4 0-6-7-6 7h4a6 6 0 0 1-6 6Z"/>');if(s==='flip')g.length=0,g.push('<path d="M44 40V34L4 8V14Z"/>')
+ icon(type,s){const g=[];const w=s===1?20:40;g.push(`<path d="M4 40V34L${4+w} 8V14Z"/>`);if(s==='turn')g.push('<path d="M30 40a10 10 0 0 0 10-10l4 0-6-7-6 7h4a6 6 0 0 1-6 6Z"/>');if(s==='flip')g.length=0,g.push('<path d="M44 40V34L4 8V14Z"/>')
   return'<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">'+g.join('')+'</svg>'}
 };
 function pieceParts(p){return Builds.parts(p)}

@@ -36,12 +36,11 @@ const FACES={
  tough:{jaw:1.13,chin:1.18,nose:1.14,brow:[.3,-.004,1.3],lid:.38,smile:-.35,eye:'#6b5236',stubble:1,scar:1},
  calm:{jaw:.93,chin:.95,nose:1.04,brow:[-.12,.002,.85],lid:.3,smile:.2,eye:'#3f6f6a'}};
 {const K=Kit,S=Skull,G=S.G,COLS=[0,.0075,.015,.0235,.034,.046,.059,.073,.087,.098],mixc=(a,b,k)=>{const x=hex(a),y=hex(b),f=i=>Math.round(clamp(x[i]+(y[i]-x[i])*k,0,1)*255).toString(16).padStart(2,'0');return'#'+f(0)+f(1)+f(2)};
- K.blend=mixc;
  // angles round the head: close together over the nose and eyes, wide apart at the back
  const angles=lean=>{const f=(lean?[0,.024,.05,.085]:COLS).map(x=>Math.asin(Math.pow(x/.1085,1/.93))),b=lean?[1.75,2.45]:[1.62,1.98,2.36,2.76],h=[...f,...b],out=[...h,Math.PI];for(let i=h.length-1;i>0;i--)out.push(Math.PI*2-h[i]);return out};
  const NOSE=[[.086,0],[.094,.0022],[.103,.0076],[.1125,.0125],[.121,.0138],[.132,.0118],[.15,.0074],[.168,.0042],[.186,.002],[.204,0]],NW=[[.098,.013],[.1065,.0185],[.115,.0205],[.125,.0175],[.14,.0135],[.17,.0125],[.2,.017]];
  Object.assign(K,{
- face(g,skin,hair,o={}){const F=o.face||FACES.steady,lean=Geo.lo||Geo.mid,cover=!!o.cover,E=F.eye||o.eyes||'#4a7396',deep=mixc(shade(skin,.74),'#8a3a2a',.16),lip=mixc(shade(skin,.86),'#b0443c',F.lips??.3),jaw=F.jaw||1,chin=F.chin||1,cheek=F.cheek||1,ns=F.nose||1;
+ face(g,skin,hair,o={}){const F=o.face||FACES.steady,lean=Geo.lo||Geo.mid,cover=!!o.cover,E=F.eye||o.eyes||'#4a7396',jaw=F.jaw||1,chin=F.chin||1,cheek=F.cheek||1,ns=F.nose||1;
   g.cloth('skin',shade(skin,.95),[[-.075,.082,.075],[-.045,.069,.069],[-.005,.0615,.064],[.03,.0595,.062],[.062,.057,.058]].map(([y,a,b])=>cover?[y,a*.86,b*.86]:[y,a,b]),{seg:14,sq:2.1,tint:y=>y>.02?.74:y>-.015?.86:1});
   const A=angles(lean||cover),Y=(lean||cover?[.0312,.041,.057,.08,.11,.142,.178,.205,.24,.28,.307,.3265]:[.0312,.039,.05,.063,.08,.0935,.103,.112,.121,.131,.145,.16,.1725,.185,.199,.213,.24,.28,.307,.3265]);
   // one skin for the whole head: brow, sockets, nose, cheeks, lips and chin grow out of it
@@ -110,7 +109,7 @@ const FACES={
  // A hood is a shell with a rolled opening that stands off the head and falls into the shoulders behind.
  hood(g,col,o={}){const rim=o.rim||shade(col,1.12),lean=Geo.lo||Geo.mid,n=lean?10:20,R=lean?6:10,open=t=>[Math.sin(t)*.1205,.16+Math.cos(t)*(Math.cos(t)>0?.123:.158),.068+Math.cos(t)*.03-.02*Math.abs(Math.sin(t))];
   // t goes round the opening, u goes from its edge over the head to the nape
-  g.sheet('cloth',col,R+1,n+1,(j,i)=>{const t=(i/n-.5)*2*Math.PI,u=j/R,p=open(t),b=[0,.17-.0*u,-.045],k=Math.sin(u*Math.PI*.5),q=[Math.sin(t)*.147*Math.cos(u*1.4),.168+Math.cos(t)*.186*Math.cos(u*1.35)*(Math.cos(t)>0?1:1.12),-.15*Math.sin(u*Math.PI*.5)-.005];const m=Math.min(1,u*2.2),e=p.map((v,x)=>v+(q[x]-v)*m*m*(3-2*m));if(u>.999)return[0,.15,-.158];return e},{tone:(j,i)=>j===0?shade(col,1.08):Math.abs(i/n-.5)<.06&&j<R-1?shade(col,.93):col,back:shade(col,.5),t:.008});
+  g.sheet('cloth',col,R+1,n+1,(j,i)=>{const t=(i/n-.5)*2*Math.PI,u=j/R,p=open(t),q=[Math.sin(t)*.147*Math.cos(u*1.4),.168+Math.cos(t)*.186*Math.cos(u*1.35)*(Math.cos(t)>0?1:1.12),-.15*Math.sin(u*Math.PI*.5)-.005];const m=Math.min(1,u*2.2),e=p.map((v,x)=>v+(q[x]-v)*m*m*(3-2*m));if(u>.999)return[0,.15,-.158];return e},{tone:(j,i)=>j===0?shade(col,1.08):Math.abs(i/n-.5)<.06&&j<R-1?shade(col,.93):col,back:shade(col,.5),t:.008});
   if(o.cap!==false)K.scalp(g,shade(col,.5),()=>.226,.0045);
   // where it gathers round the neck
   g.cloth('cloth',shade(col,.95),[[-.075,.135,.115,0,-.022],[-.045,.132,.112,0,-.026],[-.005,.116,.1,0,-.03],[.035,.115,.098,0,-.04]],{seg:16,sq:2.1,gap:y=>.045+(y+.075)*.5,lip:1,hem:1,t:.012,folds:[.03,60,2],loose:true});
@@ -132,7 +131,7 @@ const FACES={
  cap(g,col,o={}){const lean=Geo.lo||Geo.mid,n=lean?12:24,R=lean?4:7,f=o.back?Math.PI:0,low=a=>.2165-.014*G(a,Math.PI,.8)*(o.back?0:1),P=(a,t,off=.0135)=>{const q=a>Math.PI?Math.PI*2-a:a,l=low(q),y=l+(.3255-l)*t,p=S.point(a,y,off);p[1]+=t*.008;return p};
   g.sheet('cloth',col,R+1,n,(j,i)=>P(i/n*Math.PI*2,j/R),{wrap:true,tone:(j,i)=>j===0?shade(col,.9):col});for(let i=0;i<6;i++)g.tube('cloth',shade(col,.8),[.02,.35,.7,.98].map(t=>P(i/6*Math.PI*2+.52,t,.0142)),[.0013,.0011],{seg:4,fine:1});g.ball('cloth',shade(col,.8),0,.342,-.001,.0095,.005,.0095,{rows:4,seg:9});
   // a curved peak
-  const s=o.back?-1:1,B=9;g.sheet('cloth',shade(col,.86),5,B,(j,i)=>{const u=(i/(B-1)-.5)*2,t=j/4,a=u*.92,b=S.point(o.back?Math.PI-a:a,.2175,.011),l=.092*Math.pow(1-u*u*.82,.5);return[b[0]*(1-.05*t),.219-t*.017-u*u*.017*(.4+t),b[2]+s*t*l]},{back:shade(col,.55),t:.0055});if(s<0)0;if(o.badge)g.tube('knit',o.badge,[-.24,0,.24].map(a=>P(f+a,.32,.0155)),[.0155,.0035],{seg:6})},
+  const s=o.back?-1:1,B=9;g.sheet('cloth',shade(col,.86),5,B,(j,i)=>{const u=(i/(B-1)-.5)*2,t=j/4,a=u*.92,b=S.point(o.back?Math.PI-a:a,.2175,.011),l=.092*Math.pow(1-u*u*.82,.5);return[b[0]*(1-.05*t),.219-t*.017-u*u*.017*(.4+t),b[2]+s*t*l]},{back:shade(col,.55),t:.0055});if(o.badge)g.tube('knit',o.badge,[-.24,0,.24].map(a=>P(f+a,.32,.0155)),[.0155,.0035],{seg:6})},
  beanie(g,col,o={}){const cuff=o.cuff||shade(col,.82),n=Geo.mid||Geo.lo?14:30,R=Geo.mid||Geo.lo?4:7,rib=i=>i%2?.0012:-.0012,P=(i,y,off)=>S.point(i/n*Math.PI*2,y,off+rib(i));g.sheet('knit',col,R+1,n,(j,i)=>{const t=j/R,p=P(i,.232+(.3255-.232)*t,.0145+.004*Math.sin(t*2.6));p[1]+=t*t*.03;p[2]-=t*t*.012;return p},{wrap:true});g.sheet('knit',cuff,5,n,(j,i)=>P(i,[.214,.2125,.232,.252,.255][j],[.012,.019,.0225,.0205,.013][j]),{wrap:true});if(o.badge)g.tube('leather',o.badge,[-.17,0,.17].map(a=>S.point(a,.233,.0245)),[.0125,.0028],{seg:5});if(o.pom)g.ball('hair',o.pom,0,.385,-.015,.042,.042,.042,{rows:6,seg:10})},
  wrap(g,col,o={}){// a scarf wound twice, thicker in front, with one end tucked in
   for(const[y,r,h,k]of[[-.04,.026,.034,0],[.012,.022,.034,1.1],[.062,.016,.032,2.2],[.108,.011,.029,3.1],[.137,.0085,.016,4]])g.tube('knit',shade(col,1.04-(k%2)*.07),Array.from({length:18},(_,i)=>{const a=i/18*Math.PI*2,q=S.point(a,Math.max(.066,y),r*.6+.006),t=y<.03?1.14:y<.1?1.05:1;return[q[0]*t,y+Math.sin(a*2+k)*.005+Math.cos(a)*.004,q[2]*t]}),Array.from({length:18},(_,i)=>[h*.9+Math.sin(i*2.3+k)*.002,r*.62]),{seg:8,loop:1,out:flatOut});
