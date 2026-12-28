@@ -9,13 +9,16 @@ If the live version has changes this repository lacks, fetch them first. The rep
 ## Map (js/)
 - Core: data, save, combat (actors, movement, damage, loot, build), match, main (input, loop), ui, settings
 - World: world, mapdata, island, places, spawn, scenery, nature, doors, stops, zipline, storm, supply, plane
-- AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online
+- AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online (Deathrun parties), p2p (parties outside Claude; peerjs.js is the vendored library)
 - Guns: guns, alts, arsenal, carbine, smith, action (moving parts, hand positions), sfx, zoom, cross (crosshair)
 - Characters: models, operators, roster, sculpt, tailor, joints, bend, finish, cloth, cosmetics (also the update log)
 - Animation: anim (clocks), rig (poses), holds, bare, fpbody, stances, drip
 - Rendering/speed: view, geo, art, fast, lod
 - Menus: lobby, catalog, accounts, ranks; css/lobby.css
 Each file starts with a comment saying what it does.
+
+## itch.io
+`sh tools/itch.sh` builds claudenite-itch.zip to upload. Parties there connect browser to browser; they cannot join parties inside Claude.
 
 ## Rules from the user
 - Reuse existing systems first; never duplicate; smallest change that fully works; remove redundant code after big updates.

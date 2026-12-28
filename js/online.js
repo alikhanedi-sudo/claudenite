@@ -1,13 +1,14 @@
 'use strict';
 // Playing with friends. There is no game server: the player who hosts the party is the server. Their device decides the settings,
-// the start, the race clock, the order of finish and who is in; everyone else follows it. Messages travel through Claude's live room.
+// the start, the race clock, the order of finish and who is in; everyone else follows it. Messages travel through Claude's live room,
+// or straight between browsers (p2p.js) when the game is played outside Claude.
 const Online={
  MAX:4,room:undefined,crew:null,code:'',hosting:false,host:null,srv:null,race:null,sent:'',off:null,others:new Map(),near:new Map(),beat:0,fps:0,msgs:'',
  get on(){return!!this.crew&&!!this.srv},
  num(v,lo,hi,d=0){v=+v;return Number.isFinite(v)?clamp(v,lo,hi):d},
  me(){return this.crew?.peers().find(p=>p.sameTab)},
  // ---- connecting ----
- connect(){return this.wait||(this.wait=(async()=>{try{if(typeof window.claude?.use!=='function')return this.room=null;this.room=await claude.use('room');if(!this.room)return null;
+ connect(){return this.wait||(this.wait=(async()=>{try{if(typeof window.claude?.use!=='function')return this.room=P2P.room();this.room=await claude.use('room');if(!this.room)return null;
   this.room.onPeers(c=>this.crowd(c.peers),()=>{this.room=null;this.near.clear()});this.hello();return this.room}catch(e){return this.room=null}})())},
  // A short card for everyone who has the game open, so friends can see each other and join.
  hello(){if(!this.room||!Accounts.me())return;const c=Accounts.card(),o={i:c.i,n:c.n,l:c.l,o:c.o,w:c.w,k:c.k,p:c.p,b:c.b,r:c.r,m:c.m,d:c.d,f:Accounts.friends().map(f=>f.i).slice(-30),c:this.on&&this.hosting&&this.members().length<this.MAX?this.code:null},s=JSON.stringify(o);if(s===this.said)return;this.said=s;this.room.presence(o).catch(()=>{this.said=''})},
@@ -16,8 +17,8 @@ const Online={
  tidy(c){c=String(c).toUpperCase().replace(/[^A-Z0-9]/g,'');return/^[A-HJ-NP-Z2-9]{5}$/.test(c)?c:''},
  newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(5);crypto.getRandomValues(r);return[...r].map(x=>a[x%32]).join('')},
  async enter(code,hosting){if(this.crew||this.joining)return'You are already in a party.';this.joining=true;
-  try{const room=await Promise.race([this.connect(),new Promise(r=>setTimeout(()=>r(undefined),12000))]);if(!room)return'Parties work when you play inside Claude and are signed in. The connection is not available right now.';
-   let c;try{c=await room.join('party-'+code.toLowerCase())}catch(e){return'Could not open the party. Try again in a moment.'}
+  try{const room=await Promise.race([this.connect(),new Promise(r=>setTimeout(()=>r(undefined),12000))]);if(!room){this.wait=null;return'Parties work when you are signed in. The connection is not available right now.'}
+   let c;try{c=await room.join('party-'+code.toLowerCase(),hosting)}catch(e){return'Could not open the party. Try again in a moment.'}
    this.crew=c;this.code=code;this.hosting=hosting;this.host=null;this.srv=null;this.sent='';this.off=null;this.hostGone=0;this.names=null;
    const lost=()=>{if(this.crew===c)this.leave('The connection to the party was lost.')};c.onPeers(()=>{if(this.crew===c)this.hear()},lost);
    if(hosting){this.srv={ph:'lobby',id:0,lv:SAVE.run.levels,df:SAVE.run.diff,run:[],res:[],out:[],seat:[]};this.host=null}
