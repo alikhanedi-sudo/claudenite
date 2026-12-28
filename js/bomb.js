@@ -145,7 +145,7 @@ const Bomb={
  // ---- the bomb itself, and the numbers on screen ----
  draw(){const b=G.bomb,c=b.c4,V=View;if(!V.scene)return;if(!this.model||this.model.parent!==V.scene){const g=this.model=new THREE.Group(),box=(col,x,y,z,w,h,d)=>V.part('box',V.flat(col),x,y,z,w,h,d,g);V.scene.add(g);box('#3c4035',0,.07,0,.42,.14,.28);for(const x of[-.13,0,.13])box('#b5452f',x,.15,0,.1,.06,.26);box('#1a1d22',.02,.19,.02,.18,.05,.14);this.lamp=box('#ff3b30',-.12,.2,.07,.05,.05,.05);box('#e8c53a',.12,.19,-.05,.02,.02,.2)}
   const g=this.model,p=c?.by,eyes=p===G.me&&(SAVE.view==='first');g.visible=!!c&&!c.gone&&!eyes;if(!g.visible)return;
-  if(p){const k=p.crouch?.85:1.12;g.position.set(p.x-Math.sin(p.yaw)*.3,p.y+k,p.z-Math.cos(p.yaw)*.3);g.rotation.set(Math.PI/2,p.yaw,0,'YXZ')}else{g.position.set(c.x,World.ground(c.x,c.y+.5,c.z,.2)+.01,c.z);g.rotation.set(0,.4,0)}this.lamp.visible=!c.set||c.lit>0},
+  if(p){const k=p.crouch?.85:1.12;g.position.set(p.x-Math.sin(p.yaw)*.44,p.y+k,p.z-Math.cos(p.yaw)*.44);g.rotation.set(Math.PI/2,p.yaw,0,'YXZ')}else{g.position.set(c.x,World.ground(c.x,c.y+.5,c.z,.2)+.01,c.z);g.rotation.set(0,.4,0)}this.lamp.visible=!c.set||c.lit>0},
  money:n=>'$'+n.toLocaleString('en-US'),
  hud(make){let h=$('bombhud');if(!h){h=UI.el('div');h.id='bombhud';h.className='hud';for(const k of['mil','time','sep','cash','task']){const s=UI.el(k==='mil'||k==='sep'?'b':'span');s.className=k;h.append(s)}$('arena').append(h)}
   const b=G.bomb,me=G.me,[mil,time,sep,cash,task]=h.children,put=(e,t)=>{if(e.textContent!==t)e.textContent=t},t=Math.ceil(Math.max(0,b.t)),s=this.side(me);h.className='hud '+s+' '+b.phase;

@@ -61,8 +61,8 @@ add('whiteout',{n:'Whiteout',price:600,about:'Winter soldier: snow smock, wrappe
 add('breacher',{n:'Breacher',price:650,about:'First through the door: blast armour, face shield and hazard yellow.',color:'#3d4148',pants:'#34383f',boot:'#22252a',gear:'#e8b21e',glove:'#33373e',pad:'#e8b21e',accent:'#e8b21e',trim:'#25282d',cover:'#25282d',top:'#e8b21e',
  
  extra(J){const t=J.torso;K.carrier(J,'#33373e',{accent:'#e8b21e',patch:'#f7f2de'});K.shoulders(J,'#33373e',{trim:'#e8b21e',badge:'#e8b21e'});t.cbox('matte','#2b2f35',0,.485,.075,.22,.07,.07,{c:.022,top:[.9,.8]});t.cbox('matte','#2b2f35',0,.49,-.07,.24,.08,.08,{c:.022});J.hips.cbox('matte','#33373e',0,-.07,.135,.15,.18,.03,{c:.01,top:[1.15,1]});for(let i=0;i<3;i++)J.hips.cbox('matte','#e8b21e',-.045+i*.045,-.07,.1515,.018,.12,.003,{c:.001,rot:[0,0,.5]});K.bracer(J,'#33373e','#e8b21e');K.elbows(J,'#e8b21e');K.holster(J,'#25282d')}});
-add('dunewalker',{n:'Dune Walker',price:550,about:'Desert operator with a wrapped scarf, dust goggles and a slung bedroll.',color:'#c4a476',pants:'#8a7350',boot:'#7a5a38',gear:'#6e6a44',glove:'#8a6a40',accent:'#d9553a',trim:'#9c8058',beltCol:'#5a4630',cover:'#d9553a',top:'#d9553a',
- head(g){K.wrap(g,'#d9553a',{head:1,cord:'#3a2a1c'});K.goggles(g,'#3a3226','#ffc35a',{z:.127});K.headset(g,'#6e6a44')}});
+add('dunewalker',{n:'Dune Walker',price:550,about:'Desert operator with a wrapped scarf, a sharp stare and a slung bedroll.',color:'#c4a476',pants:'#8a7350',boot:'#7a5a38',gear:'#6e6a44',glove:'#8a6a40',accent:'#d9553a',trim:'#9c8058',beltCol:'#5a4630',cover:'#d9553a',top:'#d9553a',
+ head(g){K.wrap(g,'#d9553a',{head:1,cord:'#3a2a1c'});K.headset(g,'#6e6a44')}});
 add('neonmedic',{n:'Street Medic',price:350,about:'Lime puffer over scrubs, bun hair and a cross on the pack.',color:'#e9ecef',pants:'#2f7f86',shoes:['#f4f4f0','#c8f03a','#2f7f86'],gear:'#3a4149',glove:'#2f7f86',accent:'#c8f03a',trim:'#c8f03a',noHolster:true,folds:0,cover:'#2f7f86',top:'#5a3524',
  head(g){K.mask(g,'#2f7f86');K.hair(g,'#5a3524','bun');K.headset(g,'#c8f03a')}})}
 // Bots dress up too. Sharing a dozen looks also means a dozen models in memory instead of forty.
