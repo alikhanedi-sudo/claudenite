@@ -46,6 +46,8 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
  edit(){editPiece(G.me,this.aimDir())},
  // The next material you have enough of (any of them when building is free).
  material(){if(!G.rules.build)return;const k=Object.keys(MATS),me=G.me,i=k.indexOf(me.mat||'wood');for(let n=1;n<k.length;n++){const m=k[(i+n)%k.length];if(G.rules.infinite||matCount(me,m)>=10){me.mat=m;say('Building with '+MATS[m].n.toLowerCase());return}}say('Break stone or metal to get more materials')},
+ // Bomb Defusal: look your weapon over (the poses are in action.js).
+ inspect(){if(G.bomb&&G.me.alive)G.me.look=true},
  cycle(){SAVE.view=SAVE.view==='first'?'third':'first';store()},
  // Firing takes you out of a sprint and brings the gun up; you run on by yourself a moment after the last shot.
  shooting(){const me=G.me,it=held(me);return!!it&&WEAPONS[it.id]?.mag>0&&!G.piece&&((this.fire||!!this.keys[SAVE.keys.fire])&&it.clip>0||G.t-me.firedAt<.3)},
@@ -114,7 +116,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   const press=(id,fn,up)=>{const e=$(id);e.onpointerdown=ev=>{ev.preventDefault();if(this.editing)return;if(this.running){e.setPointerCapture?.(ev.pointerId);fn()}};if(up)e.onpointerup=e.onpointercancel=up};
   press('fire',()=>this.fire=this.pressed=true,()=>this.fire=false);press('jump',()=>{this.jumpHeld=true;this.jump()},()=>this.jumpHeld=false);
   press('sprintb',()=>{this.autoRun=!this.autoRun;if(this.autoRun){this.crouchOn=false;G.aim=false}});press('emotebtn',()=>{this.more=false;Emotes.toggle()});press('pingb',()=>Ping.look());press('viewb',()=>this.cycle());press('aim',()=>this.aim());press('reload',()=>startReload(G.me));press('usebtn',()=>this.use(),()=>this.holding=false);press('crouch',()=>{if(!G.rules.fly){this.crouchOn=!this.crouchOn;if(this.crouchOn&&!G.me.sprinting)this.autoRun=false}else this.crouchOn=true},()=>{if(G.rules.fly)this.crouchOn=false});
-  press('wallb',()=>this.piece('wall'));press('rampb',()=>this.piece('ramp'));press('floorb',()=>this.piece('floor'));press('buildb',()=>{G.piece?G.piece=null:this.piece('wall')});press('moreb',()=>{this.more=!this.more;if(!this.more)$('emotes').hidden=true});press('editb',()=>this.edit());press('matb',()=>this.material());
+  press('wallb',()=>this.piece('wall'));press('rampb',()=>this.piece('ramp'));press('floorb',()=>this.piece('floor'));press('buildb',()=>{if(G.bomb)this.inspect();else G.piece?G.piece=null:this.piece('wall')});press('moreb',()=>{this.more=!this.more;if(!this.more)$('emotes').hidden=true});press('editb',()=>this.edit());press('matb',()=>this.material());
   // layout editor dragging
   const arena=$('arena');for(const id of TOUCH_IDS)$(id).addEventListener?.('pointerdown',e=>{if(!this.editing)return;e.preventDefault();if(id==='buildb')this.editBuild=!this.editBuild;this.pickButton(id);const el=$(id),r=arena.getBoundingClientRect(),b=el.getBoundingClientRect(),ox=e.clientX-b.left,oy=e.clientY-b.top;el.setPointerCapture(e.pointerId);
     el.onpointermove=m=>{if(!this.editing)return;SAVE.layout[id]={x:+clamp((m.clientX-ox-r.left)/r.width*100,0,100-b.width/r.width*100).toFixed(1),y:+clamp((m.clientY-oy-r.top)/r.height*100,0,100-b.height/r.height*100).toFixed(1)};this.place()}});
@@ -141,7 +143,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
    if(!$('catalog').hidden)return;
    if(key===K.creative&&G.mode==='creative'){if($('page').hidden){this.release();Creative.panel();document.exitPointerLock?.()}else{$('page').hidden=true;PC.lock()}return}
    if(key==='+'||key==='='||key==='-'){if(!$('bigmap').hidden)MapZoom.by(key==='-'?1/1.5:1.5);else MapZoom.mini(key==='-'?1:-1);return}
-   if(this.paused())return;if(key===K.emote){Emotes.toggle();return}if(Emotes.key(key))return;if(key===K.jump)G.me.emote=null;if(key===K.fire)this.pressed=true;if(key===K.jump)this.jump();if(key===K.reload)startReload(G.me);if(key===K.use)this.use();if(key===K.aim)this.aim();if(SAVE.toggleCrouch&&key===K.crouch)this.crouchOn=!this.crouchOn;if(key===K.view)this.cycle();if(key===K.ping)Ping.look();if(key===K.last)Quick.back();if(key===K.drop)Quick.drop();if(key===K.pickaxe)this.slot(0);
+   if(this.paused())return;if(key===K.emote){Emotes.toggle();return}if(Emotes.key(key))return;if(key===K.jump)G.me.emote=null;if(key===K.fire)this.pressed=true;if(key===K.jump)this.jump();if(key===K.reload)startReload(G.me);if(key===K.use)this.use();if(key===K.aim)this.aim();if(SAVE.toggleCrouch&&key===K.crouch)this.crouchOn=!this.crouchOn;if(key===K.view)this.cycle();if(key===K.ping)Ping.look();if(key===K.inspect)this.inspect();if(key===K.last)Quick.back();if(key===K.drop)Quick.drop();if(key===K.pickaxe)this.slot(0);
    if(SAVE.toggleSprint&&key===K.sprint)this.sprintOn=!this.sprintOn;
    if(Builds.pick&&key>='1'&&key<=(Builds.GRID[Builds.pick.type]?'9':'4')){Builds.choose(key-1);return}for(const t of['wall','ramp','floor'])if(key===K[t])this.piece(t);if(key===K.edit)this.edit();if(key===K.mat)this.material();if(key>='1'&&key<='6')this.slot(key-1)};
   onkeyup=e=>{const k=e.key.toLowerCase();this.keys[k]=false;if(SAVE.holdAim&&k===SAVE.keys.aim&&G)G.aim=false;if(k===SAVE.keys.use)this.holding=false};

@@ -48,6 +48,7 @@ architect (Opus): only for design across many systems or a problem Sonnet failed
 - First person weapon motion is drawing only and goes in viewmotion.js, on its springs: never into aim, bullets or input.
 - Recoil is `Recoil` in combat.js: spray patterns (SPRAY) bend the shot (`aimDir`), the camera shows part of it, the gun all of it (`gunUp`, `gunSide`); it never touches G.pitch or G.yaw.
 - Pickaxe swing: four poses per view in `Rig.TOOL` (rig.js), right hand up the handle; the hit lands `Rig.STRIKE` seconds after the press (`strike` in combat.js). The knife has its own poses in bomb.js.
+- Inspecting (Bomb Defusal only, `App.inspect`): poses are `ACTION.look` in action.js, the clock and what ends it are in `Anim.step`.
 - Party codes made inside Claude start with C, others never do, so a wrong one can be explained.
 - My movement runs in fixed 1/120 s ticks (`walk` in main.js) and is drawn between them; Deathrun keeps its own steps.
 - Smooth solid shapes: `Geo.forge`, `Geo.curve`, `sheet`, `tube`. A sheet faces (column direction) x (row direction); get it backwards and it is see-through.

@@ -169,7 +169,7 @@ body:has(#arena.menu){padding:0}
 @media (max-width:560px){#guide{width:78cqw}}
 
 /* Tidy phone layout. The left thumb only shares its side with the map, sprint and mark. */
-#arena:not(.compact) #moreb,#arena:not(.compact) #buildb{display:none!important}
+#arena:not(.compact) #moreb,#arena:not(.compact):not(.bomb) #buildb{display:none!important}
 .compact #minizoom{display:none}
 .compact .act{--b:13cqh;width:calc(var(--b) * var(--touch) * var(--s,1));height:calc(var(--b) * var(--touch) * var(--s,1))}
 .compact #sprintb,.compact #pingb{--b:12cqh}
@@ -221,7 +221,7 @@ body:has(#arena.menu){padding:0}
 #bombhud.planted .time{background:#c4271b}#bombhud.mil .mil,#bombhud.sep .sep{box-shadow:inset 0 -3px currentColor}
 #bombhud .cash{top:auto;bottom:24cqh;left:calc(2cqw + var(--inl,0px));color:#9be87f;font-size:1.25em}
 #bombhud .task{top:62%;left:50%;transform:translateX(-50%);min-width:14em;text-align:center;color:#fff;background:linear-gradient(90deg,#d08a1e var(--k),#0b1222cc var(--k))}#bombhud .task[hidden]{display:none}
-.bomb #buildb{display:none!important}.bomb #timer,.bomb #sagain{display:none}
+.bomb #buildb{left:auto;top:auto;right:calc(2cqw + 5cqh);bottom:60cqh;background:#0b1222aa}.bomb #timer,.bomb #sagain{display:none}
 #buymenu{position:absolute;inset:2.5% 7%;z-index:30;display:flex;flex-direction:column;gap:.6em;padding:.8em 1em;background:#0b1222f5;border-radius:12px;color:#fff;overflow:auto;touch-action:pan-y;font-size:clamp(9px,2.5cqh,18px)}#buymenu[hidden]{display:none}
 #buymenu header{display:flex;align-items:center;gap:1em}#buymenu h2{margin:0}#buymenu header b{font-size:1.5em;color:#9be87f;margin-right:auto}
 .buygrid{display:grid;grid-template-columns:repeat(6,1fr);gap:.55em}.buygrid button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:.1em;padding:.55em .7em;min-height:8.6em;text-align:left;background:#1a2540;border:2px solid #ffffff22;border-radius:8px;color:#fff;font:inherit;cursor:pointer}

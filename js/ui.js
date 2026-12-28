@@ -88,7 +88,7 @@ const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{}
   const u=SAVE.prompts||G.car?Match.usable():null,btn=$('usebtn');btn.hidden=!u;if(u){Glyphs.face('useicon',u.icon);const say=(PC.on?'['+keyName(SAVE.keys.use).toUpperCase()+'] ':'')+(u.hold?'Hold to swap: ':'')+u.label;if($('uselabel').textContent!==say)$('uselabel').textContent=say;btn.style.borderColor=u.color||'#ffc43d'}
   Glyphs.face('jump',me.st==='ship'?'drop':G.rules.fly?'up':'jump');Glyphs.face('crouch',G.rules.fly?'down':App.crouchOn?'stand':'crouch');$('sprintb').classList.toggle('sel',App.autoRun);$('crouch').classList.toggle('sel',App.crouchOn);$('aim').classList.toggle('sel',!!G.aim);
   for(const id of['wallb','rampb','floorb','editb','matb'])$(id).hidden=!G.rules.build;$('toolsbtn').hidden=!creative;
-  $('buildb').hidden=!G.rules.build;this.compact();
+  $('buildb').hidden=!G.rules.build&&!G.bomb;Glyphs.face('buildb',G.bomb?'inspect':'build');this.compact();
   for(const t of['wall','ramp','floor'])$(t+'b').classList.toggle('sel',G.piece===t);
   Builds.tick();this.compass();this.map('mini');if(!$('bigmap').hidden)this.map('full',true);
   const inside=!me.st&&World.ray(me.x,me.y+eye(me),me.z,0,1,0,9).box,amb=SAVE.ambience/100;

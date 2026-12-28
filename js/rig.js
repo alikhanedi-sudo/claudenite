@@ -20,12 +20,13 @@ const Rig={
  SWEEP:.56,STRIKE:.16, // seconds from the first move to back at rest, and to the blow: the game lands the hit then too (strike in combat.js)
  // When the wind-up, blow, follow-through and rest are reached, in seconds: hips and shoulders first, then the hands, and the tool trails behind.
  BEAT:{body:[0,.075,.15,.21,.5],hands:[0,.085,.155,.22,.53],tool:[0,.095,.16,.235,.56]},
+ // A smooth line through the values v(0), v(1).. reached at the times T. It sets off at speed `start` and is at rest from value `still` on.
+ flow(T,v,k,start=0,still=T.length-1){const last=T.length-1,slope=n=>{if(!n)return start;if(n>=still)return 0;const a=T[n]-T[n-1],b=T[n+1]-T[n];return((v(n)-v(n-1))/a*b+(v(n+1)-v(n))/b*a)/(a+b)};
+  if(k>=T[last])return v(last);let i=1;while(k>T[i])i++;const h=T[i]-T[i-1],u=(k-T[i-1])/h,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*v(i-1)+(u3-2*u2+u)*h*slope(i-1)+(3*u2-2*u3)*v(i)+(u3-u2)*h*slope(i)},
  // One smooth curve through the poses, carrying on at the pose and speed the last swing left off at (see carry). A blow that lands on something stops there.
  curve(name,s,from){const[rest,wind,blow,far]=this.TOOL[name],k=s.hit*this.SWEEP;if(!(k>0))return rest;
   const P=[from||rest,wind,blow,s.bite?blow.map((v,j)=>v+(far[j]-v)*.12):far,rest];
-  return rest.map((_,j)=>{const T=this.BEAT[j<3?'hands':j<6?'tool':'body'],v=n=>P[n][j],slope=n=>{if(!n)return from?from[j+8]:0;if(n>3||s.bite&&n>1)return 0;const a=T[n]-T[n-1],b=T[n+1]-T[n];return((v(n)-v(n-1))/a*b+(v(n+1)-v(n))/b*a)/(a+b)};
-   if(k>=T[4])return v(4);let i=1;while(k>T[i])i++;const h=T[i]-T[i-1],u=(k-T[i-1])/h,u2=u*u,u3=u2*u;
-   return(2*u3-3*u2+1)*v(i-1)+(u3-2*u2+u)*h*slope(i-1)+(3*u2-2*u3)*v(i)+(u3-u2)*h*slope(i)})},
+  return rest.map((_,j)=>this.flow(this.BEAT[j<3?'hands':j<6?'tool':'body'],n=>P[n][j],k,from?from[j+8]:0,s.bite?2:4))},
  // Where a swing is and how fast it is moving, for the next one to carry on from.
  carry(name,s,from){const h=.006,a=this.curve(name,s,from),b=this.curve(name,{...s,hit:Math.max(1e-4,s.hit-h)},from);return[...a,...a.map((v,i)=>(v-b[i])/h/this.SWEEP)]},
 

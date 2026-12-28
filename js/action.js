@@ -9,10 +9,16 @@ const ACTION={
  pull:(k,a,b,c,d)=>k<=a||k>=d?0:k<b?ease((k-a)/(b-a)):k<c?1:1-Math.pow((k-c)/(d-c),2),
  // Where a point on the bolt ends up once the bolt is turned and drawn back.
  at(id,lift,back,travel){const[x,y,z]=this.knob[id];if(kin(id)!=='sniper')return[x,y,z-back*travel];const c=Math.cos(-lift),s=Math.sin(-lift),p=this.pivot[id]??this.pivot.sniper,h=y-p;return[x*c-h*s,p+x*s+h*c,z-back*travel]},
+ // Looking the weapon over: [seconds, x, y, z, pitch, yaw, roll] away from how it is held. One side, then the other, then back.
+ look:{gun:[[0,0,0,0,0,0,0],[.55,.09,.07,.04,-.12,.95,.12],[1.7,.08,.08,.04,-.2,.8,-.2],[2.35,.16,.05,-.02,-.22,-1.05,-.45],[3.5,.17,.07,-.02,-.3,-.9,-.15],[4.1,0,0,0,0,0,0]],
+  pistol:[[0,0,0,0,0,0,0],[.45,.03,.04,-.06,-.2,1.1,.15],[1.4,.03,.05,-.06,-.35,.9,-.3],[1.95,.07,.04,-.06,-.2,-1.05,-.35],[2.9,.07,.05,-.06,-.35,-.85,.1],[3.4,0,0,0,0,0,0]],
+  knife:[[0,0,0,0,0,0,0],[.45,.08,.07,.02,-.3,0,1.2],[1.4,.08,.08,.02,-.4,.15,1.5],[1.9,.08,.08,.02,-.35,-.1,-1.3],[2.8,.08,.09,.02,-.45,.1,-1.6],[3.3,0,0,0,0,0,0]]},
+ lookOf:id=>ACTION.look[id==='pickaxe'?'knife':id==='pistol'?'pistol':'gun'],
  travel:{pistol:.036,smg:.055,rifle:.07,sniper:.088}};
 Rig.actions=function(s,pos,rot,h,two){const V=this.v,H=handling(s.id),id=s.id,at=o=>this.at(pos,rot,o);
  if(s.down>0){const d=ease(s.down),far=s.sprung?.8:1;pos[1]-=d*.34*far;pos[2]-=d*.06;rot[0]+=d*1.05*far;rot[2]+=d*(id==='pistol'?-.5:.35)}
  if(s.recoil>0&&!s.sprung){const r=s.recoil,aim=1-s.aim*.45;pos[2]-=r*H.z*(1-s.aim*.3);pos[1]+=r*H.z*.12*aim;rot[0]-=r*H.up*aim;rot[2]+=Math.sin(s.t*47)*r*H.up*.12*aim}
+ if(s.look>.002){const K=ACTION.lookOf(id),T=K.map(k=>k[0]),to=i=>this.flow(T,n=>K[n][i+1],s.lookT)*s.look;for(let i=0;i<3;i++){pos[i]+=to(i);rot[i]+=to(i+3)}}
  if(s.toss){const k=s.toss,wind=Math.sin(Math.min(1,k/.35)*Math.PI/2),fly=phaseOf(k,.3,.55),back=phaseOf(k,.6,1);pos[1]+=wind*.2*(1-back);pos[2]+=(-wind*.22+fly*.5)*(1-back);rot[0]+=(-wind*.8+fly*1.9)*(1-back)}
  let magDrop=0,slide=0,magOut=0,back=0,lift=0,rightOn=0,carry=0,lev=null;const belt=()=>V.add(pos,[.2,-.32,-.08]);
  // Pistol slides and rifle bolts jump with each shot.
