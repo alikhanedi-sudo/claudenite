@@ -170,7 +170,7 @@ const Grip={
   railgun:G=>({R:G.grip(-.058,-.024,.24,.0215,[-.86,0,-.5],{thumb:'up',t:[-.002,-.02,.052]}),L:G.under(.022,.286,.03,.42)}),
   launcher:G=>({R:G.grip(-.05,-.023,.1,.021,[-.94,0,-.34]),L:G.side([0,-.02,.203],.0245)}),
   // the tool: both hands round one handle, free to turn about it
-  pickaxe:()=>({R:{up:[0,-.2,.98],palm:[1,0,0],go:[0,1,.2],r:.027,c:[0,0,-.035],roll:true},L:{up:[0,-.2,.98],palm:[-1,0,0],go:[0,1,.2],r:.025,c:[0,0,.2],roll:true}}),
+  pickaxe:()=>({R:{up:[0,-.2,.98],palm:[1,0,0],go:[0,1,.2],r:.025,c:[0,0,.2],roll:true},L:{up:[0,-.2,.98],palm:[-1,0,0],go:[0,1,.2],r:.027,c:[0,0,-.035],roll:true}}),
   grenade:G=>({R:{up:[0,1,0],palm:[-1,0,-.25],go:[0,0,1],r:.057,c:[0,-.004,.02]},L:G.side([0,0,.02],.058)}),
   bandage:()=>({R:{up:[-1,0,0],palm:[0,-1,-.3],go:[0,0,1],r:.055,c:[-.03,0,.02]},L:{up:[1,0,0],palm:[0,-1,-.3],go:[0,0,1],r:.055,c:[.04,0,.02]}})},
  // what is left: medicine and flasks, held from below on each side

@@ -15,7 +15,7 @@ const HANDLING={
 const handling=id=>HANDLING[id]||HANDLING.heal;
 const Anim={
  create(seed){return{t:seed||0,phase:seed||0,item:null,key:'',down:1,aim:0,sprint:0,crouch:0,slide:0,air:0,vy:0,fall:0,land:0,landPeak:0,
-  moveF:0,moveS:0,speed:0,kick:0,recoil:0,rush:false,landT:0,swingAt:-9,side:-1,swung:0,flash:0,shots:0,cd:0,shotAt:-9,throwAt:-9,cycle:0,reload:0,reloadW:0,use:0,ko:0,last:''}},
+  moveF:0,moveS:0,speed:0,kick:0,recoil:0,rush:false,landT:0,swingAt:-9,swung:0,flash:0,shots:0,cd:0,shotAt:-9,throwAt:-9,cycle:0,reload:0,reloadW:0,use:0,ko:0,last:''}},
  // Frame-rate independent approach, and a straight ramp.
  damp(v,to,rate,dt){return v+(to-v)*(1-Math.exp(-rate*dt))},
  ramp(v,to,time,dt){const s=dt/Math.max(.01,time);return v<to?Math.min(to,v+s):Math.max(to,v-s)},
@@ -27,9 +27,8 @@ const Anim={
    if(n.down>=1){n.rush=false;n.key=key;n.item=it?{id:it.id,r:it.r,ref:it}:null;n.reload=n.reloadW=n.cycle=0;n.shotAt=-9}}
   else{if(n.item)n.item.ref=it;n.down=this.ramp(n.down,0,n.rush?.045:handling(n.item?.id).draw,dt);if(!n.down)n.rush=false}
   if(fired&&n.key===key&&n.down)n.rush=true;
-  // Each new swing restarts the clock and comes from the other side.
-  if(a.swing>n.swung+.05){const was={hit:(n.t-n.swingAt)/Rig.SWEEP,side:n.side,fromV:n.fromV,fromB:n.fromB},on=was.hit>0&&was.hit<1; // every swing comes from the other side to the last one
-   n.fromV=on?Rig.carry('chop',was,was.fromV):null;n.fromB=on?Rig.carry('swing',was,was.fromB):null;n.swingAt=n.t;n.side=-n.side}n.swung=a.swing;
+  // Each new swing restarts the clock, carrying on from wherever the last one had got to.
+  if(a.swing>n.swung+.05){const was={hit:(n.t-n.swingAt)/Rig.SWEEP,bite:n.bite},on=was.hit>0&&was.hit<1,V=on&&Rig.carry('view',was,n.fromV),B=on&&Rig.carry('body',was,n.fromB);n.fromV=V||null;n.fromB=B||null;n.swingAt=n.t}n.bite=!!a.bite;n.swung=a.swing;
   const id=n.item?n.item.id:'pickaxe',h=handling(id),w=WEAPONS[id],own=n.key===key;
   // Movement, in the body's own axes: moveF ahead, moveS to its left.
   const c=Math.cos(a.yaw),s=Math.sin(a.yaw),grounded=!a.st&&a.air<.08;
@@ -58,6 +57,6 @@ const Anim={
  // Everything a pose needs, as plain numbers.
  state(n,a,d){const id=n.item?n.item.id:'pickaxe',k=(n.t-n.throwAt)/.42,hit=(n.t-n.swingAt)/Rig.SWEEP;
   return{ko:n.ko>.01?n.ko:0,push:n.push||0,bank:n.bank||0,zip:n.zip||0,grade:n.grade||0,t:n.t,phase:n.phase,speed:n.speed,moveF:n.moveF,moveS:n.moveS,sprint:n.sprint,crouch:n.crouch,slide:n.slide,air:n.air,vy:n.vy,land:n.land,aim:n.aim,down:n.down,recoil:n.recoil,shots:n.shots,
-   reload:n.reload,reloadW:n.reloadW,cycle:n.cycle,use:n.use,heal:!!HEALS[id],toss:k>0&&k<1?k:0,hit:id==='pickaxe'&&hit>=0&&hit<1?Math.max(hit,1e-4):0,side:n.side,fromV:n.fromV,fromB:n.fromB,st:a.st==='dive'||a.st==='glide'?a.st:null,
+   reload:n.reload,reloadW:n.reloadW,cycle:n.cycle,use:n.use,heal:!!HEALS[id],toss:k>0&&k<1?k:0,hit:id==='pickaxe'&&hit>=0&&hit<1?Math.max(hit,1e-4):0,bite:n.bite,fromV:n.fromV,fromB:n.fromB,st:a.st==='dive'||a.st==='glide'?a.st:null,
    id,sight:d?.sight||0,fore:d?.fore||[0,0,.2],back:d?.back||0}}
 };

@@ -27,7 +27,7 @@ const Body={
   const P=Rig.pose(s),E=s.bare?Bare.view(s,P):Rig.view(s);// The gun points where the bullets go, not where the eyes do: under automatic fire it climbs and sways through the spray pattern.
   cam.updateMatrixWorld();m.eye.makeRotationFromEuler(m.e.set(-clamp(G.pitch+Recoil.gunUp,-1.3,1.3),G.yaw+Recoil.gunSide,0,'YXZ')).setPosition(cam.position);this.wall(E,u,s.bare?1:ease(s.aim),dt);
   // ---- the upper body ----
-  const p=clamp(Math.asin(clamp(-cam.matrixWorld.elements[9],-1,1)),-1.3,1.3),d=this.look(p),up=Math.max(0,p),a=ease(s.aim),load=s.reloadW?ease(s.reloadW):0,ph=s.phase,go=clamp(s.speed/6,0,1.2)*(1-s.air)*(1-s.slide),run=ease(s.sprint)*go*(1-a),R=Motion.s,sw=s.id==='pickaxe'?Rig.curve('chop',s,s.fromV).slice(6):[0,0],breath=Math.sin(s.t*1.7)*(1-clamp(go,0,1)),
+  const p=clamp(Math.asin(clamp(-cam.matrixWorld.elements[9],-1,1)),-1.3,1.3),d=this.look(p),up=Math.max(0,p),a=ease(s.aim),load=s.reloadW?ease(s.reloadW):0,ph=s.phase,go=clamp(s.speed/6,0,1.2)*(1-s.air)*(1-s.slide),run=ease(s.sprint)*go*(1-a),R=Motion.s,sw=s.id==='pickaxe'?Rig.curve('view',s,s.fromV).slice(6):[0,0],breath=Math.sin(s.t*1.7)*(1-clamp(go,0,1)),
    blade=E.two?(this.BLADE[kind]||0)*(1-run*.55)*(1-load*.35)*(1-d*.35):0,h=P.hips.rot,
    lean=.07+run*.13+s.crouch*.12*(1-d)+s.land*.13+s.slide*.1-up*.62-d*.3+breath*.008+sw[0]*.13-R.back.x*1.3-R.up.x*.12,yaw=-blade-this.chest+sw[1]*.3+Math.sin(ph)*(.035*go+.09*run)+R.side.x*.6,roll=clamp(-s.moveS*.008,-.05,.05)+Math.sin(ph)*.02*go+R.roll.x*.4;
   const feet=[this.ankle(P,1),this.ankle(P,-1)];h[0]*=.5;h[1]=h[1]*.6-this.hip;h[2]*=.6;P.torso=[lean-h[0],yaw-h[1],roll-h[2]];P.chest=[0,0,0];P.own=true;View.spine(v,P,1);
@@ -53,8 +53,8 @@ const Body={
   View.pose(v,P,dt)}
 };
 {// Closer to the chest than the drawing of the pose itself: an arm is only so long.
- const near={rifle:-.115,shotgun:-.13,sniper:-.1,smg:-.055,pistol:-.045,pickaxe:-.15,launcher:-.14};
- const view=Rig.view;Rig.view=function(s){const P=view.call(this,s),k=(near[s.id]||0)*(1-ease(s.aim)*.6),off=.008*(1-ease(s.aim)),d=[-SAVE.vmX*off,SAVE.vmY*off+(s.id==='pickaxe'?.05:0),k+SAVE.vmZ*off];
+ const near={rifle:-.115,shotgun:-.13,sniper:-.1,smg:-.055,pistol:-.045,launcher:-.14};
+ const view=Rig.view;Rig.view=function(s){const P=view.call(this,s),k=(near[s.id]||0)*(1-ease(s.aim)*.6),off=.008*(1-ease(s.aim)),d=[-SAVE.vmX*off,SAVE.vmY*off,k+SAVE.vmZ*off];
   P.gun.pos=this.v.add(P.gun.pos,d);for(const n of['left','right','restL','restR'])P[n]=this.v.add(P[n],d);return P};
  // Your own head is not drawn, but it still throws a shadow.
  View.ownHead=function(v,fp){if(!!v.ghost===fp)return;v.ghost=fp;const g=skin=>this.mats['ghost'+skin]||(this.mats['ghost'+skin]=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,skinning:skin}));v.j.neck.traverse(m=>{if(m.isMesh){if(fp){m.userData.worn=m.material;m.material=g(!!m.isSkinnedMesh)}else m.material=m.userData.worn}})}}

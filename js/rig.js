@@ -13,41 +13,35 @@ const Rig={
  // Turn a point on the weapon into body space.
  at(pos,rot,o){const[rx,ry,rz]=rot;let[a,b,c]=o,t;t=a*Math.cos(rz)-b*Math.sin(rz);b=a*Math.sin(rz)+b*Math.cos(rz);a=t;t=a*Math.cos(ry)+c*Math.sin(ry);c=-a*Math.sin(ry)+c*Math.cos(ry);a=t;t=b*Math.cos(rx)-c*Math.sin(rx);c=b*Math.sin(rx)+c*Math.cos(rx);b=t;return this.v.add(pos,[a,b,c])},
 
- // How a pickaxe is held and swung, the same for every skin. view1 and body1 are the ready stance, [x, y, z, pitch, yaw, roll], in first and third person.
- // chop and swing are the diagonal chop for each, from high right to low left, as offsets from the ready stance: wound up, halfway through the hit,
- // follow-through. Every second swing is the very same one mirrored over to the other side. Between them the tool lifts towards the next wind-up,
- // so held swings run into each other.
- view1:[-.375,-.265,.64,-.6,.37,-2.8],body1:[-.13,.17,.29,-.95,.5,-3.02],
- chop:[[-.03,.12,-.05,-.5,-.35,.4],[.1,.06,.06,.3,.2,.6],[.2,-.04,.05,.85,.65,.7]],
- swing:[[-.08,.26,-.22,-.6,-.5,.4],[.06,.17,.2,.4,.1,.6],[.16,-.04,.15,1.15,.55,.7]],
- SWEEP:.95, // seconds from the first move to back at rest; the hit itself lands where the game puts it
- // When each pose is reached: hips and shoulders first, then the hands, and the tool trails behind.
- BEAT:{body:[0,.09,.17,.28,.474,1],hands:[0,.11,.195,.3,.474,1],tool:[0,.14,.225,.33,.474,1]},
- // One smooth curve through the poses, carrying on at the pose and speed the last swing left off at (see carry).
- // Gives the six numbers of the pose, then the pitch and yaw the body turns with.
- curve(name,s,from){const k=s.hit,out=[0,0,0,0,0,0,0,0];if(!(k>0))return out;
-  // mirrored: across, turn and roll flip about the middle of the body, not about the ready stance (the body's own turn, j 6 and 7, has no stance)
-  const q=this[name==='chop'?'view1':'body1'],pose=(i,j,left)=>{const c=j<6?j:j-3,a=this[name][i][c];return!left||c!==0&&c<4?a:j>5?-a:-2*q[c]-a-(c===5?2*Math.PI:0)},left=s.side<0;
-  return out.map((_,j)=>{const T=this.BEAT[j<3?'hands':j<6?'tool':'body'],last=pose(2,j,left),v=[from?from[j]:0,pose(0,j,left),pose(1,j,left),last,last+(pose(0,j,!left)-last)*.55,0];
-   const slope=i=>{if(!i)return from?from[j+8]:0;if(i>4)return 0;const a=T[i]-T[i-1],b=T[i+1]-T[i];return((v[i]-v[i-1])/a*b+(v[i+1]-v[i])/b*a)/(a+b)};
-   let i=1;while(i<5&&k>T[i])i++;const h=T[i]-T[i-1],u=(k-T[i-1])/h,u2=u*u,u3=u2*u;
-   return(2*u3-3*u2+1)*v[i-1]+(u3-2*u2+u)*h*slope(i-1)+(3*u2-2*u3)*v[i]+(u3-u2)*h*slope(i)})},
+ // How a pickaxe is held and swung, the same for every skin: the right hand up the handle, the left at its end, over the right shoulder and down through the target.
+ // Four poses for each view: ready, wound up, the blow, follow-through. Each is [x, y, z, pitch, yaw, roll] of the tool, then the pitch and turn of the body.
+ TOOL:{view:[[-.24,-.33,.42,-.95,-.12,-2.95,0,0],[-.23,-.13,.34,-1.75,-.3,-2.95,-.5,-.45],[-.1,-.17,.43,-.26,.07,-2.95,.5,.15],[.02,-.24,.43,.06,.5,-2.65,.85,.45]],
+  body:[[.08,.02,.25,-1.05,-.5,-3,0,0],[-.12,.34,.2,-2.3,-.3,-3,-.7,-.55],[-.07,.2,.3,-.15,.02,-3,.6,.15],[.1,.07,.28,.02,.62,-2.75,.8,.6]]},
+ SWEEP:.56,STRIKE:.16, // seconds from the first move to back at rest, and to the blow: the game lands the hit then too (strike in combat.js)
+ // When the wind-up, blow, follow-through and rest are reached, in seconds: hips and shoulders first, then the hands, and the tool trails behind.
+ BEAT:{body:[0,.075,.15,.21,.5],hands:[0,.085,.155,.22,.53],tool:[0,.095,.16,.235,.56]},
+ // One smooth curve through the poses, carrying on at the pose and speed the last swing left off at (see carry). A blow that lands on something stops there.
+ curve(name,s,from){const[rest,wind,blow,far]=this.TOOL[name],k=s.hit*this.SWEEP;if(!(k>0))return rest;
+  const P=[from||rest,wind,blow,s.bite?blow.map((v,j)=>v+(far[j]-v)*.12):far,rest];
+  return rest.map((_,j)=>{const T=this.BEAT[j<3?'hands':j<6?'tool':'body'],v=n=>P[n][j],slope=n=>{if(!n)return from?from[j+8]:0;if(n>3||s.bite&&n>1)return 0;const a=T[n]-T[n-1],b=T[n+1]-T[n];return((v(n)-v(n-1))/a*b+(v(n+1)-v(n))/b*a)/(a+b)};
+   if(k>=T[4])return v(4);let i=1;while(k>T[i])i++;const h=T[i]-T[i-1],u=(k-T[i-1])/h,u2=u*u,u3=u2*u;
+   return(2*u3-3*u2+1)*v(i-1)+(u3-2*u2+u)*h*slope(i-1)+(3*u2-2*u3)*v(i)+(u3-u2)*h*slope(i)})},
  // Where a swing is and how fast it is moving, for the next one to carry on from.
- carry(name,s,from){const h=.004,a=this.curve(name,s,from),b=this.curve(name,{...s,hit:Math.max(1e-4,s.hit-h)},from);return[...a,...a.map((v,i)=>(v-b[i])/h)]},
+ carry(name,s,from){const h=.006,a=this.curve(name,s,from),b=this.curve(name,{...s,hit:Math.max(1e-4,s.hit-h)},from);return[...a,...a.map((v,i)=>(v-b[i])/h/this.SWEEP)]},
 
  // Weapon actions, shared by both views, are in action.js.
 
  // ---- first person, in the camera's own space: +z ahead, -x to the right ----
  view(s){const V=this.v,{id}=s,H=handling(id),a=ease(s.aim),free=1-a*.88,small=id==='pistol',item=id==='grenade'||s.heal,melee=id==='pickaxe';
   let pos=small?[-.14,-.14,.52]:id==='launcher'?[-.26,-.2,.62]:[-.15,-.155,.6],rot=[0,.07,0],two=true;
-  if(melee){const q=this.view1,[x,y,z,p,w,r]=this.curve('chop',s,s.fromV),calm=s.hit>0?.25:1,t=s.t;
-   // Low on the right, head forward and up, with a slow drift as the weight shifts from hand to hand.
-   pos=[q[0]+x+Math.sin(t*.9)*.0035*calm,q[1]+y+Math.sin(t*1.35+.6)*.004*calm,q[2]+z];rot=[q[3]+p+Math.sin(t*1.35)*.012*calm,q[4]+w+Math.sin(t*.9+.4)*.014*calm,q[5]+r+Math.sin(t*.7)*.018*calm];two=!this.oneHand}
+  if(melee){const[x,y,z,p,w,r]=this.curve('view',s,s.fromV),calm=s.hit>0?.25:1,t=s.t;
+   // Low on the right, head up, with a slow drift as the weight shifts from hand to hand.
+   pos=[x+Math.sin(t*.9)*.0035*calm,y+Math.sin(t*1.35+.6)*.004*calm,z];rot=[p+Math.sin(t*1.35)*.012*calm,w+Math.sin(t*.9+.4)*.014*calm,r+Math.sin(t*.7)*.018*calm];two=!this.TOOL.one}
   else if(item){const u=ease(s.use);pos=V.mix([-.15,-.17,.52],[-.03,-.16+Math.sin(s.t*9)*.014*u,.4],u);rot=[-.5*u,.1*Math.sin(s.t*4.5)*u,0];two=u>.5}
   else{pos=V.mix(pos,[0,-s.sight,.5],a);rot=V.mix(rot,[0,0,0],a)}
   // Sprinting: long guns cross the body, the pistol points up, the pickaxe pumps.
   const run=ease(s.sprint)*(1-a);
-  if(run>0){const q=this.view1,to=melee?[[q[0]+.025,q[1]-.055,q[2]-.04],[q[3]+.3,q[4]-.05,q[5]+.16]]:small?[[-.19,-.12,.46],[-.75,.1,.1]]:id==='launcher'?[[-.24,-.1,.58],[-.28,.35,.1]]:item?[[-.2,-.22,.48],[.2,0,0]]:[[-.07,-.2,.58],[.24,.75,.12]];
+  if(run>0){const q=this.TOOL.view[0],to=melee?[[q[0]+.025,q[1]-.055,q[2]-.04],[q[3]+.3,q[4]-.05,q[5]+.16]]:small?[[-.19,-.12,.46],[-.75,.1,.1]]:id==='launcher'?[[-.24,-.1,.58],[-.28,.35,.1]]:item?[[-.2,-.22,.48],[.2,0,0]]:[[-.07,-.2,.58],[.24,.75,.12]];
    pos=V.mix(pos,to[0],run*(s.reloadW?1-s.reloadW:1));rot=V.mix(rot,to[1],run*(s.reloadW?1-s.reloadW:1))}
   // Crouch cants the gun.
   pos[1]+=s.crouch*.012*free;rot[2]-=s.crouch*.09*free;pos[0]+=s.crouch*.015*free;
@@ -67,7 +61,7 @@ const Rig={
 
  // ---- third person ----
  gunPose(s){const V=this.v,{id}=s,a=ease(s.aim),small=id==='pistol',pitch=s.pitch;
-  if(id==='pickaxe'){const q=this.body1,[x,y,z,p,w,r]=this.curve('swing',s,s.fromB);return{pos:[q[0]+x*.8,q[1]+y*.9,q[2]+z*.35],rot:[q[3]+p*1.05,q[4]+w,q[5]+r],two:true}}
+  if(id==='pickaxe'){const c=this.curve('body',s,s.fromB);return{pos:c.slice(0,3),rot:c.slice(3,6),two:!this.TOOL.one}}
   if(id==='grenade'||s.heal){const u=ease(s.use);return{pos:V.mix([-.2,.18,.32],[-.06,.5,.27],u),rot:[-.6*u,0,0],two:false}}
   // Long guns: the body turns side-on, so the stock sits in the right shoulder while the barrel still points ahead. Pistols stay out in front.
   let pos=small?V.mix([-.02,.33,.43],[-.01,.52-s.sight*.55,.47],a):V.mix([-.035,.3,.32],[.0,.45-s.sight*.3,.335],a);
@@ -97,7 +91,7 @@ const Rig={
   pos[0]+=Math.sin(s.phase)*.02*m*(1+s.sprint);pos[1]+=Math.sin(s.t*1.8)*.006*(1-clamp(m,0,1))+Math.abs(Math.cos(s.phase))*.025*m-s.land*.05;
   if(s.st){pos=[-.3,.02,.1];rot=[1.1,0,0];two=false}
   const S=this.SHOULDER,h={right:this.at(pos,rot,[0,-.04,-.02]),left:two?this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]]):[.3+Math.sin(s.phase)*.04*m,-.08,.06+Math.sin(s.phase)*.22*m]};
-  if(s.id==='pickaxe'&&!s.st){const[p,w]=this.curve('swing',s,s.fromB).slice(6),wind=Math.max(0,-p),drive=Math.max(0,p),planted=1-clamp(s.speed/3,0,1);
+  if(s.id==='pickaxe'&&!s.st){const[p,w]=this.curve('body',s,s.fromB).slice(6),wind=Math.max(0,-p),drive=Math.max(0,p),planted=1-clamp(s.speed/3,0,1);
    // The swing starts at the feet and travels up: weight shifts, hips turn, then the back, chest and shoulders follow.
    P.hips.rot[1]+=w*.28;P.hips.x=(P.hips.x||0)+w*.05;P.hips.y-=drive*.07+wind*.02;
    P.torso[1]+=w*.5;P.torso[0]+=p*.14;P.torso[2]-=w*.08;P.chest=V.add(P.chest||[0,0,0],[p*.22,w*.32,-w*.1]);P.head[1]-=w*.75;P.head[0]-=p*.28;

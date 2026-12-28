@@ -139,15 +139,17 @@ const FLOAT=2,BIPS=[0,.12,.2,.255,.285]; // seconds of light gravity; when a bom
 function hurl(p,w,by){Sound.noise(420,.7,1.1,p);Sound.noise(2400,.3,.4,p);View.boom(p,w.splash,0xff3b30);
  for(const q of G.actors){if(!q.alive||q.st||q===G.me&&G.car||Math.hypot(q.x-p.x,q.y+1-p.y,q.z-p.z)>w.splash)continue;q.zip=q.mantle=null;q.slide=0;q.vx=Math.sin(q.yaw)*w.push;q.vz=Math.cos(q.yaw)*w.push;q.vy=9+(q===G.me?Math.max(0,G.pitch)*5:0);q.low=FLOAT;q.soft=true}
  for(const piece of new Set(World.near(p.x,p.z,w.splash).filter(b=>b.piece&&boxGap(p,b)<w.splash).map(b=>b.piece)))Builds.hurt(piece,w.build,by)}
+// A swing lands when the tool does, a moment after the button, wherever you are looking by then.
+function strike(a,aim){const w=WEAPONS[held(a)?.id],me=a===G.me;if(!w?.melee||!a.alive||a.down||a.st)return;if(me)aim=App.aimDir();const o={x:a.x,y:a.y+eye(a),z:a.z},h=trace(o,aim,2.6,a);a.bite=!!(h.who||h.box);
+  if(me&&(h.who||h.box))for(const f of PICKAXES[SAVE.pickaxe]?.ping||[])Sound.tone(f,.16,.09*SAVE.sfx/100);
+  if(h.who)damage(h.who,w.dmg,a);else if(h.box){if(G.rules.build)addMats(a,a.bot?'wood':MINED[h.box.mat]||'wood',h.box.built?0:8);hurtBox(h.box,30,a,w.dmg);View.puff(o.x+aim.x*h.t,o.y+aim.y*h.t,o.z+aim.z*h.t,0xc9a36b);Sound.noise(1500,.1,.4,me?null:a)}}
 // Pull the trigger once. aim is a unit vector from the actor's eye.
 function attack(a,aim){
  if(a.down)return;a.revive=null;
  const it=held(a);if(!it||a.cd>0||a.st||a.mantle||a===G.me&&G.car)return;const free=a===G.me&&G.rules.infinite;
  const w=WEAPONS[it.id],me=a===G.me,o={x:a.x,y:a.y+eye(a),z:a.z};
  if(HEALS[it.id]){const h=HEALS[it.id],have=h.hp?a.hp:a.sh;if(a.use)return;if(have>=h.cap){if(me){say('Already at '+h.cap);a.cd=.8}return}a.use=h.time;return}
- if(w.melee){a.cd=w.rate;a.swing=.3;Sound.noise(700,.12,.2,me?null:a);const h=trace(o,aim,2.6,a);
-  if(me&&(h.who||h.box))for(const f of PICKAXES[SAVE.pickaxe]?.ping||[])Sound.tone(f,.16,.09*SAVE.sfx/100);
-  if(h.who)damage(h.who,w.dmg,a);else if(h.box){if(G.rules.build)addMats(a,a.bot?'wood':MINED[h.box.mat]||'wood',h.box.built?0:8);hurtBox(h.box,30,a,w.dmg);View.puff(o.x+aim.x*h.t,o.y+aim.y*h.t,o.z+aim.z*h.t,0xc9a36b);Sound.noise(1500,.1,.4,me?null:a)}return}
+ if(w.melee){a.cd=w.rate;a.swing=.3;a.strike={t:Rig.STRIKE,aim};a.bite=false;Sound.noise(700,.12,.2,me?null:a);return}
  if(w.thrown){a.cd=w.rate;G.shots.push({x:o.x,y:o.y,z:o.z,vx:aim.x*22,vy:aim.y*22+4,vz:aim.z*22,by:a,dmg:w.dmg,splash:w.splash,...w.push?{fuse:5,hurl:w}:{fuse:2.2,bounce:true}});if(!free&&--it.n<=0){a.slots[a.sel]=null;a.sel=0}Sound.click(me?null:a);return}
  if(it.clip<=0){startReload(a);a.cd=.25;return}
  if(a.reload){if(w.perShell&&it.clip>0)a.reload=0;else return}
@@ -194,7 +196,7 @@ const Recoil={
  clear(){this.n=this.rest=this.up=this.side=this.gunUp=this.gunSide=0;this.ease=1}};
 function tickActor(a,dt){
  if(a===G.me)Recoil.tick(a,dt);
- a.cd=Math.max(-dt,a.cd-dt);a.swing=Math.max(0,a.swing-dt);a.flash=Math.max(0,a.flash-dt);a.bloom=Math.max(0,a.bloom-dt*.07);
+ a.cd=Math.max(-dt,a.cd-dt);a.swing=Math.max(0,a.swing-dt);if(a.strike&&(a.strike.t-=dt)<=0){const{aim}=a.strike;a.strike=null;strike(a,aim)}a.flash=Math.max(0,a.flash-dt);a.bloom=Math.max(0,a.bloom-dt*.07);
  a.air=a.y>World.ground(a.x,a.y,a.z,.45)+.2?a.air+dt:0;
  Revive.tick(a,dt);
  a.calm+=dt;if(G.rules.overshield&&a.alive&&!a.down&&a.calm>5&&a.os<50)a.os=Math.min(50,a.os+14*dt);

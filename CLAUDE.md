@@ -9,7 +9,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 ## Map (js/)
 - Core: data, save, combat (actors, movement, damage, loot, build), match, main (input, loop), ui, settings
 - World: world, mapdata, island, places, spawn, scenery, nature, doors, stops, zipline, storm, supply, plane
-- AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online (Deathrun parties), p2p (parties outside Claude; peerjs.js is the vendored library)
+- AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online (Deathrun parties), p2p (parties and friends outside Claude; peerjs.js is the vendored library), relay (encrypted messages over public MQTT services when browsers cannot connect directly, and friend requests that wait for someone offline)
 - Bomb Defusal: bomb.js holds all of it (rules, prices, the map as one letter plan `PLAN`, bot jobs, HUD, shop) and wraps the normal game only while `G.bomb` is set; uniforms are at the end of roster.js (`npc:true`)
 - Guns: guns, alts, arsenal, carbine, smith, action (moving parts, hand positions), sfx, zoom, cross (crosshair)
 - Skin styles: styles.js. A new skin needs a row in `Styles.ROWS` with the hex colours its model uses; a worn style is the outfit id "skin~choices", so read outfits from other players with `Styles.fit`
@@ -47,6 +47,8 @@ architect (Opus): only for design across many systems or a problem Sonnet failed
 - First person has no separate arms or scene: `Body.pose` (fpbody.js) takes the gun's place in front of the eyes from `Rig.view`, builds the real skeleton up to it, and `Holds.solve` puts the hands on. An arm out of reach is not stretched far: the shoulders lean in, then the gun comes closer.
 - First person weapon motion is drawing only and goes in viewmotion.js, on its springs: never into aim, bullets or input.
 - Recoil is `Recoil` in combat.js: spray patterns (SPRAY) bend the shot (`aimDir`), the camera shows part of it, the gun all of it (`gunUp`, `gunSide`); it never touches G.pitch or G.yaw.
+- Pickaxe swing: four poses per view in `Rig.TOOL` (rig.js), right hand up the handle; the hit lands `Rig.STRIKE` seconds after the press (`strike` in combat.js). The knife has its own poses in bomb.js.
+- Party codes made inside Claude start with C, others never do, so a wrong one can be explained.
 - My movement runs in fixed 1/120 s ticks (`walk` in main.js) and is drawn between them; Deathrun keeps its own steps.
 - Smooth solid shapes: `Geo.forge`, `Geo.curve`, `sheet`, `tube`. A sheet faces (column direction) x (row direction); get it backwards and it is see-through.
 - Sculpted or polygon parts with a bevel over half their thickness, or very sharp corners, spike.

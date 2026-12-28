@@ -195,7 +195,8 @@ const Buy={on:false,
  const home=App.home;App.home=function(){Buy.close();$('arena').classList.remove('bomb');home.call(this)};
  const play=App.play;App.play=function(){Buy.close();$('arena').classList.remove('bomb');play.call(this)};
  // One hand is enough for a knife; the other stays ready by the chest.
- for(const k of['view','gunPose']){const old=Rig[k];if(old)Rig[k]=function(s){const knife=on()&&s.id==='pickaxe',v=this.view1;if(!knife)return old.call(this,s);this.oneHand=true;this.view1=[-.225,-.165,.52,-.9,.6,0];try{const P=old.call(this,s);if('two' in P)P.two=false;return P}finally{this.view1=v;this.oneHand=false}}}
+ {const tool=Rig.TOOL,knife={one:true,view:[[-.225,-.115,.37,-.9,.6,0,0,0],[-.3,-.05,.33,-1.35,-.1,.4,-.3,-.4],[-.12,-.1,.47,-.5,.75,.5,.3,.15],[.02,-.2,.42,-.1,1.25,.7,.6,.4]],body:[[-.2,.17,.29,-.95,.5,0,0,0],[-.34,.36,.12,-1.5,-.2,.4,-.4,-.5],[-.13,.3,.42,-.4,.6,.5,.3,.15],[.05,.1,.36,.2,1.1,.7,.7,.5]]};Object.defineProperty(Rig,'TOOL',{get:()=>on()&&App.running?knife:tool});
+  const hold=Grip.hold;let grip;Grip.hold=function(id){const H=hold.call(this,id);return id==='pickaxe'&&Rig.TOOL.one?grip||(grip={...H,R:{...H.R,c:H.L.c}}):H}}
  addEventListener('keydown',e=>{if(!on()||!App.running||e.repeat)return;const k=e.key.toLowerCase();if(Buy.on&&(k==='escape'||k===SAVE.keys.creative||k===SAVE.keys.use)){Buy.close();e.stopImmediatePropagation();e.preventDefault()}else if(!Buy.on&&k===SAVE.keys.creative&&!App.paused())Buy.open()},true);
  // The knife is the pickaxe slot with another model. It is not for sale.
  PICKAXES['pickaxe-knife']={n:'Combat knife',npc:true,about:'Issued in Bomb Defusal.'};
