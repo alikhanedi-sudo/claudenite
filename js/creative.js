@@ -37,7 +37,7 @@ const Creative={sel:'crate',rarity:2,
   const btn=(t,fn,on,close)=>{const b=el('button',t);if(on!==undefined)b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();if(close)App.close();else this.panel()};return b};
   const set=(label,key,list)=>row(label,...list.map(([t,v])=>btn(t,()=>{r[key]=v;if(key==='time')View.setTime(v)},r[key]===v)));
   row('Player',btn('Fly',()=>{r.fly=!r.fly;if(G.car)this.exit()},r.fly),btn('Invincible',()=>r.god=!r.god,r.god),btn('Infinite ammo and wood',()=>r.infinite=!r.infinite,r.infinite),btn('Builds need support',()=>r.fall=!r.fall,!!r.fall));
-  set('Fly speed','flySpeed',[['Slow',7],['Normal',14],['Fast',30]]);set('Run speed','speed',[['0.5×',.5],['1×',1],['2×',2]]);set('Gravity','gravity',[['Moon',.3],['Normal',1],['Heavy',1.8]]);set('Time','time',[['Day','day'],['Sunset','sunset'],['Dusk','dusk'],['Night','night']]);
+  set('Fly speed','flySpeed',[['Slow',7],['Normal',14],['Fast',30]]);set('Run speed','speed',[['0.5×',.5],['1×',1],['2×',2]]);set('Air control','air',[['Low',.4],['Normal',1],['Surf',4]]);set('Gravity','gravity',[['Moon',.3],['Normal',1],['Heavy',1.8]]);set('Time','time',[['Day','day'],['Sunset','sunset'],['Dusk','dusk'],['Night','night']]);
   row('Health',...[1,50,100].map(v=>btn(String(v),()=>G.me.hp=v,G.me.hp===v)),btn('Full shield',()=>G.me.sh=100));
   row('Rarity',...RARITY.map((x,i)=>btn(x.n,()=>this.rarity=i,this.rarity===i)));
   row('Spawn weapon',...['pistol','smg','rifle','shotgun','sniper','launcher','grenade',...Object.values(ALTS),'leveraction','m4','heavysniper'].map(id=>btn(WEAPONS[id].n,()=>this.weapon(id),undefined,true)));

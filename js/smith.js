@@ -2,7 +2,7 @@
 // The gunsmith: worn bright edges on metal and wood, grips shaped for a hand, and small fittings on each gun.
 {const P=Geo.prototype,HI={metal:1.38,wood:1.24,matte:1.2,cloth:1.08};
  // Every bevel is a touch lighter than the face beside it, the way real edges wear. The shapes themselves are unchanged.
- const prism=P.prism;P.prism=function(s,col,pts,thick,x=0,bevel=.008){const B=this.bucket(s),at=B.c.length;prism.call(this,s,col,pts,thick,x,bevel);if(Geo.lo||bevel<.0025||!HI[s])return this;const N=B.n,k=HI[s];for(let i=at;i<B.c.length;i+=3){const nx=Math.abs(N[i]);if(nx>.12&&nx<.985)for(let q=0;q<3;q++)B.c[i+q]=Math.min(1,B.c[i+q]*k+.02)}return this};
+ const prism=P.prism;P.prism=function(s,col,pts,thick,x=0,bevel=.008){const B=this.bucket(s),n=B.c.length;prism.call(this,s,col,pts,thick,x,bevel);if(Geo.lo||bevel<.0025||!HI[s]||B.c.length===n)return this;const k=HI[s];for(let i=this.edges[0];i<this.edges[1];i++)B.c[i]=Math.min(1,B.c[i]*k+.02);return this};
  const cbox=P.cbox;P.cbox=function(s,col,...a){if(a[6]&&a[6].c<=.0035||!a[6]&&Math.min(a[3],a[4],a[5])<.012)a[6]={...a[6],c:0}; // too small for its bevel to show
   const B=this.bucket(s),at=B.p.length;cbox.call(this,s,col,...a);const o=a[6]||{},c=o.c??Math.min(a[3],a[4],a[5])*.2;if(Geo.lo||Geo.mid||c<.004||!HI[s])return this;
   // the six flat sides come first, two triangles each; what follows is bevel
@@ -30,106 +30,127 @@
  fit('m79',w=>{const g=w.body;ring(g,0,-.066,-.32);for(let i=0;i<4;i++)w.act.rod('metal','#3b4238',[0,.072,.13+i*.02],[0,.072,.137+i*.02],.0322,.0322,14)})
  // Pickaxes: one shared handle (so every one sits in the hand and swings the same) and a head for each design.
  // In a head, z runs up the handle (the head sits near .62), +y is the striking side and -y the back.
+ // Heads are forged from side to side lines (Geo.forge), so blades flow out of the socket in one piece instead of being bolted together from blocks.
+ const lean=()=>Geo.lo||Geo.mid,bar=(b,s,c,r,o={})=>b.loft(s,c,r.map(([z,x,h])=>[z,x,h,0,0]),{seg:14,sq:2.3,sub:2,...o,rot:[Math.PI/2,0,0]});
  const tool=(w,lea,fit,head)=>function(A){const K=this.kit(A),{b,m,a}=K;b.g={};
-  const bar=(s,c,r,sq=2.2)=>b.loft(s,c,r.map(([z,x,h])=>[z,x,h,0,0]),{seg:12,sq,rot:[Math.PI/2,0,0]});
-  bar('wood',w,[[-.13,.024,.03],[-.09,.0205,.0245],[.05,.0205,.0245],[.2,.019,.0235],[.42,.0195,.026],[.56,.022,.031],[.665,.022,.031]]);bar('metal',fit,[[-.146,.016,.02],[-.14,.027,.033],[-.122,.028,.034],[-.116,.025,.031]]);b.rod('metal','#a8afb8',[0,0,-.146],[0,0,-.152],.009,.007,8);
-  for(let i=0;i<9;i++){const z=-.102+i*.0205;bar('matte',i%2?lea:shade(lea,1.35),[[z,.0235,.0275],[z+.004,.0268,.031],[z+.0165,.0268,.031],[z+.0205,.0235,.0275]])}for(const e of[-1,1])b.rbox('wood',shade(w,.62),e*.0198,0,.33,.002,.004,.2);
+  // the haft: an oval that swells for the hands, narrows at the waist and flares into the head
+  bar(b,'wood',w,[[-.13,.0235,.0285],[-.1,.021,.025],[-.03,.0218,.0258],[.06,.0205,.0248],[.13,.0198,.0238],[.2,.0202,.0246],[.29,.0194,.0238],[.42,.0186,.0246],[.52,.0202,.0288],[.6,.0226,.0318],[.672,.0226,.0318]]);
+  bar(b,'metal',fit,[[-.153,.004,.005],[-.152,.014,.018],[-.146,.0232,.029],[-.136,.0268,.033],[-.124,.0266,.0326],[-.116,.0238,.0288]],{cap:false});
+  // leather wound round the lower grip in one long strip
+  {const R=lean()?9:36,C=lean()?8:12,z0=-.117,z1=.088,turns=8;b.sheet('matte',lea,R,C,(j,i)=>{const t=j/(R-1),a=i/C*Math.PI*2,p=t*turns-i/C,q=p-Math.floor(p),k=(lean()?.0022:.0034*Math.pow(Math.sin(Math.PI*Math.min(1,q*1.06)),.5))*Math.min(1,t*14,(1-t)*14)+.0009;return[Math.cos(a)*(.0218+k),Math.sin(a)*(.0262+k),z0+(z1-z0)*t]},{wrap:true})}
+  bar(b,'metal',fit,[[.084,.0205,.0245],[.087,.0238,.028],[.096,.0238,.028],[.099,.0205,.0245]],{cap:false,sub:1});
   head(b,A,a);return{body:b,mag:m,act:a,pivot:0,travel:0,muzzle:.65,fore:[0,0,.09],sight:0}};
- // the socket that holds a head on the handle
- const curve=(p,n=5)=>p.slice(0,-1).flatMap((a,i)=>{const o=p[i-1]||a,c=p[i+1],d=p[i+2]||c,out=[];for(let k=0;k<n;k++){const t=k/n;out.push(a.map((v,j)=>.5*(2*v+(c[j]-o[j])*t+(2*o[j]-5*v+4*c[j]-d[j])*t*t+(3*v-o[j]-3*c[j]+d[j])*t*t*t)))}return out}).concat([p[p.length-1]]);
-const socket=(b,col,h=.1)=>b.cbox('metal',col,0,0,.62,.062,h,.092,{c:.012});
- Guns.pickaxe=tool('#7a4a26','#33241b','#4a5059',(b,A)=>{const st='#8d96a1',edge='#e3e8ee';
-  b.cbox('metal','#4a5059',0,0,.62,.062,.1,.092,{c:.012});for(const e of[-1,1]){b.cbox('metal','#3a3f47',e*.03,0,.535,.012,.03,.12,{c:.004});for(const z of[.5,.545])b.rod('metal','#c3cad2',[e*.034,0,z],[e*.04,0,z],.0065,.0055,8);b.rod('metal','#c3cad2',[e*.03,0,.62],[e*.037,0,.62],.013,.011,10);b.rbox('matte',A,e*.0318,.036,.62,.002,.006,.06)}
-  b.prism('metal',st,[[.582,.045],[.662,.045],[.668,.1],[.66,.17],[.638,.24],[.6,.31],[.548,.372],[.512,.396],[.534,.35],[.566,.285],[.585,.215],[.59,.13]],.036,0,.013);b.prism('metal',edge,[[.548,.372],[.505,.402],[.528,.36],[.552,.318],[.575,.318]],.017,0,.005);
-  b.prism('metal',st,[[.586,-.045],[.66,-.045],[.674,-.1],[.7,-.16],[.712,-.205],[.64,-.23],[.55,-.215],[.568,-.17],[.585,-.11]],.032,0,.011);b.prism('metal',edge,[[.712,-.2],[.72,-.222],[.64,-.25],[.54,-.232],[.548,-.212],[.64,-.228]],.012,0,.005);});
+ // the socket that holds a head on the handle: a rounded eye that swells out of the haft and closes over its end
+ const socket=(b,col,h=.1)=>{const k=h/.1;bar(b,'metal',col,[[.545,.0215,.0305],[.552,.0268,.0365],[.575,.0288,.04*k],[.6,.0322,.0465*k],[.645,.0322,.0465*k],[.664,.0296,.042*k],[.673,.0235,.034*k],[.6755,.012,.02*k]],{sq:3.4,seg:20})};
+ const mirror=(e,l)=>l.map(r=>r.map(([z,y,h])=>[z,y*e,h])),rivet=(b,y,z,r=.0065,x=.03)=>{for(const e of[-1,1])b.ball('metal','#c3cad2',e*x,y,z,r*.55,r,r,{rows:4,seg:10})};
+ // Prospector: a drawn-out beak with a raised spine in front, a flared adze behind
+ Guns.pickaxe=tool('#7a4a26','#33241b','#4a5059',(b,A)=>{const st='#8d96a1',edge='#e3e8ee',dark='#4a5059';socket(b,dark);
+  for(const e of[-1,1]){b.loft('metal','#3a3f47',[[.452,.002,.009,e*.0205],[.458,.0042,.0125,e*.0208],[.5,.0046,.0135,e*.022],[.56,.0046,.015,e*.026]],{seg:12,sq:3,sub:2,rot:[Math.PI/2,0,0]});b.rbox('matte',A,e*.0322,0,.622,.0016,.045,.006)}rivet(b,0,.474,.0058,.0252);rivet(b,0,.518,.0058,.0268);
+  b.forge('metal',st,[[[.664,.02,.012],[.667,.08,.007],[.662,.16,.005],[.64,.24,.004],[.602,.315,.003],[.552,.374,.002],[.5,.408,.0008]],[[.622,.02,.029],[.63,.08,.0195],[.627,.16,.0165],[.607,.238,.0135],[.572,.31,.0095],[.532,.365,.005],[.499,.409,.0008]],[[.578,.02,.012],[.592,.08,.007],[.591,.155,.005],[.573,.228,.004],[.543,.297,.003],[.516,.354,.002],[.498,.408,.0008]]]);
+  b.forge('metal',edge,[[[.5605,.3655,.0052],[.53,.39,.0036],[.497,.411,.0006]],[[.539,.3565,.0075],[.518,.381,.005],[.496,.4115,.0008]],[[.5195,.3475,.0052],[.508,.372,.0036],[.4955,.4105,.0006]]],{n:3});
+  b.forge('metal',st,[[[.582,-.02,.013],[.622,-.02,.029],[.664,-.02,.013]],[[.588,-.075,.0125],[.625,-.076,.019],[.664,-.075,.0125]],[[.578,-.13,.0095],[.629,-.133,.0125],[.68,-.13,.0095]],[[.557,-.182,.0062],[.63,-.192,.008],[.7,-.18,.0062]],[[.546,-.206,.0042],[.63,-.219,.0052],[.711,-.203,.0042]]],{soft:true});
+  b.forge('metal',edge,[[[.546,-.206,.0042],[.63,-.219,.0052],[.711,-.203,.0042]],[[.538,-.226,.0006],[.631,-.243,.0006],[.72,-.222,.0006]]])});
  // Deep Anchor: a ship's anchor, both flukes curving back toward the hand
- Guns['pickaxe-anchor']=tool('#5b4a3a','#c9b48a','#2f4a55',b=>{const iron='#35525e',rope='#c9b48a';socket(b,iron);
-  b.rod('metal',iron,[0,-.19,.645],[0,.19,.645],.024,.024,10);
-  for(const e of[-1,1]){b.prism('metal',iron,[[.67,e*.17],[.645,e*.25],[.585,e*.3],[.5,e*.32],[.545,e*.27],[.6,e*.22],[.62,e*.17]],.034,0,.012);b.prism('metal','#c9d6da',[[.5,e*.32],[.42,e*.335],[.475,e*.27],[.545,e*.27]],.016,0,.005)}
-  b.rod('metal','#c9a44a',[0,0,.66],[0,0,.74],.018,.018,10);for(let i=0;i<10;i++){const u=i/10*Math.PI*2,v=(i+1)/10*Math.PI*2;b.rod('metal','#c9a44a',[0,Math.sin(u)*.045,.775+Math.cos(u)*.045],[0,Math.sin(v)*.045,.775+Math.cos(v)*.045],.011,.011,6)}
-  for(let i=0;i<5;i++){const z=.44+i*.021;b.rod('matte',i%2?rope:shade(rope,.8),[0,0,z],[0,0,z+.019],.031,.031,9)}});
+ Guns['pickaxe-anchor']=tool('#5b4a3a','#c9b48a','#2f4a55',b=>{const iron='#35525e',rope='#c9b48a',pale='#c9d6da';socket(b,iron,.09);
+  for(const e of[-1,1]){b.forge('metal',iron,mirror(e,[[[.668,0,.012],[.672,.08,.011],[.662,.16,.01],[.632,.232,.0085],[.575,.292,.007],[.5,.322,.004]],[[.645,0,.027],[.646,.08,.0225],[.634,.152,.0205],[.603,.216,.018],[.552,.268,.0145],[.492,.298,.007]],[[.62,0,.012],[.62,.075,.011],[.608,.142,.01],[.578,.198,.0085],[.533,.243,.007],[.485,.272,.004]]]));
+   b.forge('metal',pale,mirror(e,[[[.545,.335,.003],[.48,.355,.0025],[.405,.338,.0005]],[[.545,.275,.0125],[.485,.297,.0095],[.402,.335,.0006]],[[.55,.215,.003],[.49,.24,.0025],[.4,.332,.0005]]]))}
+  bar(b,'metal','#c9a44a',[[.67,.013,.017],[.68,.018,.018],[.71,.0175,.0175],[.738,.0135,.0135]],{sq:2});b.tube('metal','#c9a44a',Array.from({length:22},(_,i)=>{const u=i/22*Math.PI*2;return[0,Math.sin(u)*.045,.777+Math.cos(u)*.045]}),[.0105,.0105],{seg:10,loop:1,mid:[0,0,.777]});
+  b.tube('matte',rope,Array.from({length:lean()?14:44},(_,i,n=lean()?13:43)=>{const u=i/n*Math.PI*2*6;return[Math.cos(u)*.0245,Math.sin(u)*.0305,.438+i/n*.102]}),[.0068,.0062],{seg:7,mid:[0,0,.49],out:(i,p)=>[p[0],p[1],0]})});
  // Icebreaker: a long ice spike and a cluster of crystals
  Guns['pickaxe-ice']=tool('#dfe9ef','#2b6f9e','#7fc8e8',b=>{const ice='#8fe0ff',deep='#3f9fd6',white='#effcff';socket(b,'#d7e6ee',.11);
-  b.prism('glass',ice,[[.56,.05],[.68,.05],[.66,.16],[.6,.29],[.46,.43],[.54,.27],[.575,.15]],.046,0,.02);b.prism('glass',white,[[.6,.29],[.46,.43],[.54,.3]],.02,0,.008);
-  for(const[z,y,l,r]of[[.62,-.05,.19,.035],[.69,-.04,.13,.026],[.55,-.04,.12,.024]]){const e=[0,y-l,z+(z-.62)*1.4];b.rod('glass',deep,[0,y,z],[0,y-l*.45,z+(z-.62)*.6],r*.7,r,6);b.rod('glass',ice,[0,y-l*.45,z+(z-.62)*.6],e,r,.002,6)}
-  b.rod('glass',white,[0,0,.65],[0,0,.77],.026,.002,6);for(const e of[-1,1])b.ball('glass',deep,e*.034,0,.62,.012,.022,.022,{rows:4,seg:8})});
+  b.forge('glass',ice,[[[.678,.03,.006],[.676,.12,.005],[.655,.22,.004],[.6,.32,.003],[.52,.395,.002],[.45,.435,.0005]],[[.622,.03,.03],[.632,.12,.024],[.618,.21,.02],[.575,.295,.015],[.51,.372,.008],[.449,.436,.0006]],[[.564,.03,.006],[.582,.11,.005],[.576,.19,.004],[.546,.268,.003],[.498,.35,.002],[.448,.434,.0005]]]);
+  b.forge('glass',white,[[[.572,.352,.0026],[.51,.402,.002],[.446,.438,.0004]],[[.543,.3375,.0118],[.496,.388,.0068],[.445,.4385,.0005]],[[.522,.313,.0026],[.485,.37,.002],[.444,.437,.0004]]],{n:3});
+  for(const[z,y,l,r]of[[.62,-.03,.21,.035],[.69,-.03,.14,.026],[.55,-.03,.13,.024]]){const e=[0,y-l,z+(z-.62)*1.4],m=[0,y-l*.45,z+(z-.62)*.6];b.rod('glass',deep,[0,y,z],m,r*.7,r,6);b.rod('glass',ice,m,e,r,.002,6)}
+  b.rod('glass',white,[0,0,.655],[0,0,.77],.026,.002,6);for(const e of[-1,1])b.ball('glass',deep,e*.0315,0,.622,.01,.022,.022,{rows:6,seg:14})});
  // Power Chord: a solid electric guitar held by its neck
- Guns['pickaxe-guitar']=tool('#c98d4f','#15171a','#c3cad2',(b,A)=>{const body='#d6304a',plate='#f2efe6';
-  b.prism('metal',body,[[.46,.02],[.49,.11],[.56,.15],[.63,.11],[.67,.13],[.76,.19],[.8,.11],[.76,.03],[.82,-.05],[.8,-.15],[.71,-.19],[.62,-.13],[.57,-.17],[.5,-.14],[.47,-.05]],.05,0,.016);
-  for(const e of[-1,1]){b.prism('matte',plate,[[.52,.07],[.66,.06],[.72,.1],[.7,-.03],[.56,-.08]],.004,e*.027,.001);for(const z of[.58,.65])b.cbox('metal','#15171a',e*.031,0,z,.008,.09,.022,{c:.003});for(const y of[-.11,-.075])b.rod('metal','#c3cad2',[e*.025,y,.74],[e*.04,y,.74],.014,.012,10)
-   for(const y of[-.018,0,.018])b.rod('metal','#e3e8ee',[e*.035,y,.3],[e*.035,y,.73],.0016,.0016,4)}});
- // Magma Maul: a block of black stone split by molten cracks
- Guns['pickaxe-magma']=tool('#2b211d','#8a2a12','#1a1614',b=>{const rock='#2e2926',hot='#ff7a1a',core='#ffd04a';
-  b.cbox('matte',rock,0,.02,.63,.15,.27,.16,{c:.035});b.cbox('matte',shade(rock,1.25),0,.17,.63,.12,.07,.13,{c:.025});b.cbox('metal','#1a1614',0,0,.53,.07,.09,.05,{c:.01});
-  for(const e of[-1,1]){const x=e*.076;for(const[p,q]of[[[-.09,.6],[-.02,.65]],[[-.02,.65],[.05,.61]],[[.05,.61],[.13,.67]],[[-.02,.65],[0,.7]],[[.05,.61],[.07,.56]]])b.rod('glow',hot,[x,p[0],p[1]],[x,q[0],q[1]],.008,.008,5);b.ball('glow',core,x,-.02,.65,.008,.022,.022,{rows:4,seg:8})}
-  for(const[y,z,dy]of[[.2,.66,.09],[.2,.59,.07],[-.11,.66,-.06]])b.rod('matte',rock,[0,y,z],[0,y+dy,z+.02],.035,.003,6);b.rod('glow',hot,[0,-.115,.63],[0,-.122,.63],.045,.045,8)});
+ Guns['pickaxe-guitar']=tool('#c98d4f','#15171a','#c3cad2',(b,A)=>{const body='#d6304a',plate='#f2efe6',round=(p,n=4)=>Geo.curve(p,n,true);
+  b.prism('metal',body,round([[.462,.0],[.482,.09],[.545,.15],[.61,.118],[.655,.112],[.71,.165],[.775,.175],[.795,.115],[.765,.035],[.815,-.045],[.805,-.14],[.72,-.19],[.63,-.14],[.575,-.165],[.505,-.145],[.47,-.07]]),.05,0,.014);
+  for(const e of[-1,1]){b.prism('matte',plate,round([[.53,.068],[.655,.058],[.715,.095],[.705,-.025],[.57,-.078]],3),.004,e*.0262,.001);for(const z of[.58,.65])b.cbox('metal','#15171a',e*.031,0,z,.008,.09,.022,{c:.003});for(const y of[-.11,-.075])b.rod('metal','#c3cad2',[e*.024,y,.74],[e*.04,y,.74],.014,.012,16)
+   for(const y of[-.018,0,.018])b.rod('metal','#e3e8ee',[e*.036,y,.3],[e*.036,y,.73],.0016,.0016,5)}});
+ // Magma Maul: a block of black stone split by molten cracks. Rock keeps its hard faces.
+ Guns['pickaxe-magma']=tool('#2b211d','#8a2a12','#1a1614',b=>{const rock='#2e2926',hot='#ff7a1a',core='#ffd04a';socket(b,'#1a1614',.09);
+  b.cbox('matte',rock,0,.02,.635,.15,.27,.16,{c:.038});b.cbox('matte',shade(rock,1.25),0,.166,.635,.118,.07,.128,{c:.026});
+  for(const e of[-1,1]){const x=e*.0755,crack=(p,r)=>b.tube('glow',hot,Geo.curve(p,3).map(([y,z])=>[x,y,z]),[r,.0055],{seg:6,out:[e,0,0]});crack([[-.09,.6],[-.045,.618],[-.02,.652],[.018,.622],[.05,.614],[.09,.655],[.13,.668]],.0095);crack([[-.02,.652],[-.012,.68],[.004,.705]],.008);crack([[.05,.614],[.066,.588],[.072,.562]],.008);b.ball('glow',core,x,-.02,.652,.006,.019,.019,{rows:5,seg:12})}
+  for(const[y,z,dy]of[[.185,.665,.105],[.185,.605,.085],[-.1,.665,-.072]])b.rod('matte',rock,[0,y,z],[0,y+dy,z+.02],.036,.003,6);b.rod('glow',hot,[0,-.113,.625],[0,-.119,.625],.04,.036,14)});
  // Victory Reaper: a gilded double blade with a star, earned by winning
  Guns['pickaxe-victory']=tool('#2a2036','#6b1f3a','#e0a83a',b=>{const gold='#f0bb3c',pale='#ffe9a8';socket(b,'#b9832a',.11);
-  for(const e of[-1,1]){b.prism('metal',gold,[[.57,e*.05],[.67,e*.05],[.74,e*.13],[.82,e*.22],[.7,e*.21],[.62,e*.24],[.54,e*.21],[.42,e*.22],[.5,e*.13]],.03,0,.012);b.prism('metal',pale,[[.82,e*.22],[.7,e*.245],[.62,e*.265],[.54,e*.245],[.42,e*.22],[.54,e*.21],[.62,e*.24],[.7,e*.21]],.012,0,.004)}
-  for(const e of[-1,1])b.prism('glow','#fff3c0',[[.67,0],[.632,.012],[.632,.045],[.612,.018],[.575,.028],[.596,0],[.575,-.028],[.612,-.018],[.632,-.045],[.632,-.012]],.004,e*.033,.001);
-  b.rod('metal',gold,[0,0,.665],[0,0,.8],.02,.002,8)});
+  for(const e of[-1,1]){const rim=[[.418,.226,.004],[.472,.209,.0055],[.54,.212,.0062],[.62,.226,.0068],[.7,.212,.0062],[.768,.209,.0055],[.824,.226,.004]];
+   b.forge('metal',gold,mirror(e,[[[.572,.02,.013],[.588,.02,.02],[.605,.02,.024],[.62,.02,.025],[.635,.02,.024],[.652,.02,.02],[.668,.02,.013]],[[.55,.085,.0085],[.575,.085,.013],[.598,.085,.0165],[.62,.085,.0175],[.642,.085,.0165],[.665,.085,.013],[.69,.085,.0085]],[[.49,.155,.0065],[.532,.15,.009],[.576,.15,.0115],[.62,.152,.0125],[.664,.15,.0115],[.708,.15,.009],[.75,.155,.0065]],rim]),{soft:true});
+   b.forge('metal',pale,mirror(e,[rim,[[.412,.231,.0006],[.468,.231,.0006],[.54,.241,.0006],[.62,.262,.0006],[.7,.241,.0006],[.772,.231,.0006],[.83,.231,.0006]]]))}
+  for(const e of[-1,1])b.prism('glow','#fff3c0',[[.667,0],[.632,.012],[.632,.043],[.612,.018],[.577,.028],[.596,0],[.577,-.028],[.612,-.018],[.632,-.043],[.632,-.012]],.004,e*.0328,.001);
+  b.tube('metal',gold,[[0,0,.665],[0,0,.7],[0,0,.75],[0,0,.81]],[[.02,.02],[.0155,.0155],[.0085,.0085],[.0008,.0008]],{seg:12})});
  // Debugger (not released): a black wrench with a green light in the jaws
  Guns['pickaxe-dev']=tool('#1d2026','#14161a','#39ff88',b=>{const steel='#2a2f38',green='#39ff88';socket(b,steel,.09);
-  for(const e of[-1,1])b.prism('metal',steel,[[.6,e*.02],[.66,e*.03],[.72,e*.12],[.82,e*.13],[.86,e*.06],[.79,e*.055],[.76,e*.03],[.72,0],[.64,0]],.044,0,.012);
-  b.ball('glow',green,0,0,.775,.026,.026,.026,{rows:5,seg:10});for(const e of[-1,1]){for(const z of[.59,.62,.65])b.rbox('glow',green,e*.032,0,z,.003,.05,.008);b.rod('metal',green,[0,e*.1,.77],[0,e*.155,.8],.006,.006,6)}
-  b.rod('metal',steel,[0,-.05,.62],[0,-.17,.62],.028,.028,8);b.rod('glow',green,[0,-.17,.62],[0,-.19,.62],.018,.018,8)});
+  for(const e of[-1,1])b.prism('metal',steel,Geo.curve([[.6,e*.012],[.655,e*.026],[.695,e*.075],[.735,e*.122],[.79,e*.135],[.838,e*.112],[.862,e*.062],[.832,e*.052],[.795,e*.058],[.768,e*.046],[.748,e*.018],[.738,0],[.66,0]],3),.044,0,.01);
+  b.ball('glow',green,0,0,.782,.026,.026,.026,{rows:8,seg:16});for(const e of[-1,1]){for(const z of[.592,.62,.648])b.rbox('glow',green,e*.0318,0,z,.003,.05,.007);b.tube('metal',green,[[0,e*.112,.77],[0,e*.135,.786],[0,e*.158,.8]],[.0062,.0062],{seg:8})}
+  b.tube('metal',steel,[-.02,-.05,-.14,-.166,-.172].map(y=>[0,y,.622]),[[.022,.022],[.0275,.0275],[.0265,.0265],[.024,.024],[.017,.017]],{seg:16,out:[1,0,0]});b.rod('glow',green,[0,-.17,.62],[0,-.19,.62],.0165,.0145,14)});
  // Emergency Exit: a broad red fire axe with a spike behind
- Guns['pickaxe-fireaxe']=tool('#c49a5e','#2b2220','#8d939a',b=>{const red='#b3261e',worn='#8a2a22',edge='#d9dee3';socket(b,red,.11);
-  b.prism('metal',red,[[.575,.04],[.67,.04],[.71,.12],[.76,.2],[.7,.215],[.62,.225],[.53,.215],[.47,.19],[.54,.12]],.038,0,.01);{const back=curve([[.76,.2],[.7,.215],[.62,.225],[.53,.215],[.47,.19]]),front=curve([[.76,.2],[.72,.252],[.63,.268],[.55,.255],[.47,.19]]);for(let i=0;i<back.length-1;i++)b.prism('metal',edge,[back[i],back[i+1],front[i+1],front[i]],.018,0,0)}
-  b.prism('metal',red,[[.59,-.04],[.66,-.04],[.64,-.11],[.622,-.2],[.608,-.11]],.032,0,.008);for(const e of[-1,1])b.rbox('matte',worn,e*.02,.1,.63,.003,.05,.035)});
+ Guns['pickaxe-fireaxe']=tool('#c49a5e','#2b2220','#8d939a',b=>{const red='#b3261e',edge='#d9dee3',cheek=[[.474,.196,.0058],[.53,.216,.0072],[.62,.227,.0078],[.7,.217,.0072],[.756,.198,.0058]];socket(b,red,.11);
+  b.forge('metal',red,[[[.578,.02,.014],[.598,.02,.025],[.62,.02,.029],[.644,.02,.025],[.666,.02,.014]],[[.572,.08,.0115],[.595,.08,.0165],[.622,.08,.0185],[.65,.08,.0165],[.676,.08,.0115]],[[.54,.14,.009],[.578,.143,.0125],[.622,.145,.0138],[.668,.143,.0125],[.71,.14,.009]],cheek],{soft:true});
+  b.forge('metal',edge,[cheek,[[.466,.198,.0006],[.54,.248,.0006],[.625,.268,.0006],[.708,.247,.0006],[.766,.202,.0006]]]);
+  b.tube('metal',red,[[0,-.02,.624],[0,-.07,.624],[0,-.12,.622],[0,-.165,.617],[0,-.215,.608]],[[.036,.026],[.0265,.018],[.0185,.0135],[.0105,.0085],[.0008,.0008]],{seg:14,sq:2.8,out:[1,0,0]});});
  // Groundbreaker: a short folding shovel, blade on top
  Guns['pickaxe-shovel']=tool('#5a5f45','#23241d','#6b705a',b=>{const olive='#59603f',dark='#3c412c',edge='#c3c8cc';socket(b,dark,.07);
-  b.rod('metal',dark,[0,0,.66],[0,0,.73],.03,.026,10);b.rod('metal',edge,[-.045,0,.69],[.045,0,.69],.012,.012,8);
-  b.prism('metal',olive,[[.72,-.09],[.72,.09],[.88,.1],[.96,.055],[.99,0],[.96,-.055],[.88,-.1]],.026,0,.008);b.prism('metal',edge,[[.9,.095],[.96,.055],[.99,0],[.96,-.055],[.9,-.095],[.945,-.045],[.962,0],[.945,.045]],.031,0,.004);b.rbox('metal',dark,0,0,.8,.036,.018,.13,.004)});
+  bar(b,'metal',dark,[[.66,.026,.026],[.675,.0295,.0295],[.715,.0265,.0265],[.76,.017,.022],[.815,.0075,.012]],{sq:2.2});b.rod('metal',edge,[-.036,0,.69],[.036,0,.69],.0115,.0115,14);
+  // a dished blade: the edges sit forward of the middle, so it really scoops
+  const rows=[[.722,.082,.0],[.75,.094,.3],[.82,.099,.75],[.885,.095,.9],[.935,.074,.7],[.968,.044,.4],[.985,.014,.12]],P=Geo.curve(rows,3),R=P.length,C=lean()?5:11,at=(k,off)=>(j,i)=>{const[z,w,d]=P[j],u=(i/(C-1)*2-1)*k;return[off+(.004+.02*d)*(u*u)-.012*d+.006,u*w,z+(k>1?.006:0)*j/R]},lay=(off,flip)=>b.sheet('metal',olive,R,C,flip?(j,i)=>at(1,off)(j,C-1-i):at(1,off),{tone:(j)=>j>R*.72?edge:olive});lay(.0055,0);lay(-.0055,1);
+  {const f=at(1,0),e=[];for(let j=0;j<R;j++)e.push(f(j,0));for(let i=1;i<C;i++)e.push(f(R-1,i));for(let j=R-2;j>=0;j--)e.push(f(j,C-1));b.tube('metal',edge,e,[.0058,.0052],{seg:6,out:[1,0,0]});b.tube('metal',olive,Array.from({length:C},(_,i)=>f(0,i)),[.0085,.0085],{seg:8,out:[1,0,0]})}});
  // Overtime: a big pipe wrench with its jaws to the front
  Guns['pickaxe-pipe']=tool('#8a2f22','#1d1e22','#3f444b',b=>{const red='#a83a2a',steel='#7d848c',dark='#3f444b';socket(b,red,.08);
-  b.cbox('metal',red,0,.01,.7,.045,.085,.13,{c:.012});b.prism('metal',steel,[[.74,-.035],[.82,-.035],[.84,.05],[.82,.16],[.775,.16],[.775,.03],[.74,.025]],.04,0,.008);b.prism('metal',steel,[[.64,.04],[.7,.04],[.715,.15],[.66,.15]],.036,0,.008);
-  for(let i=0;i<4;i++){b.rbox('metal',dark,0,.06+i*.025,.774,.042,.01,.008);b.rbox('metal',dark,0,.06+i*.025,.716,.038,.01,.008)}b.rod('metal',dark,[-.03,-.045,.68],[.03,-.045,.68],.025,.025,10)});
+  b.forge('metal',red,[[[.655,-.03,.012],[.7,-.036,.014],[.764,-.034,.013]],[[.655,.005,.0215],[.7,.005,.0245],[.768,.005,.0225]],[[.655,.04,.012],[.7,.052,.014],[.764,.05,.013]]],{soft:true});
+  b.prism('metal',steel,[[.735,-.03],[.79,-.044],[.825,-.034],[.843,.0],[.846,.055],[.838,.115],[.82,.158],[.775,.16],[.775,.03],[.742,.02]],.04,0,.008);b.prism('metal',steel,[[.642,.03],[.7,.03],[.716,.055],[.716,.15],[.69,.152],[.662,.14]],.036,0,.008);
+  for(let i=0;i<5;i++){b.prism('metal',dark,[[.777,.046+i*.022],[.767,.057+i*.022],[.777,.066+i*.022]],.038,0,0);b.prism('metal',dark,[[.714,.05+i*.02],[.7235,.059+i*.02],[.714,.069+i*.02]],.034,0,0)}
+  for(let i=0;i<4;i++)b.rod('metal',i%2?dark:'#565c64',[-.027+i*.0135,-.047,.684],[-.0135+i*.0135,-.047,.684],.0245,.0245,16)});
  // Voltage: a hooked crowbar with live wire wound round it
- Guns['pickaxe-crowbar']=tool('#2d3138','#e0b31a','#4a515b',b=>{const bar='#3b424c',zap='#6fe8ff',yellow='#f2c522';socket(b,yellow,.075);
-  const p=[[0,0,.62],[0,0,.76],[0,.03,.84],[0,.1,.875],[0,.18,.855],[0,.22,.79]];const h=curve(p),r=i=>.024-.016*Math.max(0,(i/(h.length-1)-.7)/.3);for(let i=0;i<h.length-1;i++){b.rod('metal',bar,h[i],h[i+1],r(i),r(i+1),10);if(i)b.ball('metal',bar,h[i][0],h[i][1],h[i][2],r(i),r(i),r(i),{rows:4,seg:10})}b.rod('metal',bar,[0,0,.62],[0,-.14,.585],.024,.006,8);
-  for(const[y,z]of[[0,.66],[0,.71],[0,.76]])b.rod('metal','#c97a3a',[0,y,z],[0,y,z+.022],.033,.033,10);
-  const a=[[.035,.02,.66],[.045,.08,.74],[.02,.06,.8],[.035,.16,.8],[.02,.18,.74]];for(const e of[-1,1])for(let i=0;i<a.length-1;i++)b.rod('glow',zap,[a[i][0]*e,a[i][1],a[i][2]],[a[i+1][0]*e,a[i+1][1],a[i+1][2]],.005,.005,5)});
+ Guns['pickaxe-crowbar']=tool('#2d3138','#e0b31a','#4a515b',b=>{const steel='#3b424c',zap='#6fe8ff',yellow='#f2c522';socket(b,yellow,.075);
+  const h=Geo.curve([[0,0,.62],[0,0,.74],[0,.02,.822],[0,.078,.87],[0,.148,.868],[0,.2,.826],[0,.226,.768]],5),n=h.length-1;b.tube('metal',steel,h,h.map((_,i)=>{const t=Math.max(0,(i/n-.66)/.34);return[.0235-.0205*t,.0235+.006*t*(1-t)*4-.006*t]}),{seg:14,out:[1,0,0]});
+  b.tube('metal',steel,[[0,-.01,.622],[0,-.07,.61],[0,-.12,.597],[0,-.158,.583]],[[.023,.021],[.0195,.016],[.0135,.009],[.004,.0015]],{seg:12,out:[1,0,0]});
+  b.tube('metal','#c97a3a',Array.from({length:lean()?14:44},(_,i,m=lean()?13:43)=>{const u=i/m*Math.PI*2*6;return[Math.cos(u)*.0275,Math.sin(u)*.0275,.684+i/m*.09]}),[.0056,.0056],{seg:6,out:(i,p)=>[p[0],p[1],0]});
+  for(const e of[-1,1])b.tube('glow',zap,Geo.curve([[.035*e,.02,.66],[.045*e,.08,.74],[.02*e,.06,.8],[.035*e,.16,.8],[.02*e,.18,.74]],3),[.0058,.0058],{seg:6})});
  // Permafrost: a slim climbing pick with a toothed beak, frosted over
  Guns['pickaxe-frost']=tool('#9fb4c2','#1f4a63','#8d96a1',b=>{const st='#aab8c4',frost='#eef8ff',blue='#2f7fb0';socket(b,blue,.09);
-  b.prism('metal',st,[[.6,.04],[.665,.04],[.655,.15],[.615,.25],[.54,.34],[.47,.38],[.53,.3],[.575,.21],[.595,.12]],.024,0,.008);for(let i=0;i<5;i++)b.prism('metal',st,[[.59-i*.022,.2+i*.03],[.56-i*.022,.215+i*.03],[.578-i*.022,.232+i*.03]],.014,0,.002);
-  b.prism('metal',st,[[.59,-.04],[.67,-.04],[.69,-.1],[.67,-.15],[.565,-.15],[.575,-.09]],.02,0,.006);
-  for(const[y,z,l]of[[.06,.668,.045],[.13,.655,.03],[-.08,.678,.038]])b.rod('glass',frost,[0,y,z],[0,y,z+l],.014,.002,6);for(const e of[-1,1])b.ball('glass',frost,e*.034,.01,.63,.008,.035,.04,{rows:4,seg:8})});
+  const low=[[.594,.02,.004],[.598,.1,.0035],[.588,.18,.003],[.562,.256,.0026],[.516,.326,.002],[.462,.386,.0005]];
+  b.forge('metal',st,[[[.662,.02,.006],[.667,.1,.005],[.652,.19,.004],[.613,.268,.0034],[.548,.34,.0024],[.462,.388,.0005]],[[.63,.02,.022],[.635,.1,.0125],[.623,.185,.0108],[.59,.262,.0088],[.533,.333,.0056],[.461,.388,.0006]],low]);
+  {const p=Geo.curve(low,4);for(let i=9;i<19;i+=2){const a=p[i],c=p[i+1];if(a&&c)b.prism('metal',st,[[a[0]+.004,a[1]],[(a[0]+c[0])/2-.02,(a[1]+c[1])/2-.004],[c[0]+.004,c[1]]],.009,0,.0015)}}
+  b.forge('metal',st,[[[.592,-.02,.01],[.628,-.02,.021],[.664,-.02,.01]],[[.588,-.075,.0085],[.628,-.077,.0115],[.67,-.075,.0085]],[[.574,-.125,.005],[.63,-.133,.0065],[.688,-.124,.005]]],{soft:true});b.forge('metal','#dfe8ee',[[[.574,-.125,.005],[.63,-.133,.0065],[.688,-.124,.005]],[[.566,-.15,.0006],[.63,-.161,.0006],[.697,-.148,.0006]]]);
+  for(const[y,z,l]of[[.06,.664,.045],[.13,.658,.03],[-.08,.666,.038]])b.rod('glass',frost,[0,y,z],[0,y,z+l],.014,.002,6);for(const e of[-1,1])b.ball('glass',frost,e*.031,.01,.628,.007,.032,.036,{rows:6,seg:14})});
  // Wrong Way: a bent street sign on its broken post
  Guns['pickaxe-sign']=tool('#8b929a','#202226','#6b7178',b=>{const red='#c8261e',white='#f4f4f0',post='#9aa1a9';socket(b,post,.06);
-  b.rod('metal',post,[0,0,.66],[0,0,.74],.022,.022,8);const oct=(k)=>[[.86-.15*k,-.062*k],[.86-.15*k,.062*k],[.86-.062*k,.15*k],[.86+.062*k,.15*k],[.86+.15*k,.062*k],[.86+.15*k,-.062*k],[.86+.062*k,-.15*k],[.86-.062*k,-.15*k]];
-  b.prism('metal',white,oct(1),.018,0,.003);b.prism('matte',red,oct(.87),.026,0,.002);b.rbox('matte',white,0,0,.86,.03,.19,.048,.004);for(const y of[-.09,.09])b.rod('metal',post,[-.016,y,.93],[.016,y,.93],.008,.008,8)});
+  bar(b,'metal',post,[[.665,.0215,.0215],[.7,.0215,.0215],[.725,.0085,.0215],[.95,.0085,.0215],[.958,.007,.016]],{sq:2.6,sub:1});const oct=k=>[[.86-.15*k,-.062*k],[.86-.15*k,.062*k],[.86-.062*k,.15*k],[.86+.062*k,.15*k],[.86+.15*k,.062*k],[.86+.15*k,-.062*k],[.86+.062*k,-.15*k],[.86-.062*k,-.15*k]];
+  b.prism('metal',white,oct(1),.022,0,.004);b.prism('matte',red,oct(.87),.027,0,.002);for(const e of[-1,1])b.cbox('matte',white,e*.0125,0,.86,.005,.19,.048,{c:.0015});for(const y of[-.09,.09])for(const e of[-1,1])b.ball('metal',post,e*.0135,y,.93,.004,.0085,.0085,{rows:4,seg:12})});
  // Nightshift: a long black blade with a violet edge
  Guns['pickaxe-night']=tool('#17131f','#3a1c5c','#2a2533',b=>{const black='#1c1a24',violet='#a24bff';socket(b,black,.09);
   // a true scythe curve: out from the socket and hooking back toward the hand, the violet cutting edge inside
-  const spine=t=>{const u=1-t;return[u*u*.64+2*u*t*.85+t*t*.43,u*u*.03+2*u*t*.24+t*t*.45]},edge=(t,k)=>{const p=spine(t),q=spine(t+.01),dz=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dz,dy),h=k*.056*(1-t*.96);return[p[0]+dy/l*h,p[1]-dz/l*h]};
-  for(let i=0;i<14;i++){const a=i/14,c=(i+1)/14;b.prism('metal',black,[edge(a,1),edge(c,1),edge(c,-1),edge(a,-1)],.026,0,0);b.prism('glow',violet,[edge(a,-.7),edge(c,-.7),edge(c,-1.15),edge(a,-1.15)],.03,0,0)}
-  b.prism('metal',black,[[.6,-.04],[.66,-.04],[.6,-.16],[.52,-.2],[.57,-.12]],.022,0,.006);for(const e of[-1,1])b.ball('glow',violet,e*.033,0,.62,.008,.018,.018,{rows:4,seg:8})});
+  const spine=t=>{const u=1-t;return[u*u*.63+2*u*t*.85+t*t*.43,u*u*.02+2*u*t*.24+t*t*.45]},line=(k,h)=>Array.from({length:8},(_,i)=>{const t=i/7,p=spine(t),q=spine(t+.01),dz=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dz,dy),w=k*.056*(1-t*.97);return[p[0]+dy/l*w,p[1]-dz/l*w,Math.max(.0005,h*(1-t*.9))]});
+  b.forge('metal',black,[line(1,.004),line(.35,.0145),line(-.62,.008)],{n:3});b.forge('glow',violet,[line(-.62,.0082),line(-1.15,.0006)],{n:3});
+  b.forge('metal',black,[[[.662,-.02,.01],[.655,-.08,.0085],[.615,-.15,.006],[.53,-.205,.0006]],[[.63,-.02,.021],[.622,-.078,.0145],[.585,-.142,.01],[.528,-.206,.0008]],[[.596,-.02,.01],[.588,-.07,.0085],[.56,-.13,.006],[.526,-.204,.0006]]]);for(const e of[-1,1])b.ball('glow',violet,e*.0315,0,.622,.006,.017,.017,{rows:6,seg:14})});
  // Livewire: a fighting staff with a live emitter at each end
  Guns['pickaxe-staff']=tool('#1b2130','#0f5f7a','#8d96a1',(b,_,A)=>{const steel='#6d7682',dark='#2a303b',zap='#8ff4ff',arc='#3fb8ff';
-  for(const[z,e]of[[.68,1],[-.155,-1]]){b.rod('metal',dark,[0,0,z-e*.09],[0,0,z],.03,.036,10);for(let i=0;i<3;i++)b.rod('metal',steel,[0,0,z-e*(.075-i*.028)],[0,0,z-e*(.063-i*.028)],.042,.042,10);
-   for(let k=0;k<3;k++){const u=k*2.094,x=Math.cos(u),y=Math.sin(u);b.rod('metal',steel,[x*.03,y*.03,z],[x*.052,y*.052,z+e*.05],.008,.007,6);b.rod('metal',steel,[x*.052,y*.052,z+e*.05],[x*.022,y*.022,z+e*.095],.007,.003,6)}
-   b.ball('glow',zap,0,0,z+e*.05,.026,.026,.026,{rows:5,seg:10});
+  for(const[z,e]of[[.68,1],[-.155,-1]]){b.tube('metal',dark,[-.095,-.085,-.04,-.008,0].map(q=>[0,0,z+e*q]),[[.025,.028],[.03,.032],[.0325,.0335],[.036,.036],[.03,.03]],{seg:16});for(let i=0;i<3;i++)b.tube('metal',steel,[0,.0025,.0095,.012].map(q=>[0,0,z-e*(.075-i*.028-q)]),[[.032,.032],[.0415,.0415],[.0415,.0415],[.032,.032]],{seg:16});
+   for(let k=0;k<3;k++){const u=k*2.094,x=Math.cos(u),y=Math.sin(u);b.tube('metal',steel,Geo.curve([[.027,-.012],[.044,.018],[.05,.05],[.042,.078],[.022,.099]],3).map(([r,q])=>[x*r,y*r,z+e*q]),Array.from({length:Geo.lo||Geo.mid?9:13},(_,i,n=Geo.lo||Geo.mid?8:12)=>[.0085-.0068*i/n,.0075-.006*i/n]),{seg:8,out:[x,y,0]})}
+   b.ball('glow',zap,0,0,z+e*.05,.026,.026,.026,{rows:8,seg:14});
    // forked sparks, kept apart from the body so they can jump about
    for(let k=0;k<4;k++){const u=k*1.571+e,x=Math.cos(u),y=Math.sin(u),p=[[x*.02,y*.02,z+e*.05],[x*.08-y*.02,y*.08+x*.02,z+e*.085],[x*.07+y*.03,y*.07-x*.03,z+e*.125],[x*.125,y*.125,z+e*(k%2?.17:.11)]];
     for(let i=0;i<3;i++)A.rod('glow',i%2?zap:arc,p[i],p[i+1],.0065-i*.0015,.005-i*.0015,4);A.rod('glow',arc,p[1],[x*.13+y*.04,y*.13-x*.04,z+e*.06],.003,.001,4)}}});
  // Breach Bar: an oversized entry tool, a pointed demolition hammer in front and a crowbar claw behind
  Guns['pickaxe-breach']=tool('#2b3037','#141517','#3a3f46',b=>{const dark='#353b43',steel='#59616b',worn='#c4cad1',yellow='#b79a3c',black='#191a1c';
-  socket(b,dark,.085);b.cbox('metal',dark,0,0,.66,.078,.1,.17,{c:.014});
+  socket(b,dark,.085);b.cbox('metal',dark,0,0,.66,.078,.1,.17,{c:.016});
   // hammer: a thick neck into a blunt block with a hard point
-  b.cbox('metal',steel,0,.09,.66,.07,.09,.115,{c:.012});b.cbox('metal',dark,0,.168,.66,.105,.075,.16,{c:.018});b.cbox('metal',worn,0,.21,.66,.09,.018,.142,{c:.006});b.rod('metal',steel,[0,.215,.66],[0,.285,.66],.052,.006,4);
-  // crowbar: flat bar that hooks down, with a split claw
-  {const out=curve([[.7,-.04],[.705,-.13],[.685,-.2],[.635,-.245],[.56,-.265]]),inn=curve([[.62,-.04],[.63,-.12],[.625,-.175],[.6,-.215],[.56,-.265]]);for(let i=0;i<out.length-1;i++)b.prism('metal',steel,[out[i],out[i+1],inn[i+1],inn[i]],.038,0,0)}
-  for(const e of[-1,1])b.prism('metal',worn,[[.56,-.265],[.485,-.262],[.53,-.238],[.6,-.215]],.012,e*.013,.002);
+  b.tube('metal',steel,[[0,.02,.66],[0,.07,.66],[0,.1,.66],[0,.14,.66]],[[.062,.036],[.052,.031],[.052,.031],[.07,.046]],{seg:20,sq:4,out:[1,0,0]});b.cbox('metal',dark,0,.168,.66,.105,.075,.16,{c:.02});b.cbox('metal',worn,0,.21,.66,.09,.018,.142,{c:.007});b.rod('metal',steel,[0,.215,.66],[0,.288,.66],.052,.005,4);
+  // crowbar: a flat bar that hooks down into a split claw, all one piece
+  b.forge('metal',steel,[[[.702,-.02,.013],[.71,-.1,.0125],[.7,-.17,.0115],[.662,-.228,.0095],[.592,-.262,.007]],[[.66,-.02,.021],[.667,-.098,.0195],[.658,-.158,.0175],[.625,-.208,.014],[.575,-.246,.0095]],[[.618,-.02,.013],[.626,-.095,.0125],[.62,-.146,.0115],[.596,-.19,.0095],[.558,-.23,.007]]]);
+  for(const e of[-1,1])b.forge('metal',worn,[[[.605,-.258,.0035],[.55,-.272,.0028],[.48,-.264,.0004]],[[.582,-.246,.0062],[.54,-.258,.0045],[.479,-.2635,.0005]],[[.562,-.232,.0035],[.53,-.244,.0028],[.478,-.263,.0004]]],{n:3,x:e*.0085});
   // faded hazard stripes on the block and the collar
-  for(const e of[-1,1])for(let i=0;i<3;i++){b.rbox('matte',yellow,e*.054,.146+i*.022,.66,.004,.012,.13,0,[.5,0,0]);b.rbox('matte',yellow,e*.0405,0,.605+i*.046,.004,.075,.016,0,[.6,0,0])}
-  b.cbox('matte',yellow,0,0,.53,.056,.064,.035,{c:.006});b.cbox('matte',black,0,0,.53,.058,.066,.01,{c:.002});
+  for(const e of[-1,1])for(let i=0;i<3;i++){b.rbox('matte',yellow,e*.0525,.146+i*.022,.66,.0035,.012,.115,0,[.5,0,0]);b.rbox('matte',yellow,e*.039,0,.605+i*.046,.0035,.062,.016,0,[.6,0,0])}
+  bar(b,'matte',yellow,[[.512,.022,.029],[.515,.0275,.034],[.545,.0275,.034],[.548,.022,.03]],{sq:3,sub:1});bar(b,'matte',black,[[.524,.0282,.0347],[.536,.0282,.0347]],{sq:3,sub:1});
   // exposed bolts and scratches
-  for(const e of[-1,1]){for(const[y,z]of[[0,.595],[0,.725],[.09,.622],[.09,.698],[-.055,.66]]){b.rod('metal',worn,[e*.033,y,z],[e*.05,y,z],.012,.011,6);b.rod('metal',black,[e*.049,y,z],[e*.052,y,z],.005,.005,6)}
-   for(const[y,z,l,r]of[[.17,.72,.05,.7],[.19,.61,.035,-.4],[-.11,.67,.06,1.1],[.02,.71,.04,-.8],[-.19,.65,.035,.5]])b.rbox('metal',worn,e*(y>.13?.0545:y<-.05?.0205:.0405),y,z,.002,.0035,l,0,[r,0,0])}});
+  for(const e of[-1,1]){for(const[y,z,x]of[[0,.595,.039],[0,.725,.039],[.093,.632,.024],[.093,.688,.024],[-.055,.664,.02]]){b.rod('metal',worn,[e*(x-.006),y,z],[e*(x+.009),y,z],.012,.0105,6);b.rod('metal',black,[e*(x+.008),y,z],[e*(x+.0105),y,z],.005,.005,6)}
+   for(const[y,z,l,r]of[[.17,.72,.05,.7],[.19,.61,.035,-.4],[.02,.71,.04,-.8]])b.rbox('metal',worn,e*(y>.13?.0528:.0393),y,z,.0016,.0035,l,0,[r,0,0])}});
  // Demolition Unit: a heavy two-faced sledgehammer
- Guns['pickaxe-demo']=tool('#d9a81e','#1c1d20','#4a4e55',b=>{const iron='#4b5058',edge='#b9bfc6',yellow='#e8b51f',black='#17181b';socket(b,black,.1);
-  b.cbox('metal',iron,0,0,.66,.13,.27,.14,{c:.024});for(const e of[-1,1])b.cbox('metal',edge,0,e*.155,.66,.14,.045,.15,{c:.014});for(let i=0;i<4;i++)b.rbox('matte',i%2?black:yellow,0,-.075+i*.05,.66,.134,.05,.05)});
+ Guns['pickaxe-demo']=tool('#d9a81e','#1c1d20','#4a4e55',b=>{const iron='#4b5058',yellow='#e8b51f',black='#17181b';socket(b,black,.1);
+  // one turned block: a waisted middle swelling into two polished faces
+  const Y=[-.182,-.178,-.166,-.142,-.128,-.09,0,.09,.128,.142,.166,.178,.182],X=[.05,.062,.069,.069,.058,.0545,.0535,.0545,.058,.069,.069,.062,.05];b.tube('metal',iron,Y.map(y=>[0,y,.66]),X.map(x=>[x*1.07,x]),{seg:24,sq:4.2,out:[1,0,0],tone:t=>t<.3||t>.7?2.3:1});
+  for(let i=0;i<4;i++)b.tube('matte',i%2?black:yellow,[-.1+i*.05,-.05+i*.05].map(y=>[0,y,.66]),[.0628,.0592],{seg:24,sq:4.2,out:[1,0,0]})});
 }
 // Livewire's sparks jump to a new angle many times a second.
 {const gun=View.gun;View.gun=function(id,...r){const g=gun.call(this,id,...r);if(id==='pickaxe-staff'){const sparks=g.children.find(c=>c.type==='Group'&&c.children[0]?.type==='Group')?.children[0];for(const m of sparks?.children||[])m.onBeforeRender=()=>{sparks.rotation.z=Math.floor(performance.now()/60)*2.4}}return g}}

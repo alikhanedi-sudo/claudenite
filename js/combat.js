@@ -2,7 +2,7 @@
 // Actors, movement physics, inventory, weapons, damage, loot and building.
 let G=null; // current match
 function makeActor(name,color,bot){return{name,color,bot,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,sh:0,alive:true,st:'lobby',
- slots:[{id:'pickaxe',r:0},null,null,null,null,null],sel:0,ammo:{light:0,medium:0,shells:0,heavy:0,rockets:0},cd:0,reload:0,use:0,bloom:0,shotN:0,
+ slots:[{id:'pickaxe',r:0},null,null,null,null,null],sel:0,ammo:{light:0,medium:0,shells:0,heavy:0,rockets:0},cd:0,reload:0,use:0,bloom:0,
  stamina:100,os:0,calm:0,crouch:false,slide:0,mantle:null,air:0,step:0,mats:30,brick:0,metal:0,kos:0,swing:0,kick:0,flash:0}}
 const held=a=>a.slots[a.sel];
 const spec=a=>{const it=held(a);return it?WEAPONS[it.id]||HEALS[it.id]:null};
@@ -10,7 +10,7 @@ const tall=a=>a.down?.8:a.crouch||a.slide>0?1.2:1.85, eye=a=>tall(a)-.25;
 const say=t=>UI.toast(t);
 
 // ---- inventory ----
-function equip(a,i){if(a.down||a.sel===i||!a.slots[i])return;a.sel=i;a.reload=0;a.use=0;a.shotN=0;a.cd=Math.max(a.cd,.3);if(a===G.me){G.aim=false;Sound.click()}}
+function equip(a,i){if(a.down||a.sel===i||!a.slots[i])return;a.sel=i;a.reload=0;a.use=0;a.cd=Math.max(a.cd,.3);if(a===G.me){G.aim=false;Sound.click()}}
 // Is there room for a stacked item? Some, like gravity bombs, may fill one slot only.
 function fits(a,id){const n=WEAPONS[id]?.stack||HEALS[id]?.stack,mine=a.slots.filter(s=>s&&s.id===id);return mine.some(s=>s.n<n)||a.slots.includes(null)&&!(mine.length&&WEAPONS[id]?.one)}
 function give(a,id,r,count,clip){
@@ -124,7 +124,11 @@ function actorHit(ox,oy,oz,dx,dy,dz,max,skip){let best=max,who=null,head=false;c
 function trace(o,d,max,skip){const w=World.ray(o.x,o.y,o.z,d.x,d.y,d.z,max),a=actorHit(o.x,o.y,o.z,d.x,d.y,d.z,w.t,skip);return a.who?a:{t:w.t,box:w.box}}
 const dirOf=(yaw,pitch)=>({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:Math.cos(yaw)*Math.cos(pitch)});
 // how wide the next shot can land; the dynamic crosshair shows the same number
-function coneOf(a,w,aiming){const moving=Math.hypot(a.vx,a.vz)>2;return((aiming&&w.adsSpread!==undefined?w.adsSpread:w.spread*(aiming?.45:1))+a.bloom*(aiming?.5:1))*(a.air>0?2.2:moving?1+(w.move??1)*.6:1)*(a.crouch?.7:1)}
+// How far a shot may stray. Standing or crouched it is tight. Moving opens it, as in CS:GO: up to about a third of walking speed costs nothing,
+// so stop (or tap the opposite key) before you fire. Running and jumping shots go wide. Bots keep a simpler rule: their aim has errors of its own.
+function coneOf(a,w,aiming){const speed=Math.hypot(a.vx,a.vz),still=((aiming&&w.adsSpread!==undefined?w.adsSpread:w.spread*(aiming?.45:1))+a.bloom*(aiming?.5:1))*(a.crouch?.7:1);
+ if(a!==G.me)return still*(a.air>0?2.2:speed>2?1+(w.move??1)*.6:1);
+ const walk=clamp((speed/5.8-.34)/.61,0,1),run=clamp((speed-6)/3.2,0,1);return still+(w.move??1)*(w.pellets?.35:1)*(aiming&&!w.scope?.6:1)*(walk*.028+run*.05+(a.air>.05?.06:0))}
 function startReload(a){const it=held(a),w=spec(a);if(a.down||!it||!w||!w.mag||a.reload||it.clip>=w.mag||!a.ammo[w.ammo])return;a.reload=w.reload*RARITY[it.r].rel;Sound.reload(a===G.me?null:a)}
 const boxGap=(p,b)=>Math.hypot(clamp(p.x,b.x0,b.x1)-p.x,clamp(p.y,b.y0,b.y1)-p.y,clamp(p.z,b.z0,b.z1)-p.z);
 function explode(p,dmg,radius,by){Sound.boom(p);View.boom(p,radius);
@@ -147,7 +151,7 @@ function attack(a,aim){
  if(w.thrown){a.cd=w.rate;G.shots.push({x:o.x,y:o.y,z:o.z,vx:aim.x*22,vy:aim.y*22+4,vz:aim.z*22,by:a,dmg:w.dmg,splash:w.splash,...w.push?{fuse:5,hurl:w}:{fuse:2.2,bounce:true}});if(!free&&--it.n<=0){a.slots[a.sel]=null;a.sel=0}Sound.click(me?null:a);return}
  if(it.clip<=0){startReload(a);a.cd=.25;return}
  if(a.reload){if(w.perShell&&it.clip>0)a.reload=0;else return}
- if(!free)it.clip--;a.cd=w.rate;a.flash=.06;Sound.shot(w,me?null:a);if(!Spawn.on)Bots.hear(a);
+ if(!free)it.clip--;a.cd=w.rate+Math.min(0,a.cd);/* what a slow frame overshot counts towards the next shot */a.flash=.06;Sound.shot(w,me?null:a);if(!Spawn.on)Bots.hear(a);
  const aiming=me&&G.aim,rar=RARITY[it.r];
  let spread=coneOf(a,w,aiming);
  if(a.bot)spread+=a.bot.err*(a.bot.steady||1);
@@ -161,18 +165,34 @@ function attack(a,aim){
  if(me){if(!SAVE.lowShake)View.punch=Math.min(3.5,(View.punch||0)+.5+w.dmg*(w.pellets||1)*.012);
   // a brass casing flicks out to the right
   if(!SAVE.potato&&Chips.list.length<60){const rx=-Math.cos(G.yaw),rz=Math.sin(G.yaw);Chips.list.push({x:o.x+rx*.22+aim.x*.55,y:o.y-.2,z:o.z+rz*.22+aim.z*.55,vx:rx*R(1.8,2.6),vy:R(.6,1.4),vz:rz*R(1.8,2.6),a:R(0,6),b:R(0,6),w:R(9,16),k:.035,l:.075,t:0,life:.4})}}
- if(me){const[up,side]=w.recoil[a.shotN%w.recoil.length];a.shotN++;a.shots=(a.shots||0)+1;const m=a.crouch?.7:aiming?.8:1;Recoil.push(up*m*.7,side*m,w.auto?w.rate:0);a.kick+=up*m*(SAVE.lowShake?0:.3)}
+ if(me){a.shots=(a.shots||0)+1;a.firedAt=G.t;Recoil.shot(it.id)}
  if(it.clip<=0)startReload(a)}
-// The camera climbs smoothly with each shot, then settles back to where you were aiming. Whatever you pull down yourself is not given back.
-const Recoil={p:0,y:0,owed:0,at:0,rest:0,
- push(up,side,gap){this.p+=up;this.y+=side;this.rest=gap+.06},
- tick(dt){if(this.owed>0&&G.pitch<this.at)this.owed=Math.max(0,this.owed-(this.at-G.pitch));
-  const k=1-Math.exp(-30*dt),p=this.p*k,y=this.y*k;this.p-=p;this.y-=y;this.owed+=p;G.pitch=Math.min(1.3,G.pitch+p);G.yaw+=y;
-  this.rest=Math.max(0,this.rest-dt);if(!this.rest){const back=this.owed*(1-Math.exp(-9*dt));this.owed-=back;G.pitch-=back}this.at=G.pitch},
- clear(){this.p=this.y=this.owed=this.rest=0}};
+// Gameplay recoil, after CS:GO. Every automatic gun has one fixed spray you can learn: straight up first, then side to side.
+// Bullets follow the spray exactly, the view follows less than half of it, so shots land above the crosshair until you pull down.
+// It never turns your aim: stop firing and the gun settles back by itself. The first shot always goes where you point.
+const Recoil={
+ // [shots fired, degrees up, degrees right], with a smooth line between. Other guns add up the kicks of their own recoil list.
+ SPRAY:{rifle:[[0,0,0],[1,.6,0],[3,2.4,-.1],[6,5.4,.3],[9,7.6,-.4],[12,8.4,-2.1],[15,8.6,-2.6],[19,8.9,.9],[23,9,2.7],[26,8.8,2.2],[30,9.1,-.6]],
+  m4:[[0,0,0],[1,.4,0],[3,1.7,.1],[6,3.9,-.3],[9,5.5,-.7],[12,6.1,.6],[16,6.3,1.9],[20,6.4,.4],[25,6.5,-1.3]],
+  smg:[[0,0,0],[1,.35,0],[4,1.6,.3],[9,3.6,-.5],[14,4.6,-1.5],[20,4.9,.6],[26,5,1.7],[32,5.1,.2]],
+  uzi:[[0,0,0],[1,.4,.1],[5,2.4,.6],[10,4.6,-.4],[17,5.9,-2.2],[25,6.2,.7],[33,6.3,2.3],[40,6.4,.5]],
+  lmg:[[0,0,0],[1,.7,0],[4,3,.4],[9,6.2,-.8],[15,8,-2.4],[24,8.4,1.4],[34,8.5,2.9],[48,8.6,-1.8],[62,8.6,1.6],[75,8.7,0]],
+  minigun:[[0,0,0],[4,.9,.2],[12,2.2,-.6],[30,2.8,.9],[60,3,-1],[120,3,.6]],
+  autoshotgun:[[0,0,0],[1,1.5,.2],[4,4.5,-.5],[8,5.8,1],[12,6,-.6]]},
+ VIEW:.45,n:0,ease:1,rest:0,up:0,side:0,id:'',
+ // where the spray points after n shots, in radians (up, and left as yaw counts it)
+ at(id,n,out){const w=WEAPONS[id],S=this.SPRAY[id];let u=0,r=0;if(S){n=Math.min(n,S[S.length-1][0]);let i=1;while(i<S.length-1&&S[i][0]<n)i++;const a=S[i-1],b=S[i],t=(n-a[0])/(b[0]-a[0]);u=(a[1]+(b[1]-a[1])*t)*Math.PI/180;r=(a[2]+(b[2]-a[2])*t)*Math.PI/180}
+  else if(w?.recoil)for(let i=0,k=1;i<n&&i<30;i++,k*=.8){const q=w.recoil[i%w.recoil.length],part=Math.min(1,n-i)*k;u+=q[0]*part;r+=q[1]*part}out.up=u;out.side=-r},
+ shot(id){const w=WEAPONS[id];if(this.id!==id){this.id=id;this.n=0}this.n++;this.rest=w.auto?w.rate+.06/* longer than one slow frame */:.05},
+ tick(a,dt){const w=WEAPONS[this.id];this.rest-=dt;
+  // Letting go: an automatic is steady again in under half a second. Single shots take nearly twice their own pace, so spamming a big pistol climbs.
+  if(this.rest<=0&&this.n>0){const c=w?.auto?1:.12/Math.min(.7,(w?.rate||.3)*1.8);this.n=Math.max(0,(this.n+1.2)*Math.exp(-6.5*c*(a.crouch?1.25:1)*dt)-1.2)}
+  this.ease+=((a.crouch?.8:1)*(G.aim?.85:1)-this.ease)*(1-Math.exp(-12*dt));this.at(this.id,this.n,this);this.up*=this.ease;this.side*=this.ease;
+  const k=1-Math.exp(-28*dt),v=this.VIEW*(SAVE.lowShake?.4:1);a.kick+=(this.up*v-a.kick)*k;a.kickX=(a.kickX||0)+(this.side*v-(a.kickX||0))*k},
+ clear(){this.n=this.rest=this.up=this.side=0;this.ease=1}};
 function tickActor(a,dt){
- if(a===G.me)Recoil.tick(dt);
- a.cd=Math.max(0,a.cd-dt);a.swing=Math.max(0,a.swing-dt);a.flash=Math.max(0,a.flash-dt);a.bloom=Math.max(0,a.bloom-dt*.07);a.kick*=Math.max(0,1-9*dt);
+ if(a===G.me)Recoil.tick(a,dt);
+ a.cd=Math.max(-dt,a.cd-dt);a.swing=Math.max(0,a.swing-dt);a.flash=Math.max(0,a.flash-dt);a.bloom=Math.max(0,a.bloom-dt*.07);
  a.air=a.y>World.ground(a.x,a.y,a.z,.45)+.2?a.air+dt:0;
  Revive.tick(a,dt);
  a.calm+=dt;if(G.rules.overshield&&a.alive&&!a.down&&a.calm>5&&a.os<50)a.os=Math.min(50,a.os+14*dt);

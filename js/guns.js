@@ -99,24 +99,38 @@ const Grip={
  V:{dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm:a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)}},
  basis(o){const V=this.V,z=V.norm(o.up),k=V.dot(o.palm,z),x=V.norm(o.palm.map((v,i)=>v-z[i]*k)),c=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],y=V.dot(c,o.go)<0?c.map(v=>-v):c;return{x,y,z,flip:V.dot(c,y)<0}},
  at:(B,c,p)=>[0,1,2].map(i=>c[i]+B.x[i]*p[0]+B.y[i]*p[1]+B.z[i]*p[2]),
- shape(o,look){const g=new Geo(),r=o.r,glove=look.glove,lit=shade(glove,1.32),deep=shade(glove,.72),pad=look.pad,on=(a,k,z)=>[Math.cos(a)*k,Math.sin(a)*k,z],F=.0098,m='matte',tip=look.tip||shade(look.pad,1.25),
-   bone=(a,b,r0,r1,col=glove)=>{g.rod(m,col,a,b,r0,r1,8);g.ball(m,col,...b,r1,r1,r1,{rows:4,seg:8})};
-  // palm, heel of the hand and wrist
-  const D=[.0015,.0055,.002,-.0075],Z=i=>(1.5-i)*.0202,Y=i=>D[i]+Z(i)*(o.shear||0); // middle knuckle furthest out, little finger furthest back
-  g.loft(m,glove,[[-.062,.0205,.0255,r+.0235],[-.05,.0205,.0285,r+.0225],[-.028,.0205,.0345,r+.0205],[-.004,.0195,.0395,r+.02],[.018,.0175,.0418,r+.0205],[.034,.0145,.0412,r+.0215],[.042,.0098,.0385,r+.022]],{seg:16,sq:2.15,sub:2});
-  g.ball(m,glove,r+.0115,-.0235,.0255,.0165,.0265,.0165,{rows:6,seg:10});g.ball(m,deep,r+.0095,-.024,-.0195,.0125,.027,.0165,{rows:6,seg:10});
-  // The palm slants with the fingers, so every knuckle sits on it.
-  if(o.shear)for(const q of Object.values(g.g))for(let i=0;i<q.p.length;i+=3)q.p[i+1]+=q.p[i+2]*o.shear*clamp((q.p[i+1]+.045)/.07,0,1);
-  // armoured knuckles and a stitched panel on the back
-  for(let i=0;i<4;i++){const z=Z(i),y=.03+Y(i);g.rod(m,shade(glove,.93),[r+.0285,-.022,z*.7],[r+.0285,y-.004,z],.0065,.0105,8);g.ball(m,shade(glove,.86),r+.0295,y,z,.0105,.0135,.0104,{rows:5,seg:9})}
-  g.loft(m,shade(glove,1.2),[[-.036,.002,.017,r+.0375],[-.03,.0042,.0205,r+.0378],[-.002,.0046,.0262,r+.0368],[.006,.0022,.0225,r+.0362]],{seg:14,sq:2.5,sub:2});
-  g.loft(m,pad,[[-.066,.0255,.0295,r+.024],[-.063,.0272,.0312,r+.024],[-.051,.0268,.0322,r+.023],[-.048,.0248,.0305,r+.0228]],{seg:14,sq:2.5});g.cbox(m,look.accent||lit,r+.051,-.057,.004,.0055,.0105,.03,{c:.0015});
-  // fingers: three joints each, following whatever is in the hand
-  const reach=[.094,.104,.099,.082],start=.66;for(let i=0;i<4;i++){const z=Z(i),dy=Y(i),thick=F*(i===3?.88:i===1?1.03:1),k=r+thick+.0008,span=Math.min(2.75,reach[i]/(k+.004)),A=on(start-.02,r+.0265,z);A[1]+=dy;
-   if(i===0&&o.trigger){const T=o.trigger,mid=[(A[0]+T[0])/2+.0045,(A[1]+T[1])/2,(A[2]+T[2])/2+.006];bone(A,mid,thick*1.1,thick*1.02);bone(mid,T,thick*1.02,thick*.86);g.rod(m,lit,[mid[0]+.001,mid[1],mid[2]],mid.map((v,q)=>v+(T[q]-v)*.18),thick*1.09,thick*1.07,8);continue}
-   const slide=(o.slant||0),p=[.36,.7,1].map((t,q)=>{const w=on(start+span*t,k+(q===0?.0055:q===1?.0018:0),z*(1-.13*t)+slide*t);w[1]+=dy;return w});g.ball(m,glove,...A,thick*1.24,thick*1.24,thick*1.12,{rows:4,seg:8});bone(A,p[0],thick*1.18,thick*1.04);bone(p[0],p[1],thick*1.01,thick*.95);bone(p[1],p[2],thick*.93,thick*.76,tip);{const q=[0,1,2].map(e=>(A[e]+p[0][e])/2),u=start+span*.2;g.cbox(m,pad,q[0]+Math.cos(u)*thick*1.02,q[1]+Math.sin(u)*thick*1.02,q[2],.0045,.0185,.0125,{c:.0021,rot:[0,0,Math.atan2(p[0][1]-A[1],p[0][0]-A[0])-Math.PI/2]})}g.rod(m,deep,p[1],p[1].map((v,q)=>v+(p[2][q]-v)*.16),thick*1.03,thick*1.02,8)}
+ // One gloved hand, modelled as if closed round a bar of radius r that runs along z, with the back of the hand facing +x.
+ // Palm, knuckles and the ball of the thumb are a single skin; each finger is one tapered shape from inside the palm to its tip.
+ shape(o,look){const g=new Geo(),r=o.r,glove=look.glove,deep=shade(glove,.8),pad=look.pad,lean=Geo.lo||Geo.mid,F=.0097,m='matte',tip=look.tip||shade(look.pad,1.25),fall=(v,w)=>Math.exp(-v*v/(w*w)),mix=(a,b,t)=>a.map((v,q)=>v+(b[q]-v)*t),on=(a,k,z)=>[Math.cos(a)*k,Math.sin(a)*k,z];
+  const D=[.0015,.0055,.002,-.0075],Z=i=>(1.5-i)*.0202,Y=i=>D[i]+Z(i)*(o.shear||0), // middle knuckle furthest out, little finger furthest back
+   slant=(y,z)=>y+(o.shear?z*o.shear*clamp((y+.045)/.07,0,1):0); // the palm slants with the fingers, so every knuckle sits on it
+  // half thickness, half width and centre at each height from the wrist to the knuckles
+  const rows=g.smoothRings([[-.064,.0205,.0245,.0236],[-.05,.02,.027,.0226],[-.03,.0196,.0332,.0207],[-.006,.0192,.0388,.0203],[.008,.0182,.0405,.0198],[.018,.0152,.0405,.0192],[.0265,.0112,.0392,.0182],[.0325,.0065,.0365,.0172],[.0345,.001,.032,.0168]],lean?1:2);
+  const lump=(y,z)=>{let v=0;for(let i=0;i<4;i++)v+=.0026*fall(z-Z(i)*.92,.0068)*fall(y-.013-D[i]*.7,.016);return v+.0012*fall(z,.03)*fall(y+.006,.03)};
+  {const C=lean?12:28;g.sheet(m,glove,rows.length,C,(j,i)=>{const[y,a,b,ox]=rows[j],t=-i/C*Math.PI*2,c=Math.cos(t),s=Math.sin(t),q=2/2.2,px=Math.sign(c)*Math.pow(Math.abs(c),q),pz=Math.sign(s)*Math.pow(Math.abs(s),q);let x=r+ox+px*a,z=pz*b;
+    if(c>0)x+=lump(y,z)*c;const inner=clamp(.55-c,0,1);const ball=fall(y+.026,.021)*fall(z-.031,.019)*inner,heel=fall(y+.028,.023)*fall(z+.024,.016)*inner;x-=ball*.0085+heel*.0035;z+=ball*.0075-heel*.002;return[x,slant(y,z),z]},{wrap:true});
+   const e=rows[0];g.sheet(m,deep,2,C,(j,i)=>{const t=-i/C*Math.PI*2;return[r+e[3]+Math.cos(t)*e[1]*j,e[0],Math.sin(t)*e[2]*j]},{wrap:true})}
+  // What is sewn on to the back follows its shape.
+  const back=(y,z)=>{let k=0;while(k<rows.length-2&&rows[k+1][0]<y)k++;const a=rows[k],b=rows[k+1],t=clamp((y-a[0])/(b[0]-a[0]),0,1),q=mix(a,b,t);return r+q[3]+q[1]*Math.pow(Math.max(0,1-Math.pow(Math.abs(z)/q[2],2.2)),1/2.2)+lump(y,z)},
+   sewn=(col,y0,y1,w0,w1,h,R,C)=>g.sheet(m,col,R,C,(j,i)=>{const v=j/(R-1)*2-1,u=1-i/(C-1)*2,k=1-Math.pow(Math.max(Math.abs(u),Math.abs(v)),6),t=(v+1)/2,z=u*(w0+(w1-w0)*t)*(1-.08*v*v),y=y0+(y1-y0)*t;return[back(y,z)+(k>0?h*Math.sqrt(k):-.0012),slant(y,z),z]});
+  if(!lean||Geo.mid)sewn(shade(glove,1.2),-.043,.0005,.0165,.0258,.0021,lean?4:8,lean?5:11);
+  // cuff and strap
+  g.loft(m,pad,[[-.0675,.0215,.0255,r+.0238],[-.0665,.0262,.0305,r+.0238],[-.062,.0274,.0318,r+.0236],[-.053,.0268,.0318,r+.0229],[-.0485,.0252,.0308,r+.0226],[-.0475,.021,.0275,r+.0224]],{seg:lean?14:24,sq:2.4});g.cbox(m,look.accent||shade(glove,1.32),r+.0508,-.0575,.003,.0045,.0095,.028,{c:.0017});
+  // a finger: path from inside the palm to the last joint, half widths along it, and where the finger tip panel starts
+  const digit=(path,rad,from,out)=>{const n=path.length,a=path[n-2],b=path[n-1],l=Math.hypot(...b.map((v,q)=>v-a[q]))||1,d=b.map((v,q)=>(v-a[q])/l),R=rad[n-1];for(const[s,k]of lean?[[.75,.6]]:[[.38,.93],[.7,.72],[.92,.4],[1,.06]]){path.push(b.map((v,q)=>v+d[q]*R*s));rad.push(R*k)}
+   g.tube(m,glove,path,rad.map(v=>[v,v*.95]),{seg:lean?8:12,out:out||((i,p)=>[p[0],p[1],0]),tone:(t,i)=>i>=from?tip:1})};
+  const reach=[.094,.104,.099,.082],start=.66,J=[.42,.74];for(let i=0;i<4;i++){const z=Z(i),dy=Y(i),thick=F*(i===3?.88:i===1?1.03:1),k=r+thick+.0008,span=Math.min(2.75,reach[i]/(k+.004)),
+    at=t=>{const a=start+span*t,joint=.0017*(fall(t-J[0],.1)+fall(t-J[1],.08)),d=k+joint+.0155*Math.pow(Math.max(0,1-t/.52),1.15);return[Math.cos(a)*d,Math.sin(a)*d+dy,z*(1-.13*t)+(o.slant||0)*t]},wide=t=>thick*(1.16-.36*t+.1*fall(t,.1)+.075*fall(t-J[0],.07)+.06*fall(t-J[1],.055)),root=[r+.0225,-.004+dy,z*.88];
+   // a moulded guard over each knuckle
+   if(!lean)g.tube(m,shade(glove,.86),[-.34,-.3,-.16,.0,.12,.16].map(q=>{const a=start+q,d=r+.0265+thick*.6-(q<-.2?.0012:0);return[Math.cos(a)*d,Math.sin(a)*d+dy,z*(q<0?.97:1)]}),[[.003,.0008],[.0068,.004],[.0088,.0056],[.0088,.0056],[.0066,.004],[.003,.0008]],{seg:12,sq:2.5,out:(j,p)=>[p[0],p[1]-dy,0]});
+   if(i===0&&o.trigger){// the trigger finger bends at its real joints: how far it bows out depends on how close the trigger is
+    const T=o.trigger,A=at(0),gap=Math.hypot(...T.map((v,q)=>v-A[q])),bow=Math.min(.013,Math.sqrt(Math.max(0,.0445*.0445-gap*gap/4))),off=k=>[.6*k*bow,0,.8*k*bow],pip=mix(A,T,.47).map((v,q)=>v+off(1)[q]),dip=mix(A,T,.79).map((v,q)=>v+off(.62)[q]),P=[root,A,mix(A,pip,.5),pip,mix(pip,dip,.5),dip,T],path=Geo.curve(P,lean?1:2),N=path.length;
+    digit(path,path.map((_,j)=>{const t=j/(N-1)*6;return thick*(t<1?1.16+.06*t:1.16-.062*(t-1)+.07*fall(t-3,.5)+.05*fall(t-5,.45))}),Math.round((N-1)*4.5/6));continue}
+   const steps=lean?[0,.42,.74,1]:[0,.1,.2,.3,.37,.42,.48,.58,.67,.735,.755,.84,.92,1];digit([root,...steps.map(at)],[thick*1.16,...steps.map(t=>wide(t)*(t>.75&&t<.8?1.045:1))],steps.findIndex(t=>t>.74)+1);
+   if(!lean){const q=[.15,.17,.24,.31,.33];g.tube(m,pad,q.map(t=>{const p=at(t),a=Math.atan2(p[1]-dy,p[0]),h=wide(t)*.77;return[p[0]+Math.cos(a)*h,p[1]+Math.sin(a)*h,p[2]]}),[[.003,.0008],[.0062,.0033],[.0068,.0038],[.006,.0033],[.003,.0008]],{seg:10,sq:2.8,out:(j,p)=>[p[0],p[1]-dy,0]})}}
   // thumb: round the other way, or resting forward along the frame
-  const t0=[r+.013,-.024,.034],t=o.thumb==='forward'?[[r*.55+.012,.004,.052],[r*.4+.0105,.036,.058],[r*.3+.01,.062,.057]]:Array.isArray(o.thumb)?o.thumb.map(p=>this.finger(o,p)) /* given on the gun itself, so it lies along it */:o.thumb==='up'?[[r+.004,-.03,.056],[r*.75,-.026,.082],[r*.5,-.018,.1]]:[-.95,-1.62,-2.2].map((t,q)=>on(t*Math.min(1,.036/(r+.012))-(r>.036?.12:0),r+[.0145,.0128,.0118][q],[.046,.046,.04][q]));g.ball(m,glove,...t0,.0185,.0205,.0185,{rows:5,seg:9});bone(t0,t[0],.0168,.0132);bone(t[0],t[1],.0128,.0116);bone(t[1],t[2],.0114,.0086,tip);
+  const t0=[r+.013,-.024,.034],t=o.thumb==='forward'?[[r*.55+.012,.004,.052],[r*.4+.0105,.036,.058],[r*.3+.01,.062,.057]]:Array.isArray(o.thumb)?o.thumb.map(p=>this.finger(o,p)) /* given on the gun itself, so it lies along it */:o.thumb==='up'?[[r+.004,-.03,.056],[r*.75,-.026,.082],[r*.5,-.018,.1]]:[-.95,-1.62,-2.2].map((t,q)=>on(t*Math.min(1,.036/(r+.012))-(r>.036?.12:0),r+[.0145,.0128,.0118][q],[.046,.046,.04][q]));
+  {const P=Geo.curve([[r+.019,-.048,.017],t0,...t],lean?1:4),n=P.length-1;digit(P,P.map((_,i)=>{const u=i/n*4;return u<1?.0135+.0032*u:u<2?.0167-.0036*(u-1):.0131-.0021*(u-2)+.0009*fall(u-3,.35)-.0003*(u>3?u-3:0)}),Math.ceil(n*.8),(i,p)=>[p[0],p[1],p[2]-.02])}
   // turn it into place
   const B=this.basis(o);for(const q of Object.values(g.g)){for(let i=0;i<q.p.length;i+=3){const p=this.at(B,o.c,[q.p[i],q.p[i+1],q.p[i+2]]),n=this.at(B,[0,0,0],[q.n[i],q.n[i+1],q.n[i+2]]);for(let j=0;j<3;j++){q.p[i+j]=p[j];q.n[i+j]=n[j]}}if(B.flip)for(let i=0;i<q.p.length;i+=9)for(const k of['p','n','c'])for(let j=0;j<3;j++){const t=q[k][i+3+j];q[k][i+3+j]=q[k][i+6+j];q[k][i+6+j]=t}}return g},
  wrist(o,turn=0){const w=this.at(this.basis(o),o.c,[o.r+.024,-.062,0]);if(!turn)return w;const c=Math.cos(turn),s=Math.sin(turn);return[w[0]*c-w[1]*s,w[0]*s+w[1]*c,w[2]]},
@@ -172,9 +186,9 @@ const Grip={
  // the trigger, in the hand's own space
  finger(o,p){const B=this.basis(o),d=p.map((v,i)=>v-o.c[i]),V=this.V;return[V.dot(d,B.x),V.dot(d,B.y),V.dot(d,B.z)]},
  sleeve(look,left){const g=new Geo(),{color,trim,skin,pad}=look;// from the wrist down to the elbow, along -y
-  g.loft('matte',shade(look.glove,.85),[[-.075,.0335,.0315],[-.034,.0308,.0288],[-.012,.0288,.0262],[.012,.0262,.0235]],{seg:14});g.loft('cloth',trim,[[-.074,.0395,.037],[-.07,.0415,.039],[-.052,.041,.0385],[-.048,.0385,.036]],{seg:14});
-  g.loft('cloth',color,[[-.56,.066,.066],[-.42,.0625,.061],[-.3,.0585,.0565],[-.2,.053,.051],[-.12,.0465,.0445],[-.066,.0405,.038]],{seg:14,sub:3,folds:[.055,58,left?1:3]});if(look.accent)g.loft('cloth',look.accent,[[-.175,.0525,.0505],[-.15,.0505,.0485]],{seg:14,cap:false});g.rbox('matte',shade(color,1.16),left?.03:-.03,-.24,.044,.05,.075,.012,.005);
-  if(left){g.loft('matte','#14161a',[[-.03,.0325,.0305],[-.014,.0318,.0298]],{seg:14,sq:2.4});g.rbox('metal','#3a4048',.0,-.022,.0345,.031,.031,.011,.005);g.rbox('glass','#6fe0c8',0,-.022,.0405,.023,.023,.003,.002)}return g}};
+  g.loft('matte',shade(look.glove,.85),[[-.075,.0335,.0315],[-.034,.0308,.0288],[-.012,.0288,.0262],[.012,.0262,.0235]],{seg:22});g.loft('cloth',trim,[[-.074,.0395,.037],[-.07,.0415,.039],[-.052,.041,.0385],[-.048,.0385,.036]],{seg:22});
+  g.loft('cloth',color,[[-.56,.066,.066],[-.42,.0625,.061],[-.3,.0585,.0565],[-.2,.053,.051],[-.12,.0465,.0445],[-.066,.0405,.038]],{seg:22,sub:3,folds:[.055,58,left?1:3]});if(look.accent)g.loft('cloth',look.accent,[[-.175,.0525,.0505],[-.15,.0505,.0485]],{seg:22,cap:false});g.rbox('matte',shade(color,1.16),left?.03:-.03,-.24,.044,.05,.075,.012,.005);
+  if(left){g.loft('matte','#14161a',[[-.03,.0325,.0305],[-.014,.0318,.0298]],{seg:22,sq:2.4});g.rbox('metal','#3a4048',.0,-.022,.0345,.031,.031,.011,.005);g.rbox('glass','#6fe0c8',0,-.022,.0405,.023,.023,.003,.002)}return g}};
 // ---------------------------------------------------------------- the first person view model
 {const POS={pistol:[-.055,-.108,.45],smg:[-.13,-.15,.4],rifle:[-.13,-.155,.385],shotgun:[-.13,-.155,.395],sniper:[-.125,-.17,.4],launcher:[-.17,-.185,.5]},AIM={pistol:.42,smg:.33,rifle:.33,shotgun:.36,sniper:.34,launcher:.44};
  // Closer to the eye and lower, so the stock passes under the view instead of filling it.

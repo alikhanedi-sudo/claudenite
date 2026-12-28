@@ -40,7 +40,7 @@ const Anim={
   // Uphill the strides get longer, so there are fewer of them.
   n.grade=D(n.grade||0,a.st||a.slide?0:clamp(a.grade||0,-1,1),7,dt);
   if(grounded&&!a.slide)n.phase+=dt*Math.min(n.speed,9.5)*(a.crouch?2.5:1.5)*(1-Math.max(0,n.grade)*.34)*(n.moveF<-1?-1:1);
-  n.sprint=D(n.sprint,a.sprinting&&!(aiming&&a.sprinting)?1:0,11,dt);n.crouch=D(n.crouch,a.crouch?1:0,13,dt);n.slide=D(n.slide,a.slide>0?1:0,14,dt);
+  {const hot=n.t-n.shotAt<.3;n.sprint=D(n.sprint,a.sprinting&&!aiming&&!hot?1:0,hot?30:11,dt)}n.crouch=D(n.crouch,a.crouch?1:0,13,dt);n.slide=D(n.slide,a.slide>0?1:0,14,dt);
   // Short hops off kerbs and stairs should not read as jumps.
   const up=!a.st&&(a.air>.1||a.vy>2);n.air=D(n.air,up?1:0,up?16:24,dt);n.vy=D(n.vy,a.vy,18,dt);
   if(!grounded&&!a.st)n.fall=Math.min(n.fall,a.vy);

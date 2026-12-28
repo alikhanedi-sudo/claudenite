@@ -9,7 +9,7 @@ const Match={
   const old=SAVE.route,ang=typeof old==='number'&&isFinite(old)?(old+R(1.05,5.23))%6.283:R(0,6.283);if(!demo&&!alone){SAVE.route=ang;store()}
   const dx=Math.cos(ang),dz=Math.sin(ang);
   G={mode,t:0,phase:'lobby',timer:demo?1e9:8,builds:[],placed:[],cars:[],car:null,piece:null,spec:null,
-   rules:{build:mode!=='zero',overshield:mode==='zero',infinite:creative,god:creative,fly:false,flySpeed:14,gravity:1,speed:1,time:'day'},loot:[],shots:[],actors:[],aim:false,yaw:Math.atan2(dx,dz),pitch:-.2,botDmg:.5,
+   rules:{build:mode!=='zero',overshield:mode==='zero',infinite:creative,god:creative,fly:false,flySpeed:14,gravity:1,speed:1,air:1,time:'day'},loot:[],shots:[],actors:[],aim:false,yaw:Math.atan2(dx,dz),pitch:-.2,botDmg:.5,
    ship:{x:-dx*SHIP_R,z:-dz*SHIP_R,dx,dz,d:0},storm:{x:0,z:0,r:STORM0,nx:0,nz:0,nr:STORM0,i:-1,t:0,shrinking:false,fx:0,fz:0,fr:STORM0},drops:[],tick:0};
   Recoil.clear();G.me=makeActor('You',SAVE.skin,null);G.me.outfit=SAVE.outfit;G.actors.push(G.me);
   if(demo){View.build();return}

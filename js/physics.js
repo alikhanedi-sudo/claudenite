@@ -40,7 +40,7 @@ const Source={
    if(!want.jump&&a.touch>.05&&s0>0){const q=Math.max(0,s0-Math.max(s0,3.2)*this.RUB*dt)/s0;a.vx*=q;a.vz*=q}
    if(len)this.push(a,x,z,speed*k,this.GRIP*Math.max(speed,2)*dt);return}
   if(steep){const S=Feel.slope(a.x,a.z),g=22*G.rules.gravity*dt/(1+S.s*S.s);a.vx-=S.x*g;a.vz-=S.z*g;if((Feel.dust=(Feel.dust||0)-dt)<=0){Feel.dust=.2;Sound.noise(700,.25,.12);View.puff(a.x,a.y+.1,a.z,0xb9a98a)}}
-  if(len){if(!steep)this.steer(a,x,z,k,10*dt);this.push(a,x,z,this.STRAFE*k,14*dt)}
+  if(len){if(!steep)this.steer(a,x,z,k,10*(G.rules.air??1)*dt);this.push(a,x,z,this.STRAFE*k,14*(G.rules.air??1)*dt)}
   this.cap(a,Math.max(s0,steep?this.TOP:this.HOP))},
  // Bend the way you travel towards where you push: no speed gained past a walk, and pulling back brakes.
  steer(a,x,z,k,max){const s=Math.hypot(a.vx,a.vz),top=Math.max(s,5.8),dx=x*top*k-a.vx,dz=z*top*k-a.vz,d=Math.hypot(dx,dz);if(d<1e-4)return;const q=Math.min(1,max/d);const turn=a.vx*x+a.vz*z>-.3*s;a.vx+=dx*q;a.vz+=dz*q;const n=Math.hypot(a.vx,a.vz);if(n>top||turn&&n<s&&n>.01){const f=(n>top?top:s)/n;a.vx*=f;a.vz*=f}},

@@ -39,15 +39,29 @@ class Geo{
   for(let i=0;i<seg;i++){const A=ring(a,r0,i),B=ring(a,r0,i+1),C=ring(b,r1,i+1),D=ring(b,r1,i);this.quad(s,col,A.p,B.p,C.p,D.p,[A.n,B.n,C.n,D.n]);this.tri(s,col,a,B.p,A.p);this.tri(s,col,b,D.p,C.p)}
   return this}
  ball(s,col,x,y,z,rx,ry,rz,o={}){if(Geo.lo)o={...o,rows:3,seg:6};const rows=o.rows||6,rings=[];for(let j=0;j<=rows;j++){const t=-Math.PI/2+Math.PI*j/rows,c=Math.max(.02,Math.cos(t));rings.push([Math.sin(t)*ry,c*rx,c*rz])}return this.loft(s,col,rings,{...o,x,y,z,cap:false})}
- // Side-view outline [z,y] given a thickness along x.
- prism(s,col,pts,thick,x=0,bevel=.008){const h=thick/2;let area=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1]}const poly=area<0?[...pts].reverse():pts;
-  const mid=poly.reduce((m,p)=>[m[0]+p[0]/poly.length,m[1]+p[1]/poly.length],[0,0]),inset=poly.map(([z,y])=>{const dz=mid[0]-z,dy=mid[1]-y,l=Math.hypot(dz,dy)||1,k=Math.min(bevel,l*.3)/l;return[z+dz*k,y+dy*k]});
-  const idx=poly.map((_,i)=>i),tris=[],inside=(p,a,b,c)=>{const f=(u,v)=>(v[0]-u[0])*(p[1]-u[1])-(v[1]-u[1])*(p[0]-u[0]);return f(a,b)>0&&f(b,c)>0&&f(c,a)>0};
-  let guard=200;while(idx.length>3&&guard--){let done=false;for(let i=0;i<idx.length;i++){const a=idx[(i+idx.length-1)%idx.length],b=idx[i],c=idx[(i+1)%idx.length],A=poly[a],B=poly[b],C=poly[c];if((B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])<=0)continue;if(idx.some(k=>k!==a&&k!==b&&k!==c&&inside(poly[k],A,B,C)))continue;tris.push([a,b,c]);idx.splice(i,1);done=true;break}if(!done)break}
+ // Side-view outline [z,y] given a thickness along x. The bevel is the same width all the way round and shades softly from the side into the rim
+ // (weighted normals), and gentle bends in the outline (under about 40 degrees) shade as one curve. Real corners stay crisp.
+ prism(s,col,pts,thick,x=0,bevel=.008){const h=thick/2;let area=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1]}const poly=area<0?[...pts].reverse():pts,n=poly.length;bevel=Math.min(bevel,h);
+  const idx=poly.map((_,i)=>i),tris=[],turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),inside=(p,a,b,c)=>turn(a,b,p)>0&&turn(b,c,p)>0&&turn(c,a,p)>0;
+  let guard=400;while(idx.length>3&&guard--){let done=false;for(let i=0;i<idx.length;i++){const a=idx[(i+idx.length-1)%idx.length],b=idx[i],c=idx[(i+1)%idx.length],A=poly[a],B=poly[b],C=poly[c];if(turn(A,B,C)<=0)continue;if(idx.some(k=>k!==a&&k!==b&&k!==c&&inside(poly[k],A,B,C)))continue;tris.push([a,b,c]);idx.splice(i,1);done=true;break}if(!done)break}
   if(idx.length===3)tris.push(idx.slice());
-  const L=i=>[x-h,inset[i][1],inset[i][0]],Rg=i=>[x+h,inset[i][1],inset[i][0]],l2=i=>[x-h+bevel,poly[i][1],poly[i][0]],r2=i=>[x+h-bevel,poly[i][1],poly[i][0]];
-  for(const[a,b,c]of tris){this.tri(s,col,Rg(a),Rg(c),Rg(b));this.tri(s,col,L(a),L(b),L(c))}
-  for(let i=0;i<poly.length;i++){const k=(i+1)%poly.length;this.quad(s,col,Rg(i),Rg(k),r2(k),r2(i));this.quad(s,col,r2(i),r2(k),l2(k),l2(i));this.quad(s,col,l2(i),l2(k),L(k),L(i))}
+  // outward direction and length of each edge, then how far each corner moves in
+  const edge=poly.map((a,i)=>{const b=poly[(i+1)%n],z=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(z,y)||1;return[y/l,-z/l,l]}),move=poly.map((_,i)=>{const a=edge[(i+n-1)%n],b=edge[i],k=Math.min(bevel,a[2]*.45,b[2]*.45)/Math.max(.3,1+a[0]*b[0]+a[1]*b[1]);return[-(a[0]+b[0])*k,-(a[1]+b[1])*k]});
+  let inset;for(let t=0;t<8;t++){inset=poly.map((p,i)=>[p[0]+move[i][0],p[1]+move[i][1]]);let bad=false;for(const T of tris)if(turn(...T.map(i=>inset[i]))<=turn(...T.map(i=>poly[i]))*.02){bad=true;for(const i of T){move[i][0]*=.6;move[i][1]*=.6}}if(!bad)break}
+  const at=(i,q,r)=>[x+q,r[i][1],r[i][0]],rim=(i,e)=>{const a=edge[(e?i:i+n-1)%n],b=edge[(e?i+n-1:i)%n];if(a[0]*b[0]+a[1]*b[1]<.76)return[0,a[1],a[0]];const z=a[0]*a[2]+b[0]*b[2],y=a[1]*a[2]+b[1]*b[2],l=Math.hypot(z,y)||1;return[0,y/l,z/l]};
+  for(const[a,b,c]of tris){this.tri(s,col,at(a,h,inset),at(c,h,inset),at(b,h,inset));this.tri(s,col,at(a,-h,inset),at(b,-h,inset),at(c,-h,inset))}
+  const from=this.bucket(s).c.length;if(bevel>1e-5)for(const e of[1,-1])for(let i=0;i<n;i++){const k=(i+1)%n,A=at(i,h*e,inset),B=at(k,h*e,inset),C=at(k,(h-bevel)*e,poly),D=at(i,(h-bevel)*e,poly),F=[e,0,0],p=rim(i,1),q=rim(k,0);if(e>0)this.quad(s,col,A,B,C,D,[F,F,q,p]);else this.quad(s,col,D,C,B,A,[p,q,F,F])}
+  this.edges=[from,this.bucket(s).c.length]; // where the bevels are, for whoever wants to wear them
+  for(let i=0;i<n;i++){const k=(i+1)%n,p=rim(i,1),q=rim(k,0);this.quad(s,col,at(i,h-bevel,poly),at(k,h-bevel,poly),at(k,bevel-h,poly),at(i,bevel-h,poly),[p,q,q,p])}
   return this}
+ // Extra points on a smooth curve through the ones given; closed joins the end to the start.
+ static curve(p,n=5,closed){const m=p.length,at=i=>closed?p[(i+m)%m]:p[clamp(i,0,m-1)],out=[];if(Geo.lo||Geo.mid)n=Math.min(n,2);for(let i=0;i<(closed?m:m-1);i++){const o=at(i-1),a=at(i),c=at(i+1),d=at(i+2);for(let k=0;k<n;k++){const t=k/n;out.push(a.map((v,j)=>.5*(2*v+(c[j]-o[j])*t+(2*o[j]-5*v+4*c[j]-d[j])*t*t+(3*v-o[j]-3*c[j]+d[j])*t*t*t)))}}if(!closed)out.push(p[m-1]);return out}
+ // One forged piece of metal: lines of [z, y, half thickness] running side by side, joined into a single skin on both faces, round the rims and at the ends.
+ // It is smooth along the lines. Across them each strip is a ground face with a crisp ridge, or one flowing surface with o.soft.
+ // o.n adds points along the lines; o.tone(strip, t) colours it.
+ forge(s,col,lines,o={}){const L=lines.map(l=>Geo.curve(l,o.n||4)),R=L.length,N=L[0].length,x=o.x||0,skin=(rows,want,c)=>{const r=rows.length,m=rows[0].length,j=(r-1)>>1,i=(m-1)>>1,P=rows[j],Q=rows[j+1],u=[0,1,2].map(q=>P[i+1][q]-P[i][q]+Q[i+1][q]-Q[i][q]),v=[0,1,2].map(q=>Q[i][q]-P[i][q]+Q[i+1][q]-P[i+1][q]),k=(u[1]*v[2]-u[2]*v[1])*want[0]+(u[2]*v[0]-u[0]*v[2])*want[1]+(u[0]*v[1]-u[1]*v[0])*want[2],at=k<0?(a,b)=>rows[a][m-1-b]:(a,b)=>rows[a][b];this.sheet(s,c||col,r,m,at,o.tone&&!c?{tone:(a,b)=>o.tone(want[0]?a:0,(k<0?m-1-b:b)/(m-1),a)}:{})};
+  const pt=(p,e)=>[x+e*p[2],p[1],p[0]];for(const e of[1,-1]){const F=L.map(l=>l.map(p=>pt(p,e)));if(o.soft)skin(F,[e,0,0]);else for(let j=0;j<R-1;j++){const tone=o.tone;if(tone)skin([F[j],F[j+1]],[e,0,0],tone(j,0));else skin([F[j],F[j+1]],[e,0,0])}}
+  const mid=L[R>>1][N>>1],out=(a,b)=>{const y=a[1]-b[1],z=a[0]-b[0];return[0,y,z]};for(const[a,b]of[[0,1],[R-1,R-2]])if(L[a].some(p=>p[2]>.0012))skin([L[a].map(p=>pt(p,1)),L[a].map(p=>pt(p,-1))],out(L[a][N>>1],L[b][N>>1]),o.rim||col);
+  for(const[a,b]of[[0,1],[N-1,N-2]])if(L.some(l=>l[a][2]>.0012))skin([L.map(l=>pt(l[a],1)),L.map(l=>pt(l[a],-1))],out(L[R>>1][a],L[R>>1][b]),o.rim||col);return this}
  get tris(){return Object.values(this.g).reduce((n,b)=>n+b.p.length/9,0)}
 }

@@ -212,7 +212,7 @@ const View={
   const you=G.me,me=G.spec&&G.spec.alive?G.spec:you,look=me===you?G.yaw:me.yaw,tip=me===you?G.pitch:-.1,q=this.q||(this.q=this.quality()),cam=this.cam,el=this.ren.domElement,pr=this.ren.getPixelRatio();
   if(el.width!==Math.floor(w*pr)||el.height!==Math.floor(h*pr)){this.ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
   const scoped=me===you&&Scope.on(me),eyes=SAVE.view==='first'&&me===you,base=me.st==='ship'?64:me.st||G.car&&me===you?Math.max(56,SAVE.fov3):eyes?SAVE.fov:SAVE.fov3,fov=me===you&&G.aim?(scoped?Zoom.fov():eyes?SAVE.fov*.7:base*.8):base+(me.sprinting||me.slide||me.zip?(eyes?7:4):0)+(me===you&&!me.st&&!G.car?clamp((Math.hypot(me.vx,me.vz)-9.6)*.9,0,6):0)+(scoped?0:(this.punch=(this.punch||0)*Math.exp(-11*dt)));if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*13);cam.updateProjectionMatrix()}
-  const d=dirOf(look,clamp(tip+me.kick,-1.3,1.3)),first=(SAVE.view==='first'||scoped)&&!me.st&&!me.down&&me===you&&!G.car&&!me.emote;
+  const d=dirOf(look+(me.kickX||0),clamp(tip+me.kick,-1.3,1.3)),first=(SAVE.view==='first'||scoped)&&!me.st&&!me.down&&me===you&&!G.car&&!me.emote;
   const ground=me.y+(me.st?0:me.rise||0);this.eyeY=this.eyeY===undefined?eye(me):this.eyeY+(eye(me)-this.eyeY)*Math.min(1,dt*12);
   let tight=false;
   Plane.frame(dt);
@@ -275,11 +275,10 @@ const View={
   const[sx,sy]=this.sunAt,snap=v=>Math.round(v*8)/8,px=snap(me.x),py=snap(me.y),pz=snap(me.z);this.sun.position.set(px+sx,py+sy,pz+20);this.sun.target.position.set(px,py,pz);
   if(this.sky)this.sky.position.set(cam.position.x,cam.position.y,cam.position.z);if(this.ripple){const t=performance.now()*.000006;this.ripple.offset.set(t%1,(t*.6)%1)}
   this.preview();
-  for(const c of G.cars){let g=this.cars.get(c);if(!g){g=this.carMesh();this.cars.set(c,g)}g.position.set(c.x,c.y,c.z);g.rotation.y=c.yaw}
+  for(const c of G.cars){let g=this.cars.get(c);if(!g){g=this.meshes(this.shapes('vbuggy',()=>Scenery.make('buggy')),this.scene);this.cars.set(c,g)}g.position.set(c.x,c.y,c.z);g.rotation.y=c.yaw}
   for(const[c,g]of this.cars)if(!G.cars.includes(c)){this.scene.remove(g);this.cars.delete(c)}
   this.ren.render(this.scene,cam);
   if(hands){this.ren.autoClear=false;this.ren.clearDepth();this.ren.render(hands.scene,hands.cam);this.ren.autoClear=true}},
- carMesh(){const g=new THREE.Group();this.scene.add(g);this.part('box',this.flat(0xd9573f),0,.8,0,1.9,.6,3.2,g);this.part('box',this.flat(0x26314d),0,1.3,-.5,1.7,.5,1.2,g);for(const x of[-1,1])for(const z of[-1.1,1.1]){const w=this.part('cyl',this.flat(0x17181c),x,.45,z,.45,.35,.45,g);w.rotation.z=Math.PI/2}return g},
  // See-through outline of the piece you are about to place.
  preview(){const g=this.ghost;g.visible=!!G.piece&&!G.me.st&&G.me.alive;if(!g.visible)return;const p=piecePlan(G.me,G.piece,G.yaw,G.pitch),ok=!p.bad&&(G.rules.infinite||G.me.mats>=10),key=p.type+p.fx+p.fz+ok+p.skirt+(p.own&&p.type==='ramp');
   if(key!==this.ghostKey){this.ghostKey=key;while(g.children.length)g.remove(g.children[0]);const thin=p.own&&p.type==='ramp',mk='gh'+ok+thin,m=this.mats[mk]||(this.mats[mk]=new THREE.MeshBasicMaterial({color:ok?0x6fd0ff:0xff5555,transparent:true,opacity:thin?.07:.35,depthWrite:false}));

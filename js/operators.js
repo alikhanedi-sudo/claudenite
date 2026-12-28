@@ -4,8 +4,8 @@
 // ---- crisp chamfered blocks, which can narrow toward the top (o.top: [x, z]) ----
 Geo.mid=false;
 Geo.prototype.cbox=function(s,col,x,y,z,w,h,d,o={}){const B=this.bucket(s);(B.m||(B.m=[])).push(B.p.length);if(Geo.mid&&Math.max(w,h,d)<.062)return this;const P=this.placer(x,y,z,o.rot),H=[w/2,h/2,d/2],c=Geo.mid||Geo.lo?0:Math.min(o.c??Math.min(w,h,d)*.2,H[0]*.9,H[1]*.9,H[2]*.9),[tx,tz]=o.top||[1,1];
- const v=(sx,sy,sz,k)=>{const q=[sx*(H[0]-(k===0?0:c)),sy*(H[1]-(k===1?0:c)),sz*(H[2]-(k===2?0:c))],t=q[1]/h+.5;q[0]*=1+(tx-1)*t;q[2]*=1+(tz-1)*t;return P.p(q)};
- const poly=pts=>{const a=pts[0],b=pts[1],e=pts[2],n=[(b[1]-a[1])*(e[2]-a[2])-(b[2]-a[2])*(e[1]-a[1]),(b[2]-a[2])*(e[0]-a[0])-(b[0]-a[0])*(e[2]-a[2]),(b[0]-a[0])*(e[1]-a[1])-(b[1]-a[1])*(e[0]-a[0])];if(n[0]*(a[0]-x)+n[1]*(a[1]-y)+n[2]*(a[2]-z)<0)pts=pts.slice().reverse();for(let i=1;i<pts.length-1;i++)this.tri(s,col,pts[0],pts[i],pts[i+1])};
+ const v=(sx,sy,sz,k)=>{const q=[sx*(H[0]-(k===0?0:c)),sy*(H[1]-(k===1?0:c)),sz*(H[2]-(k===2?0:c))],t=q[1]/h+.5;q[0]*=1+(tx-1)*t;q[2]*=1+(tz-1)*t;const p=P.p(q);p.face=k;p.sign=[sx,sy,sz][k];return p};/* every corner of a bevel shades like the flat side it touches, so the edge rolls over softly */const side=[0,1,2].map(k=>[-1,1].map(e=>{const n=[0,0,0];n[k]=e;if(k===0)n[1]=-(tx-1)*H[0]/h;if(k===2)n[1]=-(tz-1)*H[2]/h;const l=Math.hypot(...n);return P.n(n.map(q=>q/l))})),nor=p=>side[p.face][p.sign>0?1:0];
+ const poly=pts=>{const a=pts[0],b=pts[1],e=pts[2],n=[(b[1]-a[1])*(e[2]-a[2])-(b[2]-a[2])*(e[1]-a[1]),(b[2]-a[2])*(e[0]-a[0])-(b[0]-a[0])*(e[2]-a[2]),(b[0]-a[0])*(e[1]-a[1])-(b[1]-a[1])*(e[0]-a[0])];if(n[0]*(a[0]-x)+n[1]*(a[1]-y)+n[2]*(a[2]-z)<0)pts=pts.slice().reverse();for(let i=1;i<pts.length-1;i++)this.tri(s,col,pts[0],pts[i],pts[i+1],nor(pts[0]),nor(pts[i]),nor(pts[i+1]))};
  for(let k=0;k<3;k++)for(const e of[-1,1]){const u=(k+1)%3,w2=(k+2)%3;poly([[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const g=[0,0,0];g[k]=e;g[u]=a;g[w2]=b;return v(...g,k)}))}
  if(c)for(let k=0;k<3;k++){const u=(k+1)%3,w2=(k+2)%3;for(const a of[-1,1])for(const b of[-1,1]){const g=e=>{const q=[0,0,0];q[k]=e;q[u]=a;q[w2]=b;return q};poly([v(...g(-1),u),v(...g(1),u),v(...g(1),w2),v(...g(-1),w2)])}}
  if(c)for(const a of[-1,1])for(const b of[-1,1])for(const e of[-1,1])poly([v(a,b,e,0),v(a,b,e,1),v(a,b,e,2)]);return this};
@@ -13,7 +13,7 @@ Geo.prototype.cbox=function(s,col,x,y,z,w,h,d,o={}){const B=this.bucket(s);(B.m|
 {const P=Geo.prototype,{rbox,loft,rod,ball,prism}=P;
  P.rbox=function(s,c,x,y,z,w,h,d,r,rot){if(Geo.mid){if(Math.max(w,h,d)<.05)return this;r=0}return rbox.call(this,s,c,x,y,z,w,h,d,r,rot)};
  P.loft=function(s,c,rings,o={}){if(Geo.mid)o={...o,seg:Math.max(6,Math.round((o.seg||10)*.55)),sub:1,folds:null};return loft.call(this,s,c,rings,o)};
- P.rod=function(s,c,a,b,r0,r1,seg=8){if(Geo.mid){if(Math.max(r0,r1)<.0075&&Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<.2)return this;seg=Math.min(seg,5)}return rod.call(this,s,c,a,b,r0,r1,seg)};
+ P.rod=function(s,c,a,b,r0,r1,seg=8){if(Geo.mid){if(Math.max(r0,r1)<.0075&&Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<.2)return this;seg=Math.min(seg,5)}else if(s!=='matte'&&Math.max(r0,r1)>.012)seg=Math.max(seg,r0>.02||r1>.02?24:16);return rod.call(this,s,c,a,b,r0,r1,seg)}// barrels and scopes are seen from a hand's width away;
  P.ball=function(s,c,x,y,z,a,b,d,o={}){if(Geo.mid){if(Math.max(a,b,d)<.018)return this;o={...o,rows:4,seg:7}}return ball.call(this,s,c,x,y,z,a,b,d,o)};
  P.prism=function(s,c,pts,t,x,bevel){if(Geo.mid&&t<.004)return this;return prism.call(this,s,c,pts,t,x,bevel)}}
 // ---- the parts bin ----
