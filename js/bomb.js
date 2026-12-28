@@ -91,14 +91,19 @@ const Bomb={
   // the bomb: carried, dropped or ticking
   if(c&&!c.set){if(c.by&&!c.by.alive){c.by=null;UI.feed('The bomb was dropped',false)}if(c.by){c.x=c.by.x;c.y=c.by.y;c.z=c.by.z}else for(const a of this.up('sep'))if(dist(a,c)<1.4){c.by=a;if(a===me)say('You have the bomb');else UI.feed(a.name+' picked up the bomb',false);break}}
   if(b.phase==='planted'){c.beep=(c.beep||0)-dt;if(c.beep<=0){c.beep=Math.max(.11,b.t/this.FUSE*.95+.08);c.lit=.09;const ear=G.spec?.alive?G.spec:me;Sound.tone(1480,.07,.22*clamp(1-dist(ear,c)/60,.06,1)*SAVE.sfx/100)}if(b.t<=0)this.blow()}
-  if(c)c.lit=(c.lit||0)-dt;
+  if(c){c.lit=(c.lit||0)-dt;if(c.burn<3)this.burn(c,dt)}
   const mil=this.up('mil').length,sep=this.up('sep').length;
   if(b.phase==='live'||b.phase==='buy'){if(!sep)this.finish('mil','Separatists eliminated');else if(!mil)this.finish('sep','Military eliminated');else if(b.phase==='live'&&b.t<=0)this.finish('mil','time ran out')}
   else if(b.phase==='planted'&&!mil)this.finish('sep','Military eliminated');
   else if(b.phase==='end'&&b.t<=0){if(Math.max(b.score.mil,b.score.sep)>=this.WIN){this.end();return}if(b.round===this.HALF)this.swapScore();this.round()}
   if(!me.alive&&!G.spec?.alive){G.spec=G.actors.find(a=>a.alive&&a.mate)||G.actors.find(a=>a.alive)||null;App.release();$('spectate').hidden=false;$('arena').classList.add('spectating');Buy.close()}
   this.draw();this.hud()},
- blow(){const c=G.bomb.c4;c.gone=true;Sound.boom(c);Sound.noise(120,1.8,1.6);View.boom({x:c.x,y:c.y+1,z:c.z},16);View.boom({x:c.x,y:c.y+3,z:c.z},9);this.finish('sep','the bomb went off',this.PAY.bomb);
+// The fireball: solid cartoon puffs that burst out, climb and turn from white hot to orange to smoke, then shrink away.
+ burn(c,dt){const V=View;c.burn+=dt;let g=this.fire;if(!g||g.parent!==V.scene){g=this.fire=new THREE.Group();for(let i=0;i<34;i++)g.add(new THREE.Mesh(V.geo.ball,new THREE.MeshBasicMaterial()));V.scene.add(g)}
+  g.visible=c.burn<2.6;g.position.set(c.x,c.y,c.z);const hot=[[1,.97,.8],[1,.74,.22],[.95,.36,.08],[.3,.24,.21],[.17,.16,.16]];
+  g.children.forEach((m,i)=>{const ring=i%2,t=(c.burn-i*.012)/(1.25+(i%7)*.19),k=clamp(t,0,1),o=1-Math.pow(1-k,4),q=i*2.4,r=(ring?8.5:3.2)*o*(.7+.3*Math.sin(i*7)),z=(k<.12?k/.12:1)*(1-Math.pow(k,3)),h=Math.min(3.99,k*(ring?6.5:5)),n=h|0,u=h-n;
+   m.visible=t>0&&t<1;m.position.set(Math.cos(q)*r,(ring?.8+k*3:1.5+o*(3+i*.28)+k*2),Math.sin(q)*r);m.scale.setScalar(Math.max(.01,z*(ring?2.3:3.3)*(.8+.35*Math.sin(i*5))));m.material.color.setRGB(...hot[n].map((v,e)=>v+(hot[n+1][e]-v)*u))})},
+ blow(){const c=G.bomb.c4;c.gone=true;Sound.boom(c);Sound.noise(120,1.8,1.6);c.burn=0;this.finish('sep','the bomb went off',this.PAY.bomb);
   // It goes through walls and fades out over 44 m; armour takes half.
   for(const a of G.actors){const d=dist(a,c);if(a.alive&&d<44)damage(a,500*Math.pow(1-d/44,2)*(a.sh>0?.5:1),null,false,true)}},
  // ---- planting and defusing: stand still until it is done ----
@@ -145,7 +150,7 @@ const Bomb={
  // ---- the bomb itself, and the numbers on screen ----
  draw(){const b=G.bomb,c=b.c4,V=View;if(!V.scene)return;if(!this.model||this.model.parent!==V.scene){const g=this.model=new THREE.Group(),box=(col,x,y,z,w,h,d)=>V.part('box',V.flat(col),x,y,z,w,h,d,g);V.scene.add(g);box('#3c4035',0,.07,0,.42,.14,.28);for(const x of[-.13,0,.13])box('#b5452f',x,.15,0,.1,.06,.26);box('#1a1d22',.02,.19,.02,.18,.05,.14);this.lamp=box('#ff3b30',-.12,.2,.07,.05,.05,.05);box('#e8c53a',.12,.19,-.05,.02,.02,.2)}
   const g=this.model,p=c?.by,eyes=p===G.me&&(SAVE.view==='first');g.visible=!!c&&!c.gone&&!eyes;if(!g.visible)return;
-  if(p){const k=p.crouch?.85:1.12;g.position.set(p.x-Math.sin(p.yaw)*.44,p.y+k,p.z-Math.cos(p.yaw)*.44);g.rotation.set(Math.PI/2,p.yaw,0,'YXZ')}else{g.position.set(c.x,World.ground(c.x,c.y+.5,c.z,.2)+.01,c.z);g.rotation.set(0,.4,0)}this.lamp.visible=!c.set||c.lit>0},
+  if(p){const k=p.crouch?.85:1.12;g.position.set(p.x-Math.sin(p.yaw)*.37,p.y+k,p.z-Math.cos(p.yaw)*.37);g.rotation.set(Math.PI/2,p.yaw,0,'YXZ')}else{g.position.set(c.x,World.ground(c.x,c.y+.5,c.z,.2)+.01,c.z);g.rotation.set(0,.4,0)}this.lamp.visible=!c.set||c.lit>0},
  money:n=>'$'+n.toLocaleString('en-US'),
  hud(make){let h=$('bombhud');if(!h){h=UI.el('div');h.id='bombhud';h.className='hud';for(const k of['mil','time','sep','cash','task']){const s=UI.el(k==='mil'||k==='sep'?'b':'span');s.className=k;h.append(s)}$('arena').append(h)}
   const b=G.bomb,me=G.me,[mil,time,sep,cash,task]=h.children,put=(e,t)=>{if(e.textContent!==t)e.textContent=t},t=Math.ceil(Math.max(0,b.t)),s=this.side(me);h.className='hud '+s+' '+b.phase;
@@ -154,13 +159,17 @@ const Bomb={
 };
 // ---- the shop ----
 const Buy={on:false,
+ // the gear has no 3D model, so it gets a drawing
+ ART:(()=>{const vest='<path d="M20 5l5-2c1 6 13 6 14 0l5 2c0 8 2 11 6 14l-2 25H16l-2-25c4-3 6-6 6-14z" fill="#6f7650"/><path d="M19 24h26v16H19z" fill="#565c3e"/><path d="M21 27h6v10h-6zM29 27h6v10h-6zM37 27h6v10h-6z" fill="#7f875d"/><path d="M26 14h12v5H26z" fill="#8fb4d8"/>';return{vest,
+  full:'<g transform="translate(-9 6) scale(.88)">'+vest+'</g><path d="M36 21c-1-12 6-18 13-18s14 6 13 18l-4 1v5h-4v-6H40z" fill="#7f875d"/><path d="M36 21c8-3 18-3 26 0l-4 1H40z" fill="#4a5036"/>',
+  kit:'<g fill="none" stroke-linecap="round" stroke-width="6"><path d="M12 42C16 30 24 26 31 22" stroke="#d8482f"/><path d="M18 46C26 40 28 30 32 23" stroke="#b5371f"/></g><path d="M29 24l14-17c4 1 5 4 4 7L34 27z" fill="#c3cad2"/><path d="M29 20l22-7c3 3 2 6 0 8l-18 5z" fill="#98a2ad"/><circle cx="32" cy="23" r="3" fill="#4a525b"/>'}})(),
  open(){if(!G.bomb||!Bomb.canBuy(G.me))return;this.on=true;App.release();this.show();$('buymenu').hidden=false;document.exitPointerLock?.()},
  close(){if(!this.on)return;this.on=false;$('buymenu').hidden=true;PC.lock()},
  show(){let m=$('buymenu');const el=UI.el.bind(UI),me=G.me;if(!m){m=el('div');m.id='buymenu';m.className='ui';m.hidden=true;$('arena').append(m)}
   const head=el('header'),x=el('button','Done','ghost'),grid=el('div','','buygrid');x.onclick=()=>this.close();head.append(el('h2','Buy'),el('b',Bomb.money(me.cash)),x);
-  const card=(id,name,sub,img)=>{const b=el('button'),no=Bomb.why(me,id);b.disabled=!!no;if(img){const i=el('img');i.src=UI.icon(img,0);i.alt='';b.append(i)}b.append(el('b',name),el('span',Bomb.money(Bomb.cost(id))),el('small',no||sub));b.onclick=()=>{if(Bomb.buy(me,id))this.show()};return b};
+  const card=(id,name,sub)=>{const b=el('button'),no=Bomb.why(me,id),i=el('img');b.disabled=!!no;i.src=this.ART[id]?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">'+this.ART[id]+'</svg>'):UI.icon(id,0);i.alt='';b.append(i);b.append(el('b',name),el('span',Bomb.money(Bomb.cost(id))),el('small',no||sub));b.onclick=()=>{if(Bomb.buy(me,id))this.show()};return b};
   const kind=id=>({knife:'knife',smg:'SMG',launcher:'grenade'})[classOf(id)]||classOf(id);
-  grid.append(...Object.keys(Bomb.GEAR).map(id=>card(id,Bomb.GEAR[id][0],Bomb.GEAR[id][2])),...Object.keys(Bomb.PRICE).sort((a,b)=>Bomb.cost(a)-Bomb.cost(b)).map(id=>card(id,WEAPONS[id].n,id==='grenade'?'Carry up to 2':kind(id)+' · kill pays $'+Bomb.KILL[classOf(id)],id)));
+  grid.append(...Object.keys(Bomb.GEAR).map(id=>card(id,Bomb.GEAR[id][0],Bomb.GEAR[id][2])),...Object.keys(Bomb.PRICE).sort((a,b)=>Bomb.cost(a)-Bomb.cost(b)).map(id=>card(id,WEAPONS[id].n,id==='grenade'?'Carry up to 2':kind(id)+' · kill pays $'+Bomb.KILL[classOf(id)])));
   m.replaceChildren(head,grid)}};
 
 // ---- plugging into the game ----
@@ -177,7 +186,7 @@ const Buy={on:false,
  const think=Bots.think;Bots.think=function(a){think.call(this,a);if(on())Bomb.think(a)};
  const brain=Bots.update;Bots.update=function(a,dt){if(on()){if(G.bomb.phase==='buy'){moveActor(a,0,0,{},dt);return}
    // Someone in the middle of planting or defusing looks up only when shot at with time to spare.
-   if(a.task){if(a.bot.hurt>3.6&&a.task.left>1.5&&(G.bomb.phase!=='planted'||G.bomb.t-a.task.left>4))a.task=null;else{moveActor(a,0,0,{crouch:true},dt);return}}}brain.call(this,a,dt)};
+   if(a.task){if(a.bot.hurt>3.6&&a.task.left>1.5&&(G.bomb.phase!=='planted'||G.bomb.t-a.task.left>4))a.task=null;else{moveActor(a,0,0,{crouch:true},dt);a.pitch=-.9;return}}}brain.call(this,a,dt)};
  const usable=Match.usable;Match.usable=function(){if(!on())return usable.call(this);const me=G.me;if(!me.alive||Buy.on||me.task)return null;if(Bomb.canPlant(me))return{icon:'pickup',label:'Plant the bomb',run:()=>Bomb.start(me)};if(Bomb.canDefuse(me))return{icon:'pickup',label:'Defuse ('+(me.kit?Bomb.KIT:Bomb.DEFUSE)+' s)',run:()=>Bomb.start(me)};
   return usable.call(this)||(Bomb.canBuy(me)?{icon:'trade',label:'Buy weapons',run:()=>Buy.open()}:null)};
  const tool=Shop.tool;Shop.tool=function(a){return on()&&App.running?'pickaxe-knife':tool.call(this,a)};
