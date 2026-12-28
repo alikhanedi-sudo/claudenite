@@ -15,9 +15,9 @@ body.full{padding:0}body.full #arena{width:100cqw;height:100cqh;border-radius:0}
 canvas{display:block}#arena>canvas:first-child{position:absolute;inset:0;width:100%;height:100%}
 .hud{position:absolute;pointer-events:none;text-shadow:0 1px 3px #000;font-weight:800;font-size:calc(clamp(9px,3.6cqh,15px) * var(--hud));font-variant-numeric:tabular-nums}
 .menu #usebtn,.menu .hud,.menu .act,.menu #mini,.menu #hotbar,.menu #compass,.menu #cross{display:none!important}
-#vignette,#hurt,#stormfx,#scope{position:absolute;inset:0;pointer-events:none}
+#vignette,#hurt,#flashed,#stormfx,#scope{position:absolute;inset:0;pointer-events:none}
 #vignette{box-shadow:inset 0 0 18cqh #0007}
-#hurt{opacity:0;box-shadow:inset 0 0 14cqh #e5383b}
+#flashed{opacity:0}#hurt{opacity:0;box-shadow:inset 0 0 14cqh #e5383b}
 #stormfx{opacity:0;will-change:opacity;background:radial-gradient(ellipse at center,#7a35e80d 34%,#7a35e866 68%,#5b17d4d9 100%)}
 #scope{background:radial-gradient(circle,transparent 0 44cqh,#000 44.5cqh)}#scope::before,#scope::after{content:"";position:absolute;background:#000;left:50%;top:6%;width:1px;height:88%}#scope::after{left:25%;top:50%;width:50%;height:1px}
 #arrow{position:absolute;left:50%;top:50%;width:0;height:0}#arrow::before{content:"";position:absolute;left:-12px;top:-24cqh;border:12px solid transparent;border-bottom:18px solid #ff4d4d;border-top:0}
@@ -155,7 +155,7 @@ body.pc #stats,body.pc #feed{top:2cqh}body.pc #feed{top:8cqh}
 </style>
 <link rel="stylesheet" href="css/lobby.css"><link rel="stylesheet" href="css/catalog.css">
 <div id="wrap"><div id="arena" class="menu">
-<div id="vignette"></div><div id="stormfx"></div><div id="hurt"></div><div id="scope" hidden></div><div class="hud" id="arrow" style="display:none"></div><div id="blips"></div>
+<div id="vignette"></div><div id="stormfx"></div><div id="flashed"></div><div id="hurt"></div><div id="scope" hidden></div><div class="hud" id="arrow" style="display:none"></div><div id="blips"></div>
 <div id="cross"></div><div id="goplane" hidden><b>Board the plane</b><span id="godist"></span><i id="goarrow">▼</i></div><div id="tags" hidden></div><div id="ping" hidden><b></b><i></i></div><div id="guide" hidden role="status"><span id="guidetext"></span><button id="guidex">Skip tips</button><i><u id="guidebar"></u></i></div><div id="squad" class="hud" hidden></div><div class="hud" id="pops"></div><div class="hud" id="marker" style="opacity:0"><svg viewBox="-20 -20 40 40" aria-hidden="true"><path class="edge" d="M-16-16-7-7M16-16 7-7M-16 16-7 7M16 16 7 7"/><path d="M-16-16-7-7M16-16 7-7M-16 16-7 7M16 16 7 7"/></svg></div><div class="hud" id="kobox" style="opacity:0"></div>
 <canvas id="compass" width="360" height="30"></canvas><div class="hud" id="timer"></div><div class="hud" id="safe" hidden><span id="safearrow">▲</span><span id="safedist"></span></div><div class="hud" id="stats"></div><div class="hud" id="feed" aria-live="polite"></div><div class="hud" id="toast"></div>
 <div class="hud" id="netrace" hidden></div><div class="hud" id="runhud"><span id="rlevel"></span><b id="rtime"></b><span id="rdeaths"></span><div><i id="rbar"></i></div></div>
@@ -180,7 +180,7 @@ body.pc #stats,body.pc #feed{top:2cqh}body.pc #feed{top:8cqh}
 <button id="go"><span>Play</span></button></section></div>
 <div id="modepick" class="ui over" hidden role="dialog" aria-label="Choose a game mode"><header><h2>Choose a game mode</h2><button id="modex" class="ghost">Done</button></header><div id="modes"><section class="two"><h3>Battle</h3><button data-mode="br"></button><button data-mode="bomb"></button></section><section><h3>Fun</h3><button data-mode="deathrun"></button></section><section><h3>Creative</h3><button data-mode="creative"></button></section></div>
 <div id="modeset"><button id="zerosw" class="switch" role="switch" hidden><i></i><span><b>Zero Build</b>No building. A recharging overshield and more cover.</span></button><div id="teamopts" class="row" role="group" aria-label="Team size" hidden></div><div id="runopts" hidden><label><span id="rcount">10 levels</span><input type="range" id="rlevels" min="10" max="100" step="10" aria-label="Number of levels"></label><div class="row"><button data-diff="easy">Easy</button><button data-diff="normal">Normal</button><button data-diff="hard">Hard</button></div><span id="runbest"></span></div>
-<div id="maps" hidden><button data-map="flat">Free build</button><button data-map="range">Aim range</button><button data-map="island">Island</button><button data-map="slot1">Load 1</button><button data-map="slot2">Load 2</button><button data-map="slot3">Load 3</button><button id="mapitems">Weapon loadout</button><p id="mapnote"></p></div><p id="modetext"></p><button id="modego"><span>Play now</span></button></div></div>
+<div id="maps" hidden><button data-map="flat">Free build</button><button data-map="range">Aim range</button><button data-map="island">Island</button><button data-map="slot1">Load 1</button><button data-map="slot2">Load 2</button><button data-map="slot3">Load 3</button><button id="mapitems">Weapon loadout</button><p id="mapnote"></p></div><div id="bombmaps" role="group" aria-label="Map" hidden></div><p id="modetext"></p><button id="modego"><span>Play now</span></button></div></div>
 <div id="catalog" hidden role="dialog" aria-label="All items"><p id="cnote" role="status"></p></div><div id="drop" class="ui" hidden></div><div id="dialog" class="ui over" hidden role="dialog"></div>
 <div id="loading" class="ui" hidden><img id="loadart" alt=""><div><b id="loadname"></b><span id="loadtip"></span><i><u></u></i></div></div>
 <div class="sheet" id="bag" hidden><b>Inventory</b><div id="items"></div><button id="bagx">Close</button></div>
@@ -223,7 +223,7 @@ body.pc #stats,body.pc #feed{top:2cqh}body.pc #feed{top:8cqh}
 <script src="js/zipline.js"></script><script src="js/cross.js"></script><script src="js/revive.js"></script><script src="js/settings.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/pc.js"></script><script src="js/spawn.js"></script><script src="js/progress.js"></script><script src="js/lobby.js"></script>
-<script src="js/stances.js"></script><script src="js/catalog.js"></script><script src="js/devlog.js"></script><script src="js/accounts.js"></script><script src="js/qol.js"></script><script src="js/ranks.js"></script><script src="js/relay.js"></script><script src="js/p2p.js"></script><script src="js/online.js"></script><script src="js/teams.js"></script><script src="js/doors.js"></script><script src="js/main.js"></script><script src="js/bomb.js"></script>
+<script src="js/stances.js"></script><script src="js/catalog.js"></script><script src="js/devlog.js"></script><script src="js/accounts.js"></script><script src="js/qol.js"></script><script src="js/ranks.js"></script><script src="js/relay.js"></script><script src="js/p2p.js"></script><script src="js/online.js"></script><script src="js/teams.js"></script><script src="js/doors.js"></script><script src="js/main.js"></script><script src="js/bomb.js"></script><script src="js/bombmaps.js"></script><script src="js/bombart.js"></script><script src="js/nades.js"></script>
 
 
 </body></html>

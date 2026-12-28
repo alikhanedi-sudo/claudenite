@@ -39,7 +39,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   if(live){$('paused').hidden=false}else{$('arena').classList.add('menu');Lobby.go('settings');Settings.open('Touch')}},
  fullscreen(){const on=document.body.classList.toggle('full'),el=document.documentElement;try{const p=on?(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el):document.fullscreenElement&&document.exitFullscreen();p?.catch?.(()=>{})}catch(e){}},
  jump(){if(!this.running)return;if(G.me.st==='ship'){if(G.ship.d>50&&!G.boot?.hit)Match.leap(G.me)}else this.jumpQ=true},
- aim(){const w=spec(G.me);G.piece=null;if(w&&!w.melee&&w.spread!==undefined)G.aim=!G.aim},
+ aim(){const w=spec(G.me);G.piece=null;if(w?.thrown&&!w.push){this.soft=true;attack(G.me,this.aimDir());this.soft=false}/* only snipers have a scope to look through in Bomb Defusal */else if(w&&(!G.bomb||w.scope)&&!w.melee&&w.spread!==undefined)G.aim=!G.aim},
  piece(type){if(!G.rules.build)return;if(G.piece===type){G.piece=null;return}G.piece=type;G.aim=false;this.fire=false},
  slot(i){if(!this.running)return;Emotes.stop();G.piece=null;equip(G.me,i)},
  use(down){if(!this.running)return;const u=Match.usable();if(!u)return;if(u.hold){this.holding=down!==false;this.holdT=0}else if(down!==false)u.run()},
@@ -94,7 +94,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
  assist(dt){const me=G.me,w=spec(me),active=G.aim||this.fire||this.keys[SAVE.keys.fire]||SAVE.auto;$('cross').classList.remove('on');if(me.st||G.car||!w||w.melee||w.spread===undefined)return;
   const c=View.cam.position,f=dirOf(G.yaw+Recoil.side,G.pitch+Recoil.up);let best=null,ba=G.aim?.09:.14,range=0;const limit=this.assistReach();
   for(const q of G.actors){if(q===me||!q.alive||q.st||q.mate||dist(q,me)>limit)continue;const x=q.x-c.x,y=q.y+tall(q)*.7-c.y,z=q.z-c.z,l=Math.hypot(x,y,z);if(l>(w.range||60))continue;const a=Math.acos(clamp((x*f.x+y*f.y+z*f.z)/l,-1,1));
-   if(a<ba){const ex=q.x-me.x,ey=q.y+tall(q)*.7-me.y-eye(me),ez=q.z-me.z,el=Math.hypot(ex,ey,ez);if(World.ray(me.x,me.y+eye(me),me.z,ex/el,ey/el,ez/el,el).t>=el-.5){ba=a;best={x:x/l,y:y/l,z:z/l};range=el}}}
+   if(a<ba){const ex=q.x-me.x,ey=q.y+tall(q)*.7-me.y-eye(me),ez=q.z-me.z,el=Math.hypot(ex,ey,ez);if(World.ray(me.x,me.y+eye(me),me.z,ex/el,ey/el,ez/el,el).t>=el-.5&&!Nades.hides(me.x,me.y+eye(me),me.z,q.x,q.y+1.2,q.z)){ba=a;best={x:x/l,y:y/l,z:z/l};range=el}}}
   if(!best)return;$('cross').classList.add('on');
   const reach=w.speed?0:w.pellets?w.falloff[1]:w.range*.9;this.onTarget=ba<(G.aim?.035:.06)&&range<reach;if(!active)return;
   const k=Math.min(1,dt*(G.aim?5:3.5)*SAVE.assistStrength/100*clamp((limit-range)/(limit*.2),.15,1));G.yaw=turnTo(G.yaw,Math.atan2(best.x,best.z)-Recoil.side,k);G.pitch+=(Math.asin(best.y)-Recoil.up-G.pitch)*k},

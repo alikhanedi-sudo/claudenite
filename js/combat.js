@@ -126,7 +126,7 @@ const dirOf=(yaw,pitch)=>({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:M
 // how wide the next shot can land; the dynamic crosshair shows the same number
 // How far a shot may stray. Standing or crouched it is tight. Moving opens it, as in CS:GO: up to about a third of walking speed costs nothing,
 // so stop (or tap the opposite key) before you fire. Running and jumping shots go wide. Bots keep a simpler rule: their aim has errors of its own.
-function coneOf(a,w,aiming){const speed=Math.hypot(a.vx,a.vz),still=((aiming&&w.adsSpread!==undefined?w.adsSpread:w.spread*(aiming?.45:1))+a.bloom*(aiming?.5:1))*(a.crouch?.7:1);
+function coneOf(a,w,aiming){aiming=aiming||!!G.bomb&&a===G.me&&!w.scope;/* nobody aims there, so the gun is steady without it */const speed=Math.hypot(a.vx,a.vz),still=((aiming&&w.adsSpread!==undefined?w.adsSpread:w.spread*(aiming?.45:1))+a.bloom*(aiming?.5:1))*(a.crouch?.7:1);
  if(a!==G.me)return still*(a.air>0?2.2:speed>2?1+(w.move??1)*.6:1);
  const walk=clamp((speed/5.8-.34)/.61,0,1),run=clamp((speed-6)/3.2,0,1);return still+(w.move??1)*(w.pellets?.35:1)*(aiming&&!w.scope?.6:1)*(walk*.028+run*.05+(a.air>.05?.06:0))}
 function startReload(a){const it=held(a),w=spec(a);if(a.down||!it||!w||!w.mag||a.reload||it.clip>=w.mag||!a.ammo[w.ammo])return;a.reload=w.reload*RARITY[it.r].rel;Sound.reload(a===G.me?null:a)}
@@ -150,20 +150,20 @@ function attack(a,aim){
  const w=WEAPONS[it.id],me=a===G.me,o={x:a.x,y:a.y+eye(a),z:a.z};
  if(HEALS[it.id]){const h=HEALS[it.id],have=h.hp?a.hp:a.sh;if(a.use)return;if(have>=h.cap){if(me){say('Already at '+h.cap);a.cd=.8}return}a.use=h.time;return}
  if(w.melee){a.cd=w.rate;a.swing=.3;a.strike={t:Rig.STRIKE,aim};a.bite=false;Sound.noise(700,.12,.2,me?null:a);return}
- if(w.thrown){a.cd=w.rate;G.shots.push({x:o.x,y:o.y,z:o.z,vx:aim.x*22,vy:aim.y*22+4,vz:aim.z*22,by:a,dmg:w.dmg,splash:w.splash,...w.push?{fuse:5,hurl:w}:{fuse:2.2,bounce:true}});if(!free&&--it.n<=0){a.slots[a.sel]=null;a.sel=0}Sound.click(me?null:a);return}
+ if(w.thrown){a.cd=w.rate;/* the aim button makes it a short, soft throw */const v=me&&App.soft?10:22;G.shots.push({x:o.x,y:o.y,z:o.z,vx:aim.x*v,vy:aim.y*v+(v>10?4:2.5),vz:aim.z*v,by:a,id:it.id,dmg:w.dmg,splash:w.splash,...w.push?{fuse:5,hurl:w}:{fuse:w.fuse||2.2,bounce:!w.burst,pop:w.pop}});if(!free&&--it.n<=0){a.slots[a.sel]=null;a.sel=0}Sound.click(me?null:a);return}
  if(it.clip<=0){startReload(a);a.cd=.25;return}
  if(a.reload){if(w.perShell&&it.clip>0)a.reload=0;else return}
  if(!free)it.clip--;a.cd=w.rate+Math.min(0,a.cd);/* what a slow frame overshot counts towards the next shot */a.flash=.06;Sound.shot(w,me?null:a);if(!Spawn.on)Bots.hear(a);
  const aiming=me&&G.aim,rar=RARITY[it.r];
- let spread=coneOf(a,w,aiming);
+ let spread=coneOf(a,w,aiming)+(G.bomb?Bomb.far(o,aim,w,aiming):0);
  if(a.bot)spread+=a.bot.err*(a.bot.steady||1);
  a.bloom=Math.min(.05,a.bloom+w.bloom);
  if(w.speed){G.shots.push({x:o.x,y:o.y,z:o.z,vx:aim.x*w.speed,vy:aim.y*w.speed,vz:aim.z*w.speed,by:a,dmg:w.dmg*rar.dmg,splash:w.splash,fuse:5,rocket:!w.lob,lob:!!w.lob})}
  else{
   for(let i=0;i<(w.pellets||1);i++){const d={x:aim.x+R(-spread,spread),y:aim.y+R(-spread,spread),z:aim.z+R(-spread,spread)},l=Math.hypot(d.x,d.y,d.z);d.x/=l;d.y/=l;d.z/=l;
-   const h=trace(o,d,w.range,a),end={x:o.x+d.x*h.t,y:o.y+d.y*h.t,z:o.z+d.z*h.t},fall=fadeOf(w,h.t);
-   View.tracer(a,end,it.r);
-   if(h.who){damage(h.who,w.dmg*rar.dmg*fall*(h.head?w.head:1)*(a.bot?G.botDmg:1),a,h.head);View.puff(end.x,end.y,end.z,0xb3261e)}else if(h.t<w.range){View.puff(end.x,end.y,end.z,h.box?0xd9c8a0:0x8a7a55);if(me&&Chips.list.length<60)for(let k=0;k<3;k++)Chips.list.push({x:end.x,y:end.y,z:end.z,vx:-d.x*R(1,3)+R(-1.5,1.5),vy:-d.y*2+R(.3,2),vz:-d.z*R(1,3)+R(-1.5,1.5),a:R(0,6),b:R(0,6),w:R(-9,9),k:.05,l:.09,t:0,life:R(.2,.4)});if(h.box)hurtBox(h.box,w.dmg*.35,a,w.dmg*rar.dmg*fall)}}}
+   const h=trace(o,d,w.range,a),end={x:o.x+d.x*h.t,y:o.y+d.y*h.t,z:o.z+d.z*h.t},fall=G.bomb?Bomb.fade(it.id,h.t):fadeOf(w,h.t);
+   View.tracer(a,end,it.r);Nades.pierce(o,end);
+   if(h.who){const at=G.bomb?Bomb.wound(h.who,end,it.id):{k:h.head?w.head:1,head:h.head};damage(h.who,w.dmg*rar.dmg*fall*at.k*(a.bot?G.botDmg:1),a,at.head,false,at.part);View.puff(end.x,end.y,end.z,0xb3261e)}else if(h.t<w.range){View.puff(end.x,end.y,end.z,h.box?0xd9c8a0:0x8a7a55);if(me&&Chips.list.length<60)for(let k=0;k<3;k++)Chips.list.push({x:end.x,y:end.y,z:end.z,vx:-d.x*R(1,3)+R(-1.5,1.5),vy:-d.y*2+R(.3,2),vz:-d.z*R(1,3)+R(-1.5,1.5),a:R(0,6),b:R(0,6),w:R(-9,9),k:.05,l:.09,t:0,life:R(.2,.4)});if(h.box)hurtBox(h.box,w.dmg*.35,a,w.dmg*rar.dmg*fall)}}}
  if(me){if(!SAVE.lowShake)View.punch=Math.min(3.5,(View.punch||0)+.5+w.dmg*(w.pellets||1)*.012);
   // a brass casing flicks out to the right
   if(!SAVE.potato&&Chips.list.length<60){const rx=-Math.cos(G.yaw),rz=Math.sin(G.yaw);Chips.list.push({x:o.x+rx*.22+aim.x*.55,y:o.y-.2,z:o.z+rz*.22+aim.z*.55,vx:rx*R(1.8,2.6),vy:R(.6,1.4),vz:rz*R(1.8,2.6),a:R(0,6),b:R(0,6),w:R(9,16),k:.035,l:.075,t:0,life:.4})}}
@@ -213,7 +213,7 @@ function tickShots(dt){
   else{s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;
    // Rays skip the first bit of open ground, so check it here. A gravity bomb goes off on water too.
    const g=Math.max(World.height(s.x,s.z),s.hurl?WATER:-1e9);if(s.y<g){s.y=g+.05;if(s.bounce){s.vx*=.5;s.vz*=.5;s.vy=Math.abs(s.vy)*.35}else s.fuse=0}}
-  if(s.fuse<=0){if(s.hurl)s.armed=0;else{s.done=true;explode(s,s.dmg,s.splash,s.by)}}}
+  if(s.fuse<=0){if(s.hurl)s.armed=0;else{s.done=true;s.pop?Nades[s.pop](s,s.by):explode(s,s.dmg,s.splash,s.by)}}}
  G.shots=G.shots.filter(s=>!s.done)}
 // Building snaps to a world grid: 4 m cells, 3 m storeys. Walls stand on cell edges; floors and ramps fill a cell.
 const BCELL=4.8,BSTOREY=3.6,cellMid=v=>Math.floor(v/BCELL)*BCELL+BCELL/2;

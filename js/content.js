@@ -8,7 +8,7 @@
 // model, sound, hands and reload it borrows until its own are ready, so a new idea is playable straight away. See the bottom of this file.
 const Content={
  VAULT:[],
- STATUS:{live:'In rotation',crate:'Supply crates only',vaulted:'Vaulted',removed:'Removed',experimental:'Experimental'},
+ STATUS:{live:'In rotation',crate:'Supply crates only',vaulted:'Vaulted',removed:'Removed',bomb:'Bomb Defusal and Creative',experimental:'Experimental'},
  CATS:{rifle:'Assault Rifles',smg:'SMGs',shotgun:'Shotguns',sniper:'Snipers',pistol:'Pistols',explosive:'Explosives',healing:'Healing',consumable:'Consumables',utility:'Utilities',misc:'Miscellaneous'},
  ABOUT:{pickaxe:'Break walls, crates and trees, and gather wood. Always in your first slot.',pistol:'A tidy sidearm with quick shots and an easy kick.',deagle:'Seven heavy rounds. Hits like a rifle and kicks like one too.',smg:'Fast fire for rooms and corridors. Fades quickly with distance.',uzi:'The fastest gun around, with forty rounds to burn through up close.',
   rifle:'The all-rounder. Steady at medium range on full automatic.',fal:'One strong, accurate shot for every pull of the trigger.',m4:'Suppressed and precise, with no muzzle flash. Only comes out of supply crates.',shotgun:'Nine pellets a shot. Get close and make it count.',leveraction:'Scoped walnut carbine with spare rounds on the stock. Work the lever between shots, feed it one round at a time.',doublebarrel:'Two enormous shots, then it folds open to reload.',

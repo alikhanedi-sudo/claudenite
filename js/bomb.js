@@ -8,48 +8,20 @@ const Bomb={
  KILL:{knife:1600,smg:300,shotgun:500,rifle:200,sniper:100,pistol:300,launcher:300},
  PAY:{win:3250,bomb:3500,loss:[1400,1900,2400,2900,3400],plant:800,act:300},
  // id: [price, slot]. Better guns cost more. Nobody can buy a rocket launcher.
- PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],leveraction:[1800,1],fal:[2300,1],rifle:[2700,1],m4:[3100,1],svd:[3900,1],sniper:[4750,1],heavysniper:[5600,1],m79:[4200,1],grenade:[300,3]},
- GEAR:{vest:['Body armour',650,'50 shield'],full:['Full armour',1000,'100 shield'],kit:['Defuse kit',400,'Defuses in 5 s, not 10']},
+ PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],leveraction:[1800,1],fal:[2300,1],rifle:[2700,1],m4:[3100,1],svd:[3900,1],sniper:[4750,1],heavysniper:[5600,1],m79:[4200,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
+ // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.
+ PART:{foot:.8,leg:.85,arm:.9,pelvis:1,belly:1.2,chest:1.3,head:2},
+ // Kevlar covers everything but the legs, and the head only with a helmet. This much of a hit still gets through; half of the rest wears it out.
+ PIERCE:{pistol:.55,deagle:.9,smg:.62,shotgun:.55,rifle:.76,sniper:.97,knife:.85,blast:.6},
+ GEAR:{vest:['Kevlar',600,'Protects body and arms'],full:['Kevlar + helmet',1000,'Protects the head too'],kit:['Defuse kit',400,'Defuses in 5 s, not 10']},
  SIDES:{mil:{n:'Military',c:'#6fb1ff',wear:['mil1','mil2','mil3'],names:['Falcon','Bishop','Atlas','Hawk','Ranger Six','Mason']},sep:{n:'Separatists',c:'#ffb04a',wear:['sep1','sep2','sep3'],names:['Volk','Taras','Miro','Dasha','Koval','Zoran']}},
  other:s=>s==='mil'?'sep':'mil',
 
- // ---- the map: Saltgate, a walled market town. One letter is 4.5 m. ----
- // Three lanes with a connector to each site: a long one on the east (A), narrow lanes in the west (B) and the middle, which reaches both.
- C:4.5,X:172,Z:140,
- PLAN:['##########################','########MMMMMMMM##########','#####...MMMMMMMM....######','#####...............######','#####..####..####...######','#####..####..####...######','#.......###..###.........#','#.BBBB...........AAAA..c.#','#.BBBBc.###..###.AAAA....#','#.BBBB..###..###.AAAA.c..#','#c......###.c###....c....#',
-  '##.#####....########...###','##.####......#######...###','##..###..c...#######...###','###..##......####......###','###..........####..c...###','###..##..###...........###','####....####...........###','#####......SSSSSS....#####','#####......SSSSSS....#####','######...SSSSSSSSS..######','##########################'],
- at(c,r){return{x:this.X+(c+.5)*this.C,z:this.Z+(r+.5)*this.C}},
- cell(x,z){return[clamp(Math.floor((x-this.X)/this.C),0,25),clamp(Math.floor((z-this.Z)/this.C),0,21)]},
- letter(x,z){const[c,r]=this.cell(x,z);return this.PLAN[r][c]},
- open(c,r){const k=this.PLAN[r]?.[c];return!!k&&k!=='#'&&k!=='c'},
- spots(l){const out=[];this.PLAN.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(row[c]===l)out.push(this.at(c,r))});return out},
- generate(){const W=World,C=this.C,used=new Set(),y=2,big={hp:1e9},mats=['sandstone','sandstone','brick','concrete','siding'];
-  this.PLAN.forEach((row,r)=>{for(let c=0;c<26;c++){if(row[c]==='c'){const p=this.at(c,r),k=(c+r)%3;
-     if(k===0){W.add(p.x,y,p.z,2.6,1.35,2.6,'wood',big);W.add(p.x+.3,y+1.35,p.z-.3,1.2,1,1.2,'plank',big)}else if(k===1)W.vehicle('car',p.x,p.z,c%2);else{W.add(p.x-.7,y,p.z,1.5,1.4,3,'metal',big);W.add(p.x+.9,y,p.z+.4,1.3,1.1,1.8,'rust',big)}continue}
-    if(row[c]!=='#'||used.has(r*26+c))continue;
-    // one building for each block of wall, as wide and then as deep as it goes, but never a whole street long
-    let w=1,d=1;while(w<5&&row[c+w]==='#'&&!used.has(r*26+c+w))w++;while(d<4&&this.PLAN[r+d]&&[...Array(w).keys()].every(i=>this.PLAN[r+d][c+i]==='#'&&!used.has((r+d)*26+c+i)))d++;
-    for(let j=0;j<d;j++)for(let i=0;i<w;i++)used.add((r+j)*26+c+i);
-    this.house(this.X+c*C,this.Z+r*C,w*C,d*C,5.6+hash(c,r)*3.2,mats[hash(r,c)*mats.length|0],c,r,w,d)}});
-  for(const l of['A','B']){const s=this.spots(l),x0=Math.min(...s.map(p=>p.x))-C/2,x1=Math.max(...s.map(p=>p.x))+C/2,z0=Math.min(...s.map(p=>p.z))-C/2,z1=Math.max(...s.map(p=>p.z))+C/2,x=(x0+x1)/2,z=(z0+z1)/2;
-   for(const e of[z0,z1])W.trim(x,y,e,x1-x0,.03,.22,'sign');for(const e of[x0,x1])W.trim(e,y,z,.22,.03,z1-z0,'sign');
-   // the letter, painted on the ground
-   const bar=(a,b,w,d)=>W.trim(x+a,y,z+b,w,.035,d,'#a89c84'),q=2.2;bar(-q,0,.6,6);bar(0,0,q*2,.6);bar(q,l==='A'?0:1.5,.6,l==='A'?6:2.6);if(l==='B'){bar(q,-1.5,.6,2.4);bar(0,2.8,q*2,.6)}bar(0,-2.8,q*2,.6);
-   // cover on the site itself, clear of where the bomb goes down
-   W.add(x0+1.6,y,z1-1.5,2.2,1.35,1.3,'wood',big);W.add(x1-1.4,y,z0+2,1.3,1.35,2.6,l==='A'?'metal':'plank',big);W.add(x1-1.4,y+1.35,z0+1.4,1.2,1.05,1.2,'wood',big)}},
- house(x,z,w,d,h,mat,c,r,cw,cd){const W=World,y=2,cx=x+w/2,cz=z+d/2,T='trim';W.add(cx,y,cz,w,h,d,mat,{hp:1e9});W.feet.push([x,z,w,d,'#8d7550']);
-  for(const e of[-1,1]){W.trim(cx,y+h,cz+e*(d/2-.12),w+.2,.55,.3,mat);W.trim(cx+e*(w/2-.12),y+h,cz,.3,.55,d+.2,mat)}W.trim(cx,y+h,cz,w-.3,.06,d-.3,'roof');
-  if(hash(c+3,r)>.6)W.trim(cx+w*.2,y+h,cz-d*.15,1.5,1.3,1.5,'metal');
-  // windows, doors and awnings, only on the sides that face a street
-  const side=(i,j,px,pz,flat)=>{if(!this.PLAN[r+j]?.[c+i]||this.PLAN[r+j][c+i]==='#')return;const k=hash(c*7+i,r*5+j),out=(o,a,by,W1,H1,D1,m)=>W.trim(px+(flat?0:o),by,pz+(flat?o:0),flat?W1:D1,H1,flat?D1:W1,m),s=flat?(j<0?-1:1):(i<0?-1:1);
-   out(s*.03,0,y,this.C,.5,.1,'stone');if(k<.6){out(s*.04,0,y+3.3,1.3,1.4,.1,'dark');out(s*.06,0,y+3.15,1.6,.14,.22,T);out(s*.06,0,y+4.7,1.6,.14,.16,T)}if(k>.74){out(s*.04,0,y,1.5,2.35,.1,k>.87?'teal':'wood');out(s*.06,0,y+2.35,1.8,.16,.18,T)}if(k>.5&&k<.74)out(s*.5,0,y+2.65,2.6,.1,1,k>.62?'sign':'teal')};
-  for(let i=0;i<cw;i++){const px=x+(i+.5)*this.C;side(i,-1,px,z,true);side(i,cd,px,z+d,true)}for(let j=0;j<cd;j++){const pz=z+(j+.5)*this.C;side(-1,j,x,pz,false);side(cw,j,x+w,pz,false)}},
-
  // ---- finding the way for bots: shortest route over the plan, each bot with its own taste in lanes ----
- route(a,to){const[sc,sr]=this.cell(a.x,a.z),[gc,gr]=this.cell(to.x,to.z),D=new Float32Array(572).fill(1e9),from=new Int16Array(572).fill(-1),open=new Set(),L=a.lane||[1,1,1],g=gr*26+gc;let s=sr*26+sc;
-  D[g]=0;open.add(g);while(open.size){let k=-1,m=1e9;for(const q of open)if(D[q]<m){m=D[q];k=q}open.delete(k);if(k===s)break;const c=k%26,r=k/26|0;
-   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){if(!i&&!j||!(this.open(c+i,r+j)||(r+j)*26+c+i===s)||i&&j&&(!this.open(c+i,r)||!this.open(c,r+j)))continue;const n=(r+j)*26+c+i,cost=m+Math.hypot(i,j)*L[c+i<9?0:c+i<17?1:2];if(cost<D[n]){D[n]=cost;from[n]=k;open.add(n)}}}
-  const out=[];for(let k=from[s],i=0;k>=0&&i<200;i++,k=from[k])out.push(k===g?{x:to.x,z:to.z}:this.at(k%26,k/26|0));return out},
+ route(a,to){const[sc,sr]=this.cell(a.x,a.z),[gc,gr]=this.cell(to.x,to.z),W=this.W,n=W*this.H,D=new Float32Array(n).fill(1e9),from=new Int16Array(n).fill(-1),open=new Set(),L=a.lane||[1,1,1],g=gr*W+gc,s=sr*W+sc;
+  D[g]=0;open.add(g);while(open.size){let k=-1,m=1e9;for(const q of open)if(D[q]<m){m=D[q];k=q}open.delete(k);if(k===s)break;const c=k%W,r=k/W|0;
+   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){if(!i&&!j||!(this.open(c+i,r+j)||(r+j)*W+c+i===s)||i&&j&&(!this.open(c+i,r)||!this.open(c,r+j)))continue;const n=(r+j)*W+c+i,cost=m+Math.hypot(i,j)*L[Math.min(2,(c+i)/W*3|0)];if(cost<D[n]){D[n]=cost;from[n]=k;open.add(n)}}}
+  const out=[];for(let k=from[s],i=0;k>=0&&i<200;i++,k=from[k])out.push(k===g?{x:to.x,z:to.z}:this.at(k%W,k/W|0));return out},
  clear(a,p){const dx=p.x-a.x,dz=p.z-a.z,l=Math.hypot(dx,dz)||1,n=Math.ceil(l),ox=-dz/l*.7,oz=dx/l*.7;for(let i=1;i<=n;i++)for(const s of[-1,1])if(!this.open(...this.cell(a.x+dx*i/n+ox*s,a.z+dz*i/n+oz*s)))return false;return true},
  step(a,to){const path=this.route(a,to);let best=path[0]||to;for(const p of path){if(dist(a,p)>26||!this.clear(a,p))break;best=p}return{x:best.x,z:best.z}},
 
@@ -62,13 +34,14 @@ const Bomb={
  team:s=>G.actors.filter(a=>G.bomb.sides[a.team]===s),
  up(s){return this.team(s).filter(a=>a.alive)},
  // A new life: the free pistol and the knife. All money starts again at the beginning and at half time.
- fresh(a,money){a.slots=[{id:'pickaxe',r:0},null,{id:'pistol',r:0,clip:WEAPONS.pistol.mag},null,null,null];a.sel=2;a.sh=0;a.kit=false;if(money)a.cash=this.START},
+ fresh(a,money){a.slots=[{id:'pickaxe',r:0},null,{id:'pistol',r:0,clip:WEAPONS.pistol.mag},null,null,null];a.sel=2;a.sh=0;a.helmet=a.kit=false;if(money)a.cash=this.START},
  dress(){const n={mil:0,sep:0};for(const a of G.actors){const s=this.side(a),S=this.SIDES[s],i=n[s]++;a.outfit=S.wear[i%3];a.wearN=100+i%3+(s==='sep'?3:0);if(a.bot)a.name=S.names[i]}},
  round(first){const b=G.bomb;b.round++;b.phase='buy';b.t=this.BUY;b.c4=null;b.blown=false;b.plan=pick(['A','B']);for(const l of G.loot){l.gone=true;View.removeLoot(l)}G.loot=[];G.shots=[];
   const swap=b.round===this.HALF+1;if(swap){b.sides={1:b.sides[2],2:b.sides[1]};b.lost={mil:0,sep:0};this.dress()}
+  const face={},site=this.spots(pick(['A','B']))[5];for(const[s,l]of[['mil','M'],['sep','S']]){const p=this.spots(l)[8],way=this.route(p,site),n=way[Math.min(3,way.length-1)];face[s]=Math.atan2(n.x-p.x,n.z-p.z)}
   const place={mil:shuffled(this.spots('M'),Math.random),sep:shuffled(this.spots('S'),Math.random)};
   G.actors.forEach((a,i)=>{const s=this.side(a),p=place[s].pop(),dead=!a.alive;if(dead||swap)this.fresh(a,swap);
-   Object.assign(a,{x:p.x,z:p.z,y:2,vx:0,vy:0,vz:0,hp:100,alive:true,st:null,down:false,yaw:s==='mil'?0:Math.PI,pitch:0,reload:0,use:0,cd:0,bloom:0,task:null,slide:0,mantle:null,crouch:false,emote:null,stamina:100,ammo:{light:120,medium:90,shells:24,heavy:20,rockets:3}});
+   Object.assign(a,{x:p.x,z:p.z,y:World.height(p.x,p.z),vx:0,vy:0,vz:0,hp:100,alive:true,st:null,down:false,yaw:face[s],pitch:0,reload:0,use:0,cd:0,bloom:0,task:null,slide:0,mantle:null,crouch:false,emote:null,stamina:100,ammo:{light:120,medium:90,shells:24,heavy:20,rockets:3}});
    for(const it of a.slots)if(it&&WEAPONS[it.id]?.mag)it.clip=WEAPONS[it.id].mag;
    if(a.bot){Object.assign(a.bot,{mode:'idle',goal:null,target:null,last:null,path:null,cover:null,hold:0,seen:0,box:null,reactTo:null,rush:null,siege:null});a.lane=[R(.6,1.7),R(.7,1.7),R(.6,1.7)];a.post=i%2?'A':'B';this.botBuy(a)}
    if(!first&&(dead||swap)&&View.actors[i]){const old=View.actors[i],made=View.made;View.scene.remove(old.o);View.made=old.n;View.actors[i]=View.fighter(a);View.made=made}});
@@ -83,7 +56,7 @@ const Bomb={
  // The score belongs to a team; sides trade places at half time.
  swapScore(){const s=G.bomb.score;[s.mil,s.sep]=[s.sep,s.mil]},
  end(){const b=G.bomb,s=this.side(G.me),won=b.score[s]>b.score[this.other(s)];b.over=true;G.phase='over';SAVE.played++;if(won){SAVE.wins++;SAVE.coins+=PAY.win}Rank.gain((won?400:150)+G.me.kos*20);store();App.finish();$('spectate').hidden=true;
-  $('rtitle').textContent=won?'Victory!':'Defeat';$('rtitle').className=won?'win':'';$('rmsg').textContent='Bomb Defusal · '+b.score[s]+' to '+b.score[this.other(s)]+' · '+G.me.kos+' KOs'+(won?' · +'+PAY.win+' coins':'');$('results').hidden=false},
+  $('rtitle').textContent=won?'Victory!':'Defeat';$('rtitle').className=won?'win':'';$('rmsg').textContent='Bomb Defusal · '+this.map.n+' · '+b.score[s]+' to '+b.score[this.other(s)]+' · '+G.me.kos+' KOs'+(won?' · +'+PAY.win+' coins':'');$('results').hidden=false},
  update(dt){const b=G.bomb,me=G.me,c=b.c4;if(b.over)return;b.t-=dt;
   for(const a of G.actors){if(!a.alive)continue;if(a.bot)Bots.update(a,dt);tickActor(a,dt);if(a.task)this.work(a,dt)}
   tickShots(dt);Match.pickups(dt);for(const l of G.loot)if(l.id==='ammo'&&!l.gone){l.gone=true;View.removeLoot(l)}
@@ -115,20 +88,30 @@ const Bomb={
   if((t.left-=dt)>0){if(Math.floor(t.left*2.5)!==Math.floor((t.left+dt)*2.5))Sound.noise(3200,.03,.12,a===G.me?null:a);return}a.task=null;this.pay(a,this.PAY.act);
   if(t.kind==='plant'){Object.assign(c,{by:null,set:true,x:a.x+Math.sin(a.yaw)*.5,z:a.z+Math.cos(a.yaw)*.5,y:a.y,at:this.letter(a.x,a.z)});b.phase='planted';b.t=this.FUSE;UI.toast('The bomb is planted at '+c.at);UI.toastT=3.5;Sound.tone(880,.3,.2);for(const q of G.actors)if(q.bot){q.bot.hold=0;q.bot.goal=null;q.bot.think=R(.1,.6)}}
   else{c.gone=true;this.finish('mil','bomb defused',this.PAY.bomb)}},
+ // ---- where a bullet landed ----
+ wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';return{part,head:part==='head',k:this.PART[part]*(id==='sniper'?100/WEAPONS.sniper.dmg:1)}},
+ // The further away, the weaker the hit (what is left after every 10 m) and the wider the shots.
+ FADE:{pistol:.9,smg:.88,shotgun:.74,rifle:.965,sniper:.99},
+ fade(id,d){return Math.pow(this.FADE[classOf(id)]??.95,d/10)},
+ far(o,aim,w,aiming){const d=Math.min(w.range,World.ray(o.x,o.y,o.z,aim.x,aim.y,aim.z,120).t);return Math.max(0,d-8)*.00022*(w.scope&&aiming?.05:w.pellets?.5:1)},
+ // What gets through the kevlar.
+ armour(q,n,by,part){if(!(q.sh>0)||part==='leg'||part==='foot'||part==='head'&&!q.helmet)return n;const id=held(by)?.id,k=this.PIERCE[this.blast||!part&&id!=='pickaxe'?'blast':id==='pickaxe'?'knife':id]??this.PIERCE[classOf(id)]??.75,out=n*k;q.sh=Math.max(0,q.sh-(n-out)*.5);if(q.sh<1){q.sh=0;q.helmet=false}return out},
  // ---- kills pay by weapon ----
  killed(q,by){if(!by||by===q||this.side(by)===this.side(q))return;const id=held(by)?.id,k=this.blast?'launcher':id==='pickaxe'?'knife':classOf(id),n=this.KILL[k]??200;this.pay(by,n);if(by===G.me)UI.feed('+$'+n+' for a '+(k==='launcher'?'grenade':k)+' kill',true)},
  // ---- shopping ----
  canBuy(a){const b=G.bomb;return!!b&&a.alive&&(b.phase==='buy'||b.phase==='live'&&b.t>this.ROUND-this.LATE)&&this.team(this.side(a)).length>0&&this.home(a)},
- home(a){const[,r]=this.cell(a.x,a.z);return this.side(a)==='mil'?r<4:r>16},
- cost(id){return this.PRICE[id]?.[0]??this.GEAR[id][1]},
- why(a,id){if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=50||id==='full'&&a.sh>=100)return'Owned';const g=a.slots[3];if(id==='grenade'?g?.id===id&&g.n>=2:a.slots.some(s=>s?.id===id))return id==='grenade'?'Carrying 2':'Owned';return a.cash<this.cost(id)?'Too expensive':''},
- buy(a,id){if(this.why(a,id))return false;a.cash-=this.cost(id);if(id==='kit')a.kit=true;else if(id==='vest')a.sh=50;else if(id==='full')a.sh=100;
-  else if(id==='grenade'){if(a.slots[3]?.id===id)a.slots[3].n++;else a.slots[3]={id,r:0,n:1}}else{const i=this.PRICE[id][1];a.slots[i]={id,r:0,clip:WEAPONS[id].mag};a.sel=i;a.reload=0}
+ home(a){return this.spots(this.side(a)==='mil'?'M':'S').some(p=>dist(p,a)<9)},
+ // With whole kevlar on, only the helmet is left to pay for.
+ cost(id,a){return this.PRICE[id]?.[0]??this.GEAR[id][1]-(id==='full'&&a?.sh>=100?this.GEAR.vest[1]:0)},
+ why(a,id){if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=100||id==='full'&&a.sh>=100&&a.helmet)return'Owned';const g=a.slots.find(s=>s?.id===id);if(WEAPONS[id]?.thrown){if(g?.n>=(Nades.LIMIT[id]||1))return'Carrying '+g.n;if(!g&&!this.room(a))return'No room left'}else if(g)return'Owned';return a.cash<this.cost(id,a)?'Too expensive':''},
+ room:a=>[3,4,5].find(i=>!a.slots[i]),
+ buy(a,id){if(this.why(a,id))return false;a.cash-=this.cost(id,a);if(id==='kit')a.kit=true;else if(id==='vest')a.sh=100;else if(id==='full'){a.sh=100;a.helmet=true}
+  else if(WEAPONS[id].thrown){const g=a.slots.find(s=>s?.id===id);if(g)g.n++;else a.slots[this.room(a)]={id,r:0,n:1}}else{const i=this.PRICE[id][1];a.slots[i]={id,r:0,clip:WEAPONS[id].mag};a.sel=i;a.reload=0}
   if(a===G.me)Sound.tone(980,.09,.16);return true},
  // Bots save up after a loss unless they can afford a proper gun with armour.
  botBuy(a){const like={rusher:['shotgun','uzi'],hunter:['rifle','m4','fal'],marksman:['sniper','svd','leveraction'],camper:['m4','smg']}[a.bot.style]||['rifle'],has=Bomb.PRICE[a.slots[1]?.id]?.[1]===1,r=G.bomb.round,pistol=r===1||r===this.HALF+1;
   if(!has&&!pistol){const list=[...like,'rifle','smg','uzi'].filter(id=>this.cost(id)+650<=a.cash);if(list.length&&(a.cash>=3000||Math.random()<.55))this.buy(a,list[0])}
-  if(a.slots[1]||pistol){this.buy(a,a.cash>2600?'full':'vest');if(this.side(a)==='mil'&&Math.random()<.6)this.buy(a,'kit');if(a.cash>1500&&Math.random()<.5)this.buy(a,'grenade')}},
+  if(a.slots[1]||pistol){this.buy(a,a.cash>2600?'full':'vest');if(this.side(a)==='mil'&&Math.random()<.6)this.buy(a,'kit');if(!pistol||a.cash>=300)for(const id of shuffled(Nades.IDS,Math.random))if(a.cash>(pistol?200:700)&&Math.random()<.5)this.buy(a,id)}},
  // ---- what a bot is here to do ----
  aim(a){const b=G.bomb,c=b.c4,at=(l,k)=>{const s=this.spots(l);return s[(a.slotNo*5+b.round*3+k)%s.length]};
   if(b.phase==='planted'){if(this.side(a)==='mil'){const near=this.up('mil').filter(q=>q.bot).sort((p,q)=>dist(p,c)-dist(q,c))[0];return near===a?{x:c.x,z:c.z,work:true}:this.around(a,c,5)}return this.around(a,c,8)}
@@ -167,19 +150,19 @@ const Buy={on:false,
  close(){if(!this.on)return;this.on=false;$('buymenu').hidden=true;PC.lock()},
  show(){let m=$('buymenu');const el=UI.el.bind(UI),me=G.me;if(!m){m=el('div');m.id='buymenu';m.className='ui';m.hidden=true;$('arena').append(m)}
   const head=el('header'),x=el('button','Done','ghost'),grid=el('div','','buygrid');x.onclick=()=>this.close();head.append(el('h2','Buy'),el('b',Bomb.money(me.cash)),x);
-  const card=(id,name,sub)=>{const b=el('button'),no=Bomb.why(me,id),i=el('img');b.disabled=!!no;i.src=this.ART[id]?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">'+this.ART[id]+'</svg>'):UI.icon(id,0);i.alt='';b.append(i);b.append(el('b',name),el('span',Bomb.money(Bomb.cost(id))),el('small',no||sub));b.onclick=()=>{if(Bomb.buy(me,id))this.show()};return b};
+  const card=(id,name,sub)=>{const b=el('button'),no=Bomb.why(me,id),i=el('img');b.disabled=!!no;i.src=this.ART[id]?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">'+this.ART[id]+'</svg>'):UI.icon(id,0);i.alt='';b.append(i);b.append(el('b',name),el('span',Bomb.money(Bomb.cost(id,me))),el('small',no||sub));b.onclick=()=>{if(Bomb.buy(me,id))this.show()};return b};
   const kind=id=>({knife:'knife',smg:'SMG',launcher:'grenade'})[classOf(id)]||classOf(id);
-  grid.append(...Object.keys(Bomb.GEAR).map(id=>card(id,Bomb.GEAR[id][0],Bomb.GEAR[id][2])),...Object.keys(Bomb.PRICE).sort((a,b)=>Bomb.cost(a)-Bomb.cost(b)).map(id=>card(id,WEAPONS[id].n,id==='grenade'?'Carry up to 2':kind(id)+' · kill pays $'+Bomb.KILL[classOf(id)])));
+  grid.append(...Object.keys(Bomb.GEAR).map(id=>card(id,Bomb.GEAR[id][0],Bomb.GEAR[id][2])),...Object.keys(Bomb.PRICE).sort((a,b)=>Bomb.cost(a)-Bomb.cost(b)).map(id=>card(id,WEAPONS[id].n,Nades.SAYS[id]||kind(id)+' · kill pays $'+Bomb.KILL[classOf(id)])));
   m.replaceChildren(head,grid)}};
 
 // ---- plugging into the game ----
 {const on=()=>!!(G&&G.bomb),busy=a=>on()&&(G.bomb.phase==='buy'||!!a.task);
  const move=moveActor;moveActor=function(a,wx,wz,o,dt){if(on()){if(a.task&&a===G.me&&(Math.hypot(wx,wz)>.3||o.jump))a.task=null;if(busy(a)){a.vx=a.vz=0;return move(a,0,0,{crouch:!!a.task},dt)}}return move(a,wx,wz,o,dt)};
  const fire=attack;attack=function(a,aim){if(on()&&(busy(a)||a===G.me&&Buy.on))return;return fire(a,aim)};
- const hit=damage;damage=function(q,n,by,head,raw){if(!on())return hit(q,n,by,head,raw);if(G.bomb.phase==='buy')return;
+ const hit=damage;damage=function(q,n,by,head,raw,part){if(!on())return hit(q,n,by,head,raw);if(G.bomb.phase==='buy')return;
   // The knife: a slash hurts, one in the back finishes it.
   if(by&&by!==q&&!Bomb.blast&&held(by)?.id==='pickaxe'){const d=Math.atan2(q.x-by.x,q.z-by.z)-q.yaw;n=Math.cos(d)>.35?180:45}
-  const was=q.alive;hit(q,n,by,head,raw);if(was&&!q.alive)Bomb.killed(q,by)};
+  if(!raw)n=Bomb.armour(q,n,by,part);const was=q.alive;hit(q,n,by,head,true);if(was&&!q.alive)Bomb.killed(q,by)};
  const boom=explode;explode=function(...a){Bomb.blast=true;try{return boom(...a)}finally{Bomb.blast=false}};
  const can=Revive.can;Revive.can=function(a){return!on()&&can.call(this,a)};
  const follow=Party.follow;Party.follow=function(a){if(!on())return follow.call(this,a)};

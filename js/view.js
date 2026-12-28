@@ -27,8 +27,9 @@ const View={
    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),items.reduce((r,i)=>Math.max(r,Math.hypot(i.x-cx,i.y-cy,i.z-cz)+all*Math.max(i.sx,i.sy,i.sz)),0));mesh.frustumCulled=true;mesh.userData.culled=true;mesh.castShadow=shadow!==false;mesh.receiveShadow=true;Object.assign(mesh.userData,{x:cx,z:cz,r:far});mesh.matrixAutoUpdate=false;this.scene.add(mesh);this.chunks.push(mesh);out.push(mesh)}
   return out},
  // Ground colour: biome, then forest floor, beach, cliffs and roadside, all blended.
- groundColor(x,z,h){this.splat=[0,0,0,1];if(World.mode==='bomb'){this.splat=[0,1,0,0];return this.tmpColor.set('#94794f').multiplyScalar(1+noise(x/9,z/9)*.09)}if(World.flat)return this.tmpColor.set((Math.floor(x/6)+Math.floor(z/6))%2?'#6f7f8c':'#67757f');
+ groundColor(x,z,h){this.splat=[0,0,0,1];
   const C=this.tints||(this.tints=Object.fromEntries(Object.entries({grass:'#548a3a',grass2:'#689a42',woods:'#3f7436',sand:'#dcbf85',sand2:'#cfa86c',snow:'#eef3f9',snow2:'#d4e0e8',beach:'#d8c793',bed:'#5a4c3a',mud:'#6e5034',rock:'#8b8b88',redrock:'#a8754e',road:'#b9ad95',ice:'#a9d6ea'}).map(([k,v])=>[k,new THREE.Color(v)]))),c=this.tmpColor;
+  if(World.flat)return c.set((Math.floor(x/6)+Math.floor(z/6))%2?'#6f7f8c':'#67757f');
   const snow=snowAt(x,z),des=desertAt(x,z),m=smooth(.5+noise(x/34,z/34)),wood=forestAt(x,z);
   let sand=des*(1-snow),stone=0;
   c.copy(C.grass).lerp(C.grass2,m).lerp(C.woods,wood*.85).lerp(this.tmpB.copy(C.sand).lerp(C.sand2,m),des).lerp(this.tmpB.copy(C.snow).lerp(C.snow2,Math.max(m*.5,wood*.8)),snow);
@@ -106,7 +107,7 @@ const View={
   if(this.scene){this.scene.traverse(o=>{if(o.isInstancedMesh||o.userData.own)Fast.free(o);if(o.isLight)o.shadow?.map?.dispose?.();if(o.skeleton)o.skeleton.dispose?.()})}
   const scene=this.scene=new THREE.Scene(),q=this.quality();Fast.scene(scene);this.chunkAt=null;
   this.ren.setPixelRatio(this.ratio(q));this.ren.shadowMap.enabled=q.shadow>0;
-  const time=this.time=keep||(World.sea?this.TIMES.box:G.mode==='creative'||!G.live?this.TIMES.day:pick(Object.values(this.TIMES).slice(0,3))),[sky,sunC,sunI,amb,sx,sy]=time;
+  const time=this.time=keep||(World.sea?this.TIMES.box:G.mode==='creative'||!G.live?this.TIMES.day:World.mode==='bomb'?Bomb.map.time:pick(Object.values(this.TIMES).slice(0,3))),[sky,sunC,sunI,amb,sx,sy]=time;
   scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(new THREE.Color(sky),q.view*.35,q.view*1.25);
   this.hemi=new THREE.HemisphereLight(World.sea?0xe2dcff:0xcfe4ff,World.sea?0xff7a3a:0x8b7a5e,amb);scene.add(this.hemi);this.paintSky(time);
   const sun=this.sun=new THREE.DirectionalLight(sunC,sunI);this.sunAt=[sx,sy];sun.castShadow=q.shadow>0;sun.shadow.mapSize.set(q.shadow||512,q.shadow||512);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;const c=sun.shadow.camera;c.left=c.bottom=-35;c.right=c.top=35;c.far=160;scene.add(sun,sun.target);
@@ -116,7 +117,7 @@ const View={
   const byKind={},fine={},cell=SAVE.quality==='high'&&!SAVE.perf?90:62;for(const b of World.boxes){b.inst=null;if(b.hidden||b.built||b.dead||SAVE.potato&&b.ghost&&(b.x1-b.x0)*(b.y1-b.y0)*(b.z1-b.z0)<1.2)continue;const[color,kind]=this.SKINS[b.mat]||[b.mat,'noise'],set=b.ghost&&(b.x1-b.x0)*(b.y1-b.y0)*(b.z1-b.z0)<1.2?fine:byKind;(set[kind]||(set[kind]=[])).push({x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,z:(b.z0+b.z1)/2,sx:b.x1-b.x0,sy:b.y1-b.y0,sz:b.z1-b.z0,color,owner:b})}
   const skinOf=k=>this.material(Object.keys(this.SKINS).find(n=>this.SKINS[n][1]===k),true),details=[];for(const k in byKind)this.instances(byKind[k],this.geo.box,skinOf(k),true,125);for(const k in fine)for(const m of this.instances(fine[k],this.geo.box,skinOf(k),false,62)){m.userData.range=40;details.push(m)}
   const byModel={};for(const d of World.deco){if(d.owner&&d.owner.dead||SAVE.potato&&/bush/.test(d.k))continue;(byModel[d.k]||(byModel[d.k]=[])).push(d)}
-  const small=[],indoors=[],paint=this.mats.scenery||(this.mats.scenery=this.painted(this.lit({vertexColors:true,roughness:.9,side:THREE.DoubleSide})));const props=[],posts=[],model=k=>this.shapes('v'+k,()=>Scenery.make(k))[0][1];for(const k in byModel){if(SAVE.potato&&/^(pine|oak|cactus)/.test(k)){this.instances(byModel[k],this.shapes('v'+'far-'+k,()=>Scenery.make('far-'+k))[0][1],paint,false);continue}const bushy=/bush/.test(k),veg=/^(pine|oak|cactus)/.test(k);if(!bushy&&!veg){(/^fur:/.test(k)?indoors:/^(fence|pole|bench|lamp)/.test(k)?posts:props).push(...byModel[k]);continue}const part=[0,model(k)],made=this.instances(byModel[k],part[1],paint,!bushy,veg?70:cell);if(bushy)small.push(...made);
+  const small=[],indoors=[],paint=this.mats.scenery||(this.mats.scenery=this.painted(this.lit({vertexColors:true,roughness:.9,side:THREE.DoubleSide})));const props=[],posts=[],model=k=>this.shapes('v'+k,()=>Scenery.make(k))[0][1];for(const k in byModel){if(SAVE.potato&&/^(pine|oak|cactus)/.test(k)){this.instances(byModel[k],this.shapes('v'+'far-'+k,()=>Scenery.make('far-'+k))[0][1],paint,false);continue}const bushy=/bush/.test(k),veg=/^(pine|oak|cactus)/.test(k);if(!bushy&&!veg){(/^fur:/.test(k)?indoors:/^(fence|pole|bench|lamp|d-)/.test(k)?posts:props).push(...byModel[k]);continue}const part=[0,model(k)],made=this.instances(byModel[k],part[1],paint,!bushy,veg?70:cell);if(bushy)small.push(...made);
    // Trees get a much lighter stand-in for the distance.
    if(veg){for(const m of made)m.userData.lod=1;for(const m of this.instances(byModel[k],this.shapes('v'+'far-'+k,()=>Scenery.make('far-'+k))[0][1],paint,false,70))m.userData.lod=2}}
   // Batched and single models each keep a material of their own, so the graphics driver never has to swap between two versions of one.
@@ -153,7 +154,7 @@ const View={
  surface(name){const k='s'+name+(this.textured?'':'#f');if(this.mats[k])return this.mats[k];if(name==='glow')return this.mats[k]=new THREE.MeshBasicMaterial({vertexColors:true});const[rough,metal]={matte:[.88,0],cloth:[.97,0],skin:[.72,0],hair:[.8,0],metal:[.42,.45],wood:[.72,0],glass:[.12,.1],shell:[.12,.1]}[name]||[.85,0];
   return this.mats[k]=this.painted(this.lit({vertexColors:true,roughness:rough,metalness:metal,transparent:name==='glass'||name==='shell',opacity:{glass:.82,shell:.32}[name]||1}))},
  // Geometry is built once per look and shared by every mesh that uses it.
- shapes(key,make){let c=this.cache.get(key);if(c)return c;const geo=make();c=[];for(const[name,B]of Object.entries(geo.g)){c.push([name,Fast.geometry(B.p,B.n,Art.shade(B,key[0]==='v'))])}this.cache.set(key,c);return c},
+ shapes(key,make){let c=this.cache.get(key);if(c)return c;const geo=make();c=[];for(const[name,B]of Object.entries(geo.g)){c.push([name,Fast.geometry(B.p,B.n,Art.shade(B,key[0]==='v'&&!geo.hang))])}this.cache.set(key,c);return c},
  meshes(parts,parent,shadow){const out=new THREE.Group();for(const[name,g]of parts){const m=new THREE.Mesh(g,this.surface(name));m.castShadow=m.receiveShadow=shadow!==false;m.matrixAutoUpdate=false;m.matrixWorld=out.matrixWorld;m.fixed=true;out.add(m)}if(parent)parent.add(out);return out},
  BORE:{pistol:.062,smg:.062,rifle:.058,shotgun:.078,sniper:.062,launcher:.085},
  // Swap your own character for a freshly dressed one, for trying things on in the lobby.
@@ -242,7 +243,7 @@ const View={
   Trader.frame(dt);Stops.frame(dt);Deathrun.frame(dt);this.swingLids(dt);this.weather(dt);if(this.snow&&G.live)this.snow.visible=snowAt(me.x,me.z)>.4;
   this.placeTracers();
   while(this.proj.length<G.shots.length){const g=new THREE.Group();this.scene.add(g);g.userData={ball:this.part('ball',this.flat(0x3c4a22),0,0,0,.16,.16,.16,g),rocket:this.meshes(this.shapes('rocket',()=>Models.rocket()),g),gravity:this.meshes(this.shapes('gravity',()=>Models.weapon('gravity').body),g)};g.userData.gravity.scale.setScalar(1.7);this.proj.push(g)}
-  this.proj.forEach((m,i)=>{const s=G.shots[i];m.visible=!!s;if(!s)return;m.userData.ball.visible=!s.rocket&&!s.hurl;m.userData.gravity.visible=!!s.hurl;m.userData.gravity.rotation.set(s.fuse*11,0,s.fuse*7);m.userData.gravity.scale.setScalar(s.armed===undefined?1.7:1.7+s.armed*2.6);m.userData.rocket.visible=!!s.rocket;let x=s.x,y=s.y,z=s.z;
+  this.proj.forEach((m,i)=>{const s=G.shots[i];m.visible=!!s;if(!s)return;const own=s.id&&!s.hurl?m.userData[s.id]||(m.userData[s.id]=this.meshes(this.shapes('nade'+s.id,()=>Models.weapon(s.id).body),m)):null;for(const k of Nades.IDS)if(m.userData[k])m.userData[k].visible=m.userData[k]===own;if(own){own.scale.setScalar(1.5);own.rotation.set(s.fuse*9,0,s.fuse*6)}m.userData.ball.visible=!s.rocket&&!s.hurl&&!own;m.userData.gravity.visible=!!s.hurl;m.userData.gravity.rotation.set(s.fuse*11,0,s.fuse*7);m.userData.gravity.scale.setScalar(s.armed===undefined?1.7:1.7+s.armed*2.6);m.userData.rocket.visible=!!s.rocket;let x=s.x,y=s.y,z=s.z;
    if(s.rocket||s.lob){if(!s.off){const from=this.muzzle(s.by);s.off=[from.x-s.by.x,from.y-s.by.y-eye(s.by),from.z-s.by.z];s.age=0}s.age+=dt;const k=Math.max(0,1-s.age/.3);x+=s.off[0]*k;y+=s.off[1]*k;z+=s.off[2]*k}
    m.position.set(x,y,z);if(s.rocket){m.lookAt(x+s.vx,y+s.vy,z+s.vz);if(Math.random()<.5)this.puff(x,y,z,0xbbbbbb)}});
   for(const e of this.fx){e.life-=dt;if(e.kind.startsWith('boom')){const k=1-e.life/e.max;e.m.scale.setScalar(Math.max(.1,e.m.userData.r*k*.8));e.m.material.opacity=.8*(1-k)}if(e.life<=0){e.m.visible=false;this.pool[e.kind].push(e.m)}}

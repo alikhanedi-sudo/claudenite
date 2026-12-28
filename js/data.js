@@ -20,7 +20,9 @@ const WEAPONS={
  sniper:{n:'Bolt sniper',ammo:'heavy',dmg:96,rate:1.6,mag:10,reload:3.1,spread:.045,adsSpread:.0004,bloom:0,range:320,falloff:[200,320],head:2.4,len:1.4,scope:true,recoil:[[.11,.01]],snd:[800,.6,.6]},
  launcher:{n:'RPG-7',ammo:'rockets',dmg:100,splash:6,speed:42,rate:1.3,mag:1,reload:2.9,spread:.006,bloom:0,range:250,head:1,len:1.2,recoil:[[.08,.02]],snd:[500,.5,.55]},
  grenade:{n:'Frag grenade',thrown:true,dmg:85,splash:6.5,rate:1,stack:6},
- gravity:{n:'Gravity bomb',thrown:true,kin:'grenade',dmg:0,push:9,build:15,splash:5.5,rate:.6,stack:4,one:true,tier:2}};
+ gravity:{n:'Gravity bomb',thrown:true,kin:'grenade',dmg:0,push:9,build:15,splash:5.5,rate:.6,stack:4,one:true,tier:2},
+ // Bomb Defusal and Creative only; what they do is in nades.js
+ smoke:{n:'Smoke grenade',thrown:true,kin:'grenade',pop:'smoke',fuse:1.7,dmg:0,rate:1,stack:4,status:'bomb'},flash:{n:'Flashbang',thrown:true,kin:'grenade',pop:'flash',fuse:1.5,dmg:0,rate:.8,stack:4,status:'bomb'},molotov:{n:'Firebomb',thrown:true,kin:'grenade',pop:'molotov',fuse:4,burst:true,dmg:0,rate:1,stack:4,status:'bomb'}};
 const HEALS={
  bandage:{n:'Bandage',hp:20,cap:75,time:2.5,stack:8},medkit:{n:'Medkit',hp:100,cap:100,time:6,stack:3},
  mini:{n:'Small shield',sh:25,cap:50,time:2,stack:6},big:{n:'Shield flask',sh:50,cap:100,time:4,stack:3}};
@@ -32,7 +34,7 @@ const MATS={wood:{n:'Wood',f:'mats',skin:'plank',hp:110},brick:{n:'Brick',f:'bri
  MINED={brick:'brick',concrete:'brick',stone:'brick',sandstone:'brick',rock:'brick',metal:'metal',cobalt:'metal',crimson:'metal',rust:'metal',appliance:'metal',dark:'metal','#8d9094':'brick','#3f6b4a':'metal'}; // anything else gives wood
 const DEFAULT_KEYS={forward:'w',back:'s',left:'a',right:'d',jump:' ',crouch:'c',sprint:'shift',reload:'r',use:'e',pickaxe:'f',fire:'l',aim:'v',bag:'i',map:'m',view:'p',wall:'q',ramp:'z',floor:'x',edit:'g',mat:'j',creative:'b',emote:'t',catalog:'o',last:'h',drop:'y',ping:'n',inspect:'k'};
 const DEFAULTS={zero:false,magnet:true,quickDrop:true,tips:'new',bots:'normal',friends:[],asks:[],avatar:'',coins:-1,tokens:-1,pend:0,run:{levels:10,diff:'easy'},runs:{},progAt:0,savedAt:0,owned:[],styles:{},outfit:'ranger',emote:'wave',pickaxe:'pickaxe',seenUpdate:0,skin:0x4b5d78,mode:'br',creativeMap:'flat',
- mini:2,route:null,quality:'medium',renderScale:100,fps:0,viewDist:100,shadows:'auto',textures:true,effects:true,aa:true,perf:false,autoRes:true,brightness:100,contrast:100,fov:70,fov3:40,view:'third',name:'Player',owner:'',vmX:0,vmY:0,vmZ:0,xp:-1,quests:{},party:[],seenNotes:'',rankUp:0,loadout:[],
+ mini:2,bombMap:'any',route:null,quality:'medium',renderScale:100,fps:0,viewDist:100,shadows:'auto',textures:true,effects:true,aa:true,perf:false,autoRes:true,brightness:100,contrast:100,fov:70,fov3:40,view:'third',name:'Player',owner:'',vmX:0,vmY:0,vmZ:0,xp:-1,quests:{},party:[],seenNotes:'',rankUp:0,loadout:[],
  toggleSprint:false,toggleCrouch:false,holdAim:false,res:0,weather:100,showFps:false,showMap:true,showCompass:true,showFeed:true,showBar:true,ambience:80,autoPickup:false,holdSwap:false,sortItems:false,pref:['','','','',''],prompts:true,hud:100,resetPiece:true,
  sensX:100,sensY:100,sensAds:65,sensScope:30,zoom:4.5,sensBuild:100,
  device:'',potato:false,assist:true,assistStrength:100,auto:true,joySize:100,joyFixed:false,compact:true,autoHop:true,speedo:false,touch:100,opacity:90,btn:{},layout:{},

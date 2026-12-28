@@ -10,7 +10,9 @@ If the live version has changes this repository lacks, fetch them first. The rep
 - Core: data, save, combat (actors, movement, damage, loot, build), match, main (input, loop), ui, settings
 - World: world, mapdata, island, places, spawn, scenery, nature, doors, stops, zipline, storm, supply, plane
 - AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online (Deathrun parties), p2p (parties and friends outside Claude; peerjs.js is the vendored library), relay (encrypted messages over public MQTT services when browsers cannot connect directly, and friend requests that wait for someone offline)
-- Bomb Defusal: bomb.js holds all of it (rules, prices, the map as one letter plan `PLAN`, bot jobs, HUD, shop) and wraps the normal game only while `G.bomb` is set; uniforms are at the end of roster.js (`npc:true`)
+- Bomb Defusal maps: bombmaps.js (`Bomb.MAPS`: one letter plan per map, a letter is 4.5 m; a new map needs a row there and img/<id>.jpg), bombart.js (paving, wall and floor marks, props, radar)
+- Grenades: nades.js (smoke volume shader, flash, fire, how bots throw). Damage by body part, kevlar and distance: `Bomb.wound`, `armour`, `fade`, `far` in bomb.js; only scoped guns can aim there
+- Bomb Defusal: bomb.js holds the rest (rules, prices, bot jobs, HUD, shop) and wraps the normal game only while `G.bomb` is set; uniforms are at the end of roster.js (`npc:true`)
 - Guns: guns, alts, arsenal, carbine, smith, action (moving parts, hand positions), sfx, zoom, cross (crosshair)
 - Skin styles: styles.js. A new skin needs a row in `Styles.ROWS` with the hex colours its model uses; a worn style is the outfit id "skin~choices", so read outfits from other players with `Styles.fit`
 - Characters: models, operators, roster, sculpt, tailor, joints, bend, finish, cloth, cosmetics (also the update log)

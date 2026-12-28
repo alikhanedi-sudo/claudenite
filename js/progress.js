@@ -65,7 +65,7 @@ const Party={
    const e=tags.children[i],far=dist(a,G.me);v.set(a.x,a.y+tall(a)+.38,a.z).project(View.cam);const on=a.alive&&!a.aboard&&a.st!=='ship'&&v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;e.style.opacity=on?1:0;if(on){e.style.transform='translate('+((v.x+1)/2*w).toFixed(1)+'px,'+((1-v.y)/2*h).toFixed(1)+'px) translate(-50%,-100%)';const t=a.name+(a.down?' · DOWN':'')+(far>15?' '+Math.round(far)+'m':'');if(e.textContent!==t)e.textContent=t}})}};
 // ---- listening in on the match ----
 {const real=()=>G&&(G.mode==='br'||G.mode==='zero')&&G.phase!=='lobby';
- const hit=damage;damage=function(q,amount,by,head,raw){if(Party.friends(q,by))return;const count=by===G.me&&q!==by&&real()&&q.alive,before=q.hp+q.sh+q.os;hit(q,amount,by,head,raw);if(!count)return;const n=before-(q.hp+q.sh+q.os);if(n>0){Quests.add('damage',Math.round(n));if(head)Quests.add('head')}if(!q.alive)Quests.add('ko')};
+ const hit=damage;damage=function(q,amount,by,head,...more){if(Party.friends(q,by))return;const count=by===G.me&&q!==by&&real()&&q.alive,before=q.hp+q.sh+q.os;hit(q,amount,by,head,...more);if(!count)return;const n=before-(q.hp+q.sh+q.os);if(n>0){Quests.add('damage',Math.round(n));if(head)Quests.add('head')}if(!q.alive)Quests.add('ko')};
  const open=openChest;openChest=function(a,c){const was=c.open;open(a,c);if(!was&&a===G.me&&real())Quests.add('chest')};
  const grab=take;take=function(a,l){const ok=grab(a,l);if(ok&&a===G.me&&real()&&WEAPONS[l.id]&&!WEAPONS[l.id].stack&&l.r>=3&&!l.mine){l.mine=true;Quests.add('epic')}return ok};
  const put=build;build=function(a,t,y,...tip){const n=G.builds.length,r=put(a,t,y,...tip);if(a===G.me&&real()&&G.builds.length>n)Quests.add('build');return r};
