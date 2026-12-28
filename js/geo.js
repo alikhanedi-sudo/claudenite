@@ -1,6 +1,8 @@
 'use strict';
 // A tiny modelling kit. Shapes are plain triangle arrays with vertex colours, grouped by surface type.
-const HEX=new Map(),hex=c=>{let v=HEX.get(c);if(!v){const s=typeof c==='string'?c:'#'+c.toString(16).padStart(6,'0'),n=parseInt(s.slice(1),16);v=[(n>>16)/255,((n>>8)&255)/255,(n&255)/255];if(HEX.size>4000)HEX.clear();HEX.set(c,v)}return v};
+// DYE: colours to exchange while a skin is built in another style (styles.js)
+let DYE=null;
+const HEX=new Map(),hex=c=>{if(DYE)c=DYE[c]||c;let v=HEX.get(c);if(!v){const s=typeof c==='string'?c:'#'+c.toString(16).padStart(6,'0'),n=parseInt(s.slice(1),16);v=[(n>>16)/255,((n>>8)&255)/255,(n&255)/255];if(HEX.size>4000)HEX.clear();HEX.set(c,v)}return v};
 const shade=(c,k)=>{const[r,g,b]=hex(c),f=v=>Math.round(clamp(v*k,0,1)*255).toString(16).padStart(2,'0');return'#'+f(r)+f(g)+f(b)};
 const jit=(a,b,c)=>{const s=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return s-Math.floor(s)-.5};
 class Geo{

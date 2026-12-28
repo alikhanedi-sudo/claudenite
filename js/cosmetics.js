@@ -82,12 +82,15 @@ const Shop={
  owns(kind,id){const it=GOODS[kind][id];return!!it&&this.open(it)&&(it.npc||(it.wins?SAVE.wins>=it.wins:!it.price||SAVE.owned.includes(this.key(kind,id))))},
  buy(kind,id){const it=GOODS[kind][id];if(!it||it.wins||this.owns(kind,id)||SAVE.coins<it.price)return false;SAVE.coins-=it.price;SAVE.owned.push(this.key(kind,id));store();return true},
  equip(kind,id){if(!this.owns(kind,id))return false;SAVE[kind]=id;store();return true},
- wear(id){if(G.me.outfit===id&&G.me.color===SAVE.skin)return;G.me.outfit=id;G.me.color=SAVE.skin;View.redress()},
+ // Puts a skin on in its chosen style. Models of styles only tried on are not kept: there are thousands of mixes.
+ wear(id){id=Styles.of(id);const was=G.me.outfit;if(was===id&&G.me.color===SAVE.skin)return;G.me.outfit=id;G.me.color=SAVE.skin;View.redress();
+  if(was!==id&&was?.includes('~')){const free=o=>{if(o?.isBufferGeometry)o.dispose();else if(o&&typeof o==='object')Object.values(o).forEach(free)};for(const[k,made]of View.cache)if(k.endsWith(was)){View.cache.delete(k);free(made)}}},
  shapes:{},
  // The silhouette on an emote's card: the character frozen halfway through the move.
  shape(id){if(!(id in this.shapes)){const low=Geo.lo;Geo.lo=true;const J=Models.character({color:'#4b5d78',skin:Models.SKINS[0],hair:Models.HAIR[0],style:1});Geo.lo=low;this.shapes[id]=Icons.dancer(J,Rig.emotePose({emote:id,et:EMOTES[id].pose}),'#f6f4ee')}return this.shapes[id]},
  thumbs:{},
- thumb(id){const key=id+(id==='ranger'?SAVE.skin:'');if(!(key in this.thumbs)){const o=OUTFITS[id],low=Geo.lo;Geo.lo=false;const J=Models.character({color:o.color||'#'+SAVE.skin.toString(16).padStart(6,'0'),skin:Models.SKINS[0],hair:Models.HAIR[0],style:0,outfit:id});Geo.lo=low;this.thumbs[key]=Icons.bust(J)}return this.thumbs[key]},
+ thumbKey:id=>id+(OUTFITS[id].color?'':SAVE.skin),
+ thumb(id){const key=this.thumbKey(id);if(!(key in this.thumbs)){const o=OUTFITS[id],low=Geo.lo;Geo.lo=false;const J=Models.character({color:o.color||'#'+SAVE.skin.toString(16).padStart(6,'0'),skin:Models.SKINS[0],hair:Models.HAIR[0],style:0,outfit:id});Geo.lo=low;this.thumbs[key]=Icons.bust(J)}return this.thumbs[key]},
  // The pickaxe someone is holding. Yours is the one you are trying on in the Locker, outside a match.
  trying:null,
  tool(a){const id=a===G.me&&((!App.running&&this.trying)||SAVE.pickaxe);return PICKAXES[id]?id:'pickaxe'}};
@@ -102,6 +105,7 @@ const Emotes={
 // ---- what changed, newest first ----
 // Only what players notice, newest first. Small fixes do not get a line.
 const UPDATES=[
+ [84,'Skin styles',['Own a skin? Press More styles in the Locker to change its colours: jacket, scarf, trousers, goggles and more','Some skins can also change their jacket cut or take a piece off','Styles come free with the skin and never change how you play']],
  [83,'Pick your kind of game',['The mode menu now has sections: Battle, Fun and Creative','Zero Build is a switch on Battle Royale, right next to Bomb Defusal','Bomb Defusal: a proper fireball when the bomb goes off, pictures for armour and the defuse kit, and players look down while they plant or defuse','New pictures for Battle Royale, Bomb Defusal, Deathrun and Creative','No more hole in the top of helmets, caps and headscarves, hair stays under caps, and soldiers have a full face']],
  [82,'Proper scarves',['Dune Walker has a real folded scarf and a sharp stare instead of goggles','The Separatists in Bomb Defusal now dress like him, one of them in sunglasses','Scarves on the other skins got the same new cloth']],
  [81,'Bomb Defusal',['New mode: 6 against 6, Military against Separatists, first to 7 rounds','Plant the bomb at A or B, or defuse it before it blows. Sides swap after round 6','Earn money from kills and rounds, and buy your guns, armour and defuse kit','A new desert town map with two bomb sites','Six new uniforms and a combat knife for this mode']],

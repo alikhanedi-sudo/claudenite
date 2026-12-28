@@ -4,9 +4,9 @@
 // Save codes move progress between versions of the game or to another device.
 const Saver={
  // Each account has its own place; the first one is where progress has always been.
- get KEY(){return Accounts.key()},PROGRESS:['friends','asks','avatar','coins','tokens','pend','owned','played','wins','kos','best','history','outfit','emote','pickaxe','skin','seenUpdate','run','runs','xp','quests','party','name','owner'],
+ get KEY(){return Accounts.key()},PROGRESS:['friends','asks','avatar','coins','tokens','pend','owned','styles','played','wins','kos','best','history','outfit','emote','pickaxe','skin','seenUpdate','run','runs','xp','quests','party','name','owner'],
  idb:null,cloud:null,cloudOk:false,busy:false,again:false,timer:0,last:'',at:0,fresh:false,note:'',
- sig(){return JSON.stringify([SAVE.coins,SAVE.tokens,SAVE.pend,SAVE.owned,SAVE.played,SAVE.wins,SAVE.kos,SAVE.history.length,SAVE.outfit,SAVE.emote,SAVE.pickaxe,SAVE.skin,SAVE.runs,SAVE.xp,SAVE.quests,SAVE.party,SAVE.name,SAVE.friends,SAVE.asks,SAVE.avatar,SAVE.owner])},
+ sig(){return JSON.stringify([SAVE.coins,SAVE.tokens,SAVE.pend,SAVE.owned,SAVE.styles,SAVE.played,SAVE.wins,SAVE.kos,SAVE.history.length,SAVE.outfit,SAVE.emote,SAVE.pickaxe,SAVE.skin,SAVE.runs,SAVE.xp,SAVE.quests,SAVE.party,SAVE.name,SAVE.friends,SAVE.asks,SAVE.avatar,SAVE.owner])},
  // Bring a copy found elsewhere into the live save. Nothing earned or bought is ever thrown away.
  merge(o,settings){if(!o||typeof o!=='object'||!Array.isArray(o.owned))return false;const mine=SAVE.progAt||0,theirs=+o.progAt||0,newer=theirs>mine,before=this.sig(),num=v=>Number.isFinite(+v)?Math.max(0,+v):0;
   if(newer)for(const k of['coins','tokens','pend'])if(o[k]!==undefined)SAVE[k]=num(o[k]);
@@ -20,7 +20,7 @@ const Saver={
   if(Array.isArray(o.asks)){const l=new Map((SAVE.asks||[]).map(c=>[c.i,c]));for(const q of o.asks.slice(0,20)){const c=Accounts.safe(q);if(c&&!(l.get(c.i)?.at>=c.at))l.set(c.i,c)}SAVE.asks=[...l.values()].slice(-20)}
   if(Array.isArray(o.friends)){if(!Array.isArray(SAVE.friends))SAVE.friends=[];for(const f of o.friends.slice(0,120)){const gone=f&&f.gone&&/^[a-z0-9]{6,14}$/.test(f.i),c=gone?{i:f.i,gone:true}:Accounts.safe(f);if(!c)continue;if(!gone&&f.back)c.back=true;c.on=num(f.on);const i=SAVE.friends.findIndex(x=>x.i===c.i),m=SAVE.friends[i];if(!m)SAVE.friends.push(c);else if(c.on>num(m.on)||c.on===num(m.on)&&num(c.at)>num(m.at))SAVE.friends[i]=c}}
   if(newer&&typeof o.avatar==='string'&&(!o.avatar||OUTFITS[o.avatar]))SAVE.avatar=o.avatar;
-  if(newer){if(typeof o.name==='string'&&o.name.trim())SAVE.name=o.name.trim().slice(0,16);if(OUTFITS[o.outfit]&&Shop.owns('outfit',o.outfit))SAVE.outfit=o.outfit;if(EMOTES[o.emote]&&Shop.owns('emote',o.emote))SAVE.emote=o.emote;if(PICKAXES[o.pickaxe]&&Shop.owns('pickaxe',o.pickaxe))SAVE.pickaxe=o.pickaxe;if(Number.isFinite(o.skin))SAVE.skin=o.skin;if(o.quests&&typeof o.quests==='object')SAVE.quests=JSON.parse(JSON.stringify(o.quests));if(Array.isArray(o.party))SAVE.party=o.party.filter(x=>typeof x==='string').slice(0,3);SAVE.progAt=theirs}
+  if(newer){if(typeof o.name==='string'&&o.name.trim())SAVE.name=o.name.trim().slice(0,16);if(OUTFITS[o.outfit]&&Shop.owns('outfit',o.outfit))SAVE.outfit=o.outfit;if(EMOTES[o.emote]&&Shop.owns('emote',o.emote))SAVE.emote=o.emote;if(PICKAXES[o.pickaxe]&&Shop.owns('pickaxe',o.pickaxe))SAVE.pickaxe=o.pickaxe;if(Number.isFinite(o.skin))SAVE.skin=o.skin;if(o.styles&&typeof o.styles==='object')SAVE.styles=JSON.parse(JSON.stringify(o.styles));if(o.quests&&typeof o.quests==='object')SAVE.quests=JSON.parse(JSON.stringify(o.quests));if(Array.isArray(o.party))SAVE.party=o.party.filter(x=>typeof x==='string').slice(0,3);SAVE.progAt=theirs}
   // A brand new device also takes over settings, but never the kind of device it is.
   if(settings)for(const k in DEFAULTS)if(!this.PROGRESS.includes(k)&&!['device','layout','btn','keys'].includes(k)&&typeof o[k]===typeof DEFAULTS[k])SAVE[k]=o[k];
   return this.sig()!==before},

@@ -11,7 +11,7 @@ const Match={
   G={mode,t:0,phase:'lobby',timer:demo?1e9:8,builds:[],placed:[],cars:[],car:null,piece:null,spec:null,
    rules:{build:mode!=='zero',overshield:mode==='zero',infinite:creative,god:creative,fly:false,flySpeed:14,gravity:1,speed:1,air:1,time:'day'},loot:[],shots:[],actors:[],aim:false,yaw:Math.atan2(dx,dz),pitch:-.2,botDmg:.5,
    ship:{x:-dx*SHIP_R,z:-dz*SHIP_R,dx,dz,d:0},storm:{x:0,z:0,r:STORM0,nx:0,nz:0,nr:STORM0,i:-1,t:0,shrinking:false,fx:0,fz:0,fr:STORM0},drops:[],tick:0};
-  Recoil.clear();G.me=makeActor('You',SAVE.skin,null);G.me.outfit=SAVE.outfit;G.actors.push(G.me);
+  Recoil.clear();G.me=makeActor('You',SAVE.skin,null);G.me.outfit=Styles.of(SAVE.outfit);G.actors.push(G.me);
   if(demo){View.build();return}
   View.ready=false;for(let i=0;i<(alone?0:Teams.players(Party.modes.includes(mode)?Teams.size():1)-1);i++){const a=makeActor(NAMES[i%NAMES.length]+(i>=NAMES.length?' II':''),[0x8a4b3a,0x56704a,0x6a5a8c,0x8c7a3a,0x3f6f7a,0x7a4a64][i%6],true);Bots.setup(a,i);G.actors.push(a)}
   if(!alone)for(const s of World.spots){if(s.tier>0||Math.random()<.75)lootGun(s.x,s.y,s.z,s.tier);if(Math.random()<.7)lootHeal(s.x-1,s.y,s.z-.6)}
