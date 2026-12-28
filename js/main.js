@@ -58,6 +58,8 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   else if(!me.st){moveActor(me,wx,wz,{sprint:sprint&&!G.aim,crouch:SAVE.toggleCrouch&&!G.rules.fly?this.crouchOn:!!k('crouch')||this.crouchOn,jump:G.run?Deathrun.jump(this.jumpQ,dt):Feel.jump(this.jumpQ||SAVE.autoHop&&(this.jumpHeld||!!k('jump'))&&me.air>.12&&!me.zip&&!me.mantle&&me.vy<0&&me.y<World.ground(me.x,me.y,me.z,.45)+.35,dt),up:!!k('jump')||this.jumpHeld},dt);if(me.sprinting&&!(me.slide&&SAVE.toggleCrouch)){G.aim=false;this.crouchOn=false}if(me.slide)this.slid=true;else if(this.slid){this.slid=false;if(SAVE.toggleCrouch&&sprint)this.crouchOn=false}}
   this.jumpQ=false;
   const pressingFire=this.fire||k('fire');
+  // The RPG tube would fill a first person view, so it is fired from the hip there.
+  if(G.aim&&SAVE.view==='first'&&held(me)?.id==='launcher')G.aim=false;
   // Doing anything else ends an emote.
   if(me.emote&&(f||r||me.st||me.air>.2||G.car||G.piece||G.aim||pressingFire||me.reload||me.use))me.emote=null;
   if(G.run){this.pressed=false;return}

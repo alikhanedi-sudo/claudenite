@@ -131,9 +131,13 @@ const Rig={
   pos[0]+=Math.sin(s.phase)*.02*m*(1+s.sprint);pos[1]+=Math.sin(s.t*1.8)*.006*(1-clamp(m,0,1))+Math.abs(Math.cos(s.phase))*.025*m-s.land*.05;
   if(s.st){pos=[-.3,.02,.1];rot=[1.1,0,0];two=false}
   const S=this.SHOULDER,h={right:this.at(pos,rot,[0,-.04,-.02]),left:two?this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]]):[.3+Math.sin(s.phase)*.04*m,-.08,.06+Math.sin(s.phase)*.22*m]};
-  if(s.id==='pickaxe'&&!s.st){const[p,w]=this.curve('swing',s,s.fromB).slice(6);
-   // The whole upper body winds up and follows through.
-   P.hips.rot[1]+=w*.22;P.hips.y-=Math.max(0,p)*.045;P.torso[1]+=w*.75;P.torso[0]+=p*.2;P.torso[2]-=w*.1;P.head[1]-=w*.7;P.head[0]-=p*.16}
+  if(s.id==='pickaxe'&&!s.st){const[p,w]=this.curve('swing',s,s.fromB).slice(6),wind=Math.max(0,-p),drive=Math.max(0,p),planted=1-clamp(s.speed/3,0,1);
+   // The swing starts at the feet and travels up: weight shifts, hips turn, then the back, chest and shoulders follow.
+   P.hips.rot[1]+=w*.28;P.hips.x=(P.hips.x||0)+w*.05;P.hips.y-=drive*.07+wind*.02;
+   P.torso[1]+=w*.5;P.torso[0]+=p*.14;P.torso[2]-=w*.08;P.chest=V.add(P.chest||[0,0,0],[p*.22,w*.32,-w*.1]);P.head[1]-=w*.75;P.head[0]-=p*.28;
+   P.shR=[wind*.1-drive*.02,drive*.07-wind*.05];P.shL=[wind*.06,drive*.05-wind*.02];
+   // Standing still, the knees give under the blow, the leg on the far side the most.
+   for(const[n,e]of[['L',1],['R',-1]]){const bend=(drive*.3+wind*.1)*planted*(1+clamp(w*e,0,.6));P['leg'+n][0]-=bend;P['shin'+n][0]+=bend*1.8}}
   const act=s.st?{magDrop:0,slide:0,magOut:0}:this.actions(s,pos,rot,h,two);
   if(!s.st){h.right=s.cycle>0&&handling(s.id).cycle==='bolt'?h.right:this.at(pos,rot,[0,-.04,-.02]);if(two&&!(s.reloadW>0))h.left=this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]+act.slide])}
   if(s.st==='glide'){h.right=[-.34,.82,.04];h.left=[.34,.82,.04]}else if(s.st==='dive'){const w=Math.sin(s.t*9)*.04;h.right=[-.55,.3+w,.15];h.left=[.55,.3-w,.15]}

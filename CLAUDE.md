@@ -41,6 +41,7 @@ chore (Haiku): text, formatting, repetitive edits. debugger, optimizer, modeler,
 architect (Opus): only for design across many systems or a problem Sonnet failed at. One agent at a time, with the files and goal named.
 
 ## Gotchas
+- Camera recoil goes through `Recoil` in combat.js, never straight into G.pitch.
 - Sculpted or polygon parts with a bevel over half their thickness, or very sharp corners, spike.
 - A focused button stays focused after a click: don't key menu hiding on :focus-within.
 - Don't cut index.html between two text markers without checking both are unique.
