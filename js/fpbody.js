@@ -10,21 +10,24 @@ const Body={
   this.sink=Math.min(0,eyeY-.19-y);this.lean=lean;this.back=back;this.down=d;this.pitch=p;const c=Math.cos(p),s=Math.sin(p),Y=y+this.sink-eyeY,Z=-back-Math.sin(lean)*L;
   for(const[n,e]of[['L',1],['R',-1]])this.sh[n]=[e*.235,Y*c-Z*s,Y*s+Z*c]},
  // Straight down as the camera sees it, so elbows hang whichever way you look.
- pole(e){const c=Math.cos(this.pitch),s=Math.sin(this.pitch),y=-1,z=-.25;return[e*(.62+Math.max(0,-(this.swing?.[0]||0))*.9),y*c-z*s,y*s+z*c]},
- solve(left,w){const V=Rig.v,e=left?1:-1;let S=this.sh[left?'L':'R'];const sw=this.swing;if(sw)S=[S[0]+sw[1]*.08,S[1]-Math.max(0,sw[0])*.04+Math.max(0,-sw[0])*.07,S[2]+sw[0]*.09];let d=V.sub(w,S),l=Math.hypot(...d),U=this.UP,F=this.FORE;const most=(U+F)*.985;
-  // Reaching: first the shoulder comes forward, and only then does the arm grow a little.
-  if(l>most){const give=Math.min(.13,l-most);S=V.add(S,V.mul(d,give/l));d=V.sub(w,S);l=Math.hypot(...d);if(l>most){const k=l/most;U*=k;F*=k}}
-  const q=Rig.ik(S,w,this.pole(e),U,F);return{S,e:q.elbow}},
+ pole(e){const c=Math.cos(this.pitch),s=Math.sin(this.pitch),y=-1,z=-.25;return[e*.62,y*c-z*s,y*s+z*c]},
+ // Posed from the hand, as shooters do it: the forearm runs down and out to a bent elbow, so it is never a straight pole
+ // and never points at the eye. Looking down blends to a real shoulder-to-hand solve, so the arms meet the body.
+ solve(left,w){const V=Rig.v,e=left?1:-1,U=this.UP,F=this.FORE,sw=this.swing,p=sw?.[0]||0,turn=sw?.[1]||0;
+  // The swing moves the elbow: out and up on the wind-up, in and down through the blow.
+  let elbow=V.add(w,V.mul(V.norm([e*(.6+Math.max(0,-p)*.35)+turn*.2,-.66+Math.max(0,-p)*.2-Math.max(0,p)*.15,-.45]),F)),S=V.add(elbow,V.mul(V.norm([e*.25,-.8,-.55]),U));
+  const k=this.down;if(k>0){const R=this.sh[left?'L':'R'],d=V.sub(w,R),l=Math.hypot(...d),most=(U+F)*.96,at=l>most?V.add(R,V.mul(d,Math.min(.13,l-most)/l)):R,q=Rig.ik(at,w,this.pole(e),U,F);elbow=V.mix(elbow,q.elbow,k);S=V.mix(S,at,k)}
+  return{S,e:elbow}},
  arm(view,arm,left,w){const{S,e}=this.solve(left,w),V=Rig.v,a=V.sub(e,w),b=V.sub(S,e),la=Math.hypot(...a)||1,lb=Math.hypot(...b)||1;arm.sleeve.position.set(...w);view.aimBone(arm.sleeve,V.mul(a,1/la));arm.sleeve.scale.y=la/this.FORE;
   arm.upper.visible=arm.sleeve.visible;arm.upper.position.set(...e);view.aimBone(arm.upper,V.mul(b,1/lb));arm.upper.scale.y=lb/this.UP},
  // The part from the elbow to the shoulder, along -y like the forearm.
- shape(L,left){const g=new Geo(),c=L.color;g.ball('cloth',c,0,0,0,.0515,.05,.0505,{rows:7,seg:14});g.loft('cloth',c,[[-.35,.03,.03],[-.335,.062,.062],[-.29,.0735,.071],[-.2,.0665,.0645],[-.1,.058,.0565],[-.02,.0515,.0505],[.012,.045,.045]],{seg:14,sub:2,folds:[.05,40,left?2:5]});g.loft('cloth',L.trim,[[-.075,.0585,.057],[-.068,.0605,.059],[-.02,.055,.054],[-.013,.0525,.0515]],{seg:14});return g}
+ shape(L,left){const g=new Geo(),c=L.color;g.ball('cloth',c,0,0,0,.0515,.05,.0505,{rows:7,seg:22});g.loft('cloth',c,[[-.35,.03,.03],[-.335,.062,.062],[-.29,.0735,.071],[-.2,.0665,.0645],[-.1,.058,.0565],[-.02,.0515,.0505],[.012,.045,.045]],{seg:22,sub:2,folds:[.05,40,left?2:5]});g.loft('cloth',L.trim,[[-.075,.0585,.057],[-.068,.0605,.059],[-.02,.055,.054],[-.013,.0525,.0515]],{seg:22});return g}
 };
 // The forearm now ends in an elbow instead of running off the screen.
 Grip.sleeve=function(look,left){const g=new Geo(),{color,trim}=look;
- g.loft('matte',shade(look.glove,.85),[[-.075,.0325,.0305],[-.034,.03,.028],[-.012,.0282,.0258],[.012,.0258,.0232]],{seg:14});g.loft('cloth',trim,[[-.076,.037,.035],[-.072,.0392,.0372],[-.052,.0388,.0366],[-.048,.036,.0338]],{seg:14});
- g.loft('cloth',color,[[-.318,.046,.0455],[-.29,.0505,.0495],[-.23,.0525,.051],[-.16,.049,.0475],[-.11,.0435,.042],[-.066,.038,.036]],{seg:14,sub:2,folds:[.05,46,left?1:3]});if(look.accent)g.loft('cloth',look.accent,[[-.178,.0512,.0495],[-.156,.0498,.0482]],{seg:14,cap:false});g.rbox('matte',shade(color,1.16),left?.028:-.028,-.21,.04,.045,.066,.012,.005);
- if(left){g.loft('matte','#14161a',[[-.03,.0318,.0298],[-.014,.0311,.0291]],{seg:14,sq:2.4});g.rbox('metal','#3a4048',.0,-.022,.0338,.031,.031,.011,.005);g.rbox('glass','#6fe0c8',0,-.022,.0398,.023,.023,.003,.002)}return g};
+ g.loft('matte',shade(look.glove,.85),[[-.075,.0325,.0305],[-.034,.03,.028],[-.012,.0282,.0258],[.012,.0258,.0232]],{seg:22});g.loft('cloth',trim,[[-.076,.037,.035],[-.072,.0392,.0372],[-.052,.0388,.0366],[-.048,.036,.0338]],{seg:22});
+ g.loft('cloth',color,[[-.318,.046,.0455],[-.29,.0505,.0495],[-.23,.0525,.051],[-.16,.049,.0475],[-.11,.0435,.042],[-.066,.038,.036]],{seg:22,sub:2,folds:[.05,46,left?1:3]});if(look.accent)g.loft('cloth',look.accent,[[-.178,.0512,.0495],[-.156,.0498,.0482]],{seg:22,cap:false});g.rbox('matte',shade(color,1.16),left?.028:-.028,-.21,.04,.045,.066,.012,.005);
+ if(left){g.loft('matte','#14161a',[[-.03,.0318,.0298],[-.014,.0311,.0291]],{seg:22,sq:2.4});g.rbox('metal','#3a4048',.0,-.022,.0338,.031,.031,.011,.005);g.rbox('glass','#6fe0c8',0,-.022,.0398,.023,.023,.003,.002)}return g};
 {const vm=View.viewModel;View.viewModel=function(look){const had=this.vm,m=vm.call(this,look);if(m!==had||!m.arms[0].upper)m.arms.forEach((arm,i)=>{const g=new THREE.Group();m.root.add(g);this.meshes(this.shapes('up'+(i===0)+m.tag,()=>Kit.level(false,()=>Body.shape(m.L,i===0))),g,false);arm.upper=g});return m};
  // Closer to the chest than before: an arm is only so long.
  const near={rifle:-.075,shotgun:-.085,sniper:-.06,smg:-.03,pistol:-.02,pickaxe:-.13,launcher:-.1};

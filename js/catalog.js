@@ -68,7 +68,10 @@ const Catalog={
 {const frame=View.frame;View.frame=function(...a){if(Catalog.on)return;return frame.apply(this,a)};
  const stage=Lobby.frame;Lobby.frame=function(...a){if(Catalog.on&&!App.running)return;return stage.apply(this,a)};
  // Ways in: the lobby card, the mode picker, the side menu, the Creative tools and the bag.
- const panel=Creative.panel;Creative.panel=function(){panel.call(this);const b=UI.el('button','Browse all items','callitems');b.onclick=()=>Catalog.open();$('body').prepend(b)};
+ const panel=Creative.panel;Creative.panel=function(){panel.call(this);const b=UI.el('button','Browse all items','callitems'),keep=UI.el('button','Start with these weapons next time','callitems');b.onclick=()=>Catalog.open();
+  keep.onclick=()=>{SAVE.loadout=Catalog.clean(G.me.slots.slice(1));Catalog.saved=null;store();say(SAVE.loadout.some(Boolean)?'Loadout saved':'Loadout emptied')};$('body').prepend(b,keep)};
+ // In Creative the same page is where you pick what you start with, so the lobby button says so.
+ const lobby=Lobby.refresh;Lobby.refresh=function(){lobby.apply(this,arguments);$('itemsbtn').lastChild.textContent=SAVE.mode==='creative'?'Weapon loadout':'All items'};
  const bag=UI.bag;UI.bag=function(s){bag.call(this,s);if(G.mode==='creative'){const b=UI.el('button','Browse all items','callitems');b.onclick=()=>Catalog.open();$('items').append(b)}};
  const more=Lobby.more;Lobby.more=function(){more.call(this);if(!$('drop').hidden&&$('drop').classList.contains('more')){const b=UI.el('button','All items');b.onclick=()=>{Sound.click();Catalog.open()};$('drop').prepend(b)}};
  const bind=Lobby.bind;Lobby.bind=function(){bind.call(this);for(const id of['itemsbtn','mapitems'])$(id).onclick=()=>{Sound.start();Sound.click();Catalog.open()}}}

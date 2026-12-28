@@ -15,7 +15,7 @@ const WEAPONS={
  pickaxe:{n:'Pickaxe',melee:true,dmg:22,rate:.45},
  pistol:{n:'Pistol',ammo:'light',dmg:24,rate:.24,mag:14,reload:1.2,spread:.008,bloom:.012,range:70,falloff:[20,55],head:2,len:.4,recoil:[[.022,.003],[.022,-.003]],snd:[2400,.13,.32]},
  smg:{n:'SMG',ammo:'light',dmg:14,rate:.075,auto:true,mag:32,reload:1.8,spread:.028,bloom:.006,range:60,falloff:[12,40],head:1.5,len:.6,move:.5,recoil:[[.008,.009],[.009,-.011],[.007,.006],[.008,-.005]],snd:[3200,.09,.24]},
- rifle:{n:'KALASH',ammo:'medium',dmg:30,rate:.15,auto:true,mag:30,reload:2.2,spread:.007,bloom:.009,range:140,falloff:[45,110],head:1.6,len:1,recoil:[[.014,.002],[.016,.004],[.017,.005],[.015,-.003],[.013,-.007],[.012,-.006]],snd:[1900,.17,.36]},
+ rifle:{n:'AKM',ammo:'medium',dmg:30,rate:.15,auto:true,mag:30,reload:2.2,spread:.007,bloom:.009,range:140,falloff:[45,110],head:1.6,len:1,recoil:[[.014,.002],[.016,.004],[.017,.005],[.015,-.003],[.013,-.007],[.012,-.006]],snd:[1900,.17,.36]},
  shotgun:{n:'Pump shotgun',ammo:'shells',dmg:11,pellets:9,rate:.95,mag:5,reload:.55,perShell:true,spread:.052,bloom:0,range:32,falloff:[7,26],head:1.5,len:.9,recoil:[[.07,.008]],snd:[1000,.34,.55]},
  sniper:{n:'Bolt sniper',ammo:'heavy',dmg:96,rate:1.6,mag:10,reload:3.1,spread:.045,adsSpread:.0004,bloom:0,range:320,falloff:[200,320],head:2.4,len:1.4,scope:true,recoil:[[.11,.01]],snd:[800,.6,.6]},
  launcher:{n:'RPG-7',ammo:'rockets',dmg:100,splash:6,speed:42,rate:1.3,mag:1,reload:2.9,spread:.006,bloom:0,range:250,head:1,len:1.2,recoil:[[.08,.02]],snd:[500,.5,.55]},
