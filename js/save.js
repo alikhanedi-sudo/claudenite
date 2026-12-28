@@ -60,8 +60,10 @@ const Saver={
  // The owner's code shows unreleased items outside Claude. Entered on the developer account it becomes part of that account,
  // so its account code unlocks another device by itself. The game holds just the code's fingerprint, never the code.
  OWNER:'3707e6550ce99eee3162738ea9383480232569c46e0da28e26c92be230be0e84',
- async unlock(code){try{const text=code||SAVE.owner||localStorage.getItem('claudenite-owner');if(!text)return false;const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text.trim().toUpperCase()));
-  if([...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')!==this.OWNER)return false;DEV=DEV||'code';localStorage.setItem('claudenite-owner',text);if(Accounts.dev()&&SAVE.owner!==text){SAVE.owner=text;store()}return true}catch(e){return false}},
+ async unlock(code){try{let text=code||SAVE.owner;if(!text)try{text=localStorage.getItem('claudenite-owner')}catch(e){}if(!text)return false;
+  // Pasting can add spaces or turn hyphens into long dashes.
+  text=text.replace(/\s+/g,'').replace(/[\u2010-\u2015\u2212]/g,'-').toUpperCase();const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  if([...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')!==this.OWNER)return false;DEV=DEV||'code';try{localStorage.setItem('claudenite-owner',text)}catch(e){}if(Accounts.dev()&&SAVE.owner!==text){SAVE.owner=text;store()}return true}catch(e){return false}},
  // ---- the Save page in Settings ----
  page(panel,el){const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),line=(a,b)=>{const d=el('div','','set');d.append(el('span',a,'lab'),el('b',b));panel.append(d)};
   panel.append(el('h3','Your progress'));line('Coins','🪙 '+SAVE.coins);line('Outfits, pickaxes and emotes',String(SAVE.owned.length)+' bought');line('Matches · wins · KOs',SAVE.played+' · '+SAVE.wins+' · '+SAVE.kos);
