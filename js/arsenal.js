@@ -1,0 +1,63 @@
+'use strict';
+// The two weapons that only come out of supply crates: a silenced M4A1-S and a .50 heavy sniper.
+// Each one handles like a cousin (kin), so it shares that gun's grips, reload and aiming, but has its own body, numbers, sound and look.
+Object.assign(WEAPONS,{
+ m4:{n:'M4A1-S',kin:'rifle',only:true,quiet:true,ammo:'medium',dmg:24,rate:.105,auto:true,mag:25,reload:2.3,spread:.004,bloom:.005,range:150,falloff:[55,125],head:1.7,len:1,recoil:[[.009,.001],[.01,.002],[.01,.003],[.009,-.002],[.008,-.004],[.008,-.003]],snd:[1400,.1,.2]},
+ heavysniper:{n:'Heavy sniper',kin:'sniper',only:true,ammo:'heavy',dmg:104,rate:2,mag:4,reload:3.4,spread:.05,adsSpread:.0002,bloom:0,range:400,falloff:[400,401],head:2,len:1.4,scope:true,recoil:[[.13,.012]],snd:[700,.7,.6]}});
+for(const t of['grab','knob','travel'])Object.assign(ACTION[t],{m4:ACTION[t].rifle,heavysniper:ACTION[t].sniper});
+Object.assign(ACTION.grab,{heavysniper:[0,-.112,.165]});Object.assign(ACTION.knob,{heavysniper:[-.068,.031,-.043]});
+const kin=id=>WEAPONS[id]?.kin||id;
+HANDLING.m4={...HANDLING.rifle,draw:.24,ads:.15,z:.045,up:.07,settle:19,sway:.85};
+HANDLING.heavysniper={...HANDLING.sniper,draw:.46,ads:.28,z:.19,up:.28,settle:5,sway:1.4};
+Object.assign(View.BORE,{m4:.06,heavysniper:.066});Object.assign(Foley.LOUD,{m4:.4,heavysniper:1});
+Guns.m4=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,g='#454c54',g2='#353b42',y=.06;K.grip('matte',K.black);K.guard(.024,.088,.014);
+ // lower and upper receiver, magazine well, flat rail on top
+ cut(b,'metal',g2,[[-.1,.026],[-.085,.014],[.09,.014],[.098,-.03],[.172,-.036],[.18,.014],[.2,.024],[.2,.05],[-.1,.05]],.034,.005);cut(b,'metal',g,[[-.1,.048],[.205,.048],[.205,.088],[.195,.096],[-.092,.096],[-.1,.088]],.037,.007);
+ for(const e of[-1,1]){for(const[z,q]of[[-.075,.034],[.075,.03],[.186,.034]])b.rod('metal',K.bright,[e*.0165,q,z],[e*.0195,q,z],.0042,.0036,7);box(b,'matte',K.A,e*.0178,.036,.02,.0016,.006,.08);for(let i=0;i<4;i++)box(b,'metal',g,e*.0172,-.016,.108+i*.017,.002,.028,.006)}
+ box(b,'metal',K.black,-.0182,.071,.062,.003,.02,.088);box(a,'metal',K.bright,-.0186,.072,.06,.004,.014,.076);a.rod('metal',K.bright,[-.02,.0815,.08],[-.044,.0845,.08],.0048,.0064,7);b.rod('metal',K.dark,[-.016,.066,-.03],[-.029,.06,-.038],.0075,.0082,9);
+ K.rail(-.09,.42,.1);
+ // long vented handguard
+ cut(b,'matte',K.poly,[[.202,.034],[.216,.0235],[.415,.0235],[.43,.034],[.43,.086],[.415,.096],[.202,.096]],.049,.012);for(let i=0;i<6;i++)for(const e of[-1,1])cut(b,'matte',K.black,[[.226+i*.033,.052],[.248+i*.033,.052],[.252+i*.033,.07],[.23+i*.033,.07]],.002,.0006,e*.0246);for(let i=0;i<5;i++)box(b,'matte',K.black,0,.023,.245+i*.036,.034,.003,.012);
+ // barrel and the thick suppressor
+ tube(b,K.steel,.42,.5,.0098,y);K.bar(b,'metal','#2c3137',[[.478,.013,.013,y],[.484,.0195,.0195,y],[.695,.0195,.0195,y],[.703,.016,.016,y]],2);for(const z of[.505,.66])K.bar(b,'metal','#59626b',[[z,.0202,.0202,y],[z+.012,.0202,.0202,y]],2);tube(b,K.black,.7,.7045,.0075,y);
+ // collapsible stock on its tube
+ b.rod('metal',K.dark,[0,.066,-.095],[0,.066,-.3],.0145,.0145,10);tube(b,K.steel,-.112,-.098,.019,.066);cut(b,'matte',K.poly,[[-.17,.086],[-.17,.046],[-.215,.034],[-.32,-.048],[-.352,-.052],[-.352,.09]],.036,.01);cut(b,'matte',K.black,[[-.35,-.056],[-.368,-.05],[-.368,.088],[-.35,.094]],.04,.006);for(const e of[-1,1])cut(b,'matte',K.black,[[-.235,.026],[-.33,-.03],[-.33,.034],[-.24,.044]],.002,.0006,e*.0182);
+ // compact red dot sight
+ cut(b,'metal',K.dark,[[.0,.106],[.072,.106],[.066,.12],[.006,.12]],.03,.004);for(const e of[-1,1])cut(b,'metal',K.dark,[[.036,.112],[.06,.112],[.06,.156],[.036,.156]],.005,.0008,e*.0195);for(const q of[.1145,.1535])box(b,'metal',K.dark,0,q,.048,.044,.005,.024,.0008);b.ball('glass','#ff2a1c',0,.134,.048,.0026,.0026,.0012,{rows:4,seg:8});
+ K.curved(m,.128,.004,.17,.36,.026,.023,'#2f353b',K.steel);return{body:b,mag:m,act:a,travel:.05,muzzle:.705,fore:[0,.018,.315],sight:.134}};
+Guns.heavysniper=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,u='#3b4047',l='#2e3238',p='#22252a',y=.162;
+ // long upper receiver running into the barrel shroud, with its rows of holes
+ cut(b,'metal',l,[[-.14,.02],[-.12,.008],[.21,.006],[.23,.022],[.23,.06],[-.14,.06]],.046,.008);cut(b,'metal',u,[[-.16,.058],[.5,.058],[.52,.07],[.52,.1],[.49,.108],[-.15,.108],[-.16,.096]],.052,.009);
+ for(const e of[-1,1]){for(let i=0;i<7;i++){const z=.262+i*.034;b.rod('matte',K.black,[e*.0235,.083,z],[e*.0268,.083,z],.0095,.0095,10)}box(b,'metal',l,e*.027,.063,.33,.002,.006,.34);for(const[z,q]of[[-.12,.036],[-.02,.03],[.1,.03],[.2,.038],[.49,.082]])b.rod('metal',K.bright,[e*.022,q,z],[e*.028,q,z],.0046,.004,6);box(b,'matte',K.A,e*.0266,.092,-.04,.0016,.006,.13)}
+ box(b,'metal',K.black,-.0245,.082,.05,.004,.026,.11);
+ cut(b,'matte',p,[[-.045,.014],[.022,.0],[.008,-.055],[-.008,-.108],[-.06,-.122],[-.05,-.06]],.034,.0095);K.guard(.026,.09,-.006);
+ // open framed stock with a thick pad
+ cut(b,'metal',u,[[-.155,.104],[-.37,.092],[-.37,.07],[-.155,.064]],.04,.008);cut(b,'metal',l,[[-.14,.03],[-.22,-.004],[-.33,-.07],[-.385,-.07],[-.385,-.042],[-.34,-.042],[-.235,.028],[-.15,.064]],.026,.006);cut(b,'metal',l,[[-.355,.09],[-.385,.092],[-.385,-.06],[-.355,-.06]],.03,.006);cut(b,'matte',K.black,[[-.383,-.076],[-.425,-.068],[-.425,.096],[-.383,.104]],.048,.011);cut(b,'matte',p,[[-.19,.1],[-.31,.098],[-.3,.124],[-.2,.124]],.034,.009);
+ // fluted barrel and the big arrowhead brake
+ tube(b,K.steel,.5,.6,.0205,.076,.0165);tube(b,K.dark,.6,.985,.0155,.076,.0145);for(let i=0;i<6;i++){const q=i*Math.PI/3;b.rod('metal',K.steel,[Math.cos(q)*.0132,.076+Math.sin(q)*.0132,.61],[Math.cos(q)*.0124,.076+Math.sin(q)*.0124,.95],.0036,.0033,5)}
+ tube(b,K.dark,.975,1.0,.02,.076);b.cbox('metal',u,0,.076,1.052,.044,.054,.11,{c:.01});for(const e of[-1,1]){cut(b,'metal',u,[[1.0,.05],[1.035,.05],[1.012,.102],[.99,.102]],.012,.002,e*.03);cut(b,'metal',u,[[1.055,.05],[1.092,.05],[1.066,.102],[1.043,.102]],.012,.002,e*.03);box(b,'metal',K.black,e*.0205,.076,1.045,.002,.026,.018)}tube(b,K.black,1.106,1.111,.0105,.076);
+ // bipod set down, and a carry handle
+ box(b,'metal',l,0,.048,.47,.042,.022,.04,.004);for(const e of[-1,1]){b.rod('metal',p,[e*.02,.042,.47],[e*.058,-.11,.515],.0068,.0058,8);b.rod('metal',K.bright,[e*.04,-.035,.493],[e*.05,-.078,.506],.0042,.0042,7);box(b,'matte',K.black,e*.06,-.118,.518,.018,.012,.036,.003)}
+ for(const z of[.25,.33])b.rod('metal',K.dark,[.024,.096,z],[.052,.122,z],.0055,.0055,8);b.rod('matte',p,[.052,.122,.242],[.052,.122,.338],.0085,.0085,9);
+ // big scope high on a rail
+ K.rail(-.11,.22,.113);tube(b,p,-.03,.21,.0178,y);tube(b,p,.21,.25,.0178,y,.031);tube(b,p,.25,.33,.031,y);tube(b,K.black,.328,.338,.0322,y);tube(b,p,-.13,-.03,.024,y,.0178);tube(b,K.black,-.14,-.128,.0255,y);b.rod('glass','#7cc8ff',[0,y,.338],[0,y,.341],.0268,.0268,14);b.rod('glass','#274a66',[0,y,-.1385],[0,y,-.141],.0195,.0195,14);box(b,'metal',p,0,y,.09,.044,.044,.05,.008);b.rod('metal',l,[0,y+.018,.09],[0,y+.05,.09],.016,.0148,12);for(const e of[-1,1])b.rod('metal',l,[e*.02,y,.09],[e*.046,y,.09],.0148,.0136,12);tube(b,K.A,.045,.056,.0188,y);
+ for(const z of[.0,.17])cut(b,'metal',K.steel,[[z-.014,.114],[z+.014,.114],[z+.014,.182],[z-.014,.182]],.042,.009);
+ // bolt
+ tube(a,K.bright,-.135,.11,.0112,.08);tube(a,K.dark,-.15,-.128,.0138,.08,.0122);a.rod('metal',K.bright,[-.008,.08,-.03],[-.046,.064,-.036],.0066,.0056,8);a.rod('metal',K.bright,[-.046,.064,-.036],[-.064,.038,-.042],.0056,.0062,8);a.ball('metal',K.dark,-.068,.031,-.043,.0128,.0128,.0128,{rows:7,seg:10});
+ // deep box magazine
+ cut(m,'metal',K.dark,[[.105,.008],[.212,.008],[.218,-.105],[.115,-.112]],.042,.006);for(const e of[-1,1])for(let i=0;i<3;i++)cut(m,'metal',K.steel,[[.125+i*.03,-.012],[.137+i*.03,-.012],[.141+i*.03,-.094],[.129+i*.03,-.095]],.003,.001,e*.0208);cut(m,'matte',K.black,[[.11,-.106],[.222,-.098],[.224,-.114],[.112,-.122]],.047,.004);m.rod('metal','#d8b04a',[0,.012,.115],[0,.012,.178],.0088,.0084,8);m.rod('metal','#b06a3a',[0,.012,.178],[0,.012,.208],.0075,.0014,8);
+ return{body:b,mag:m,act:a,travel:.088,pivot:.08,muzzle:1.112,fore:[0,0,.3],sight:.162}};
+// ---- borrow the cousin's handling ----
+{const hold=Grip.hold;Grip.hold=function(id){return hold.call(this,kin(id))};
+ const state=Anim.state;Anim.state=function(n,a,d){const s=state.call(this,n,a,d);s.gun=s.id;s.id=kin(s.id);const w=WEAPONS[s.gun],it=n.item?.ref;s.last=!!(w&&w.perShell&&it&&(it.clip+1>=w.mag||a.ammo[w.ammo]<=1));return s};
+ const pose=Rig.actions;Rig.actions=function(s,...r){const id=s.gun;if(!id||id===s.id)return pose.call(this,s,...r);const h=HANDLING[s.id];HANDLING[s.id]=HANDLING[id];try{return pose.call(this,s,...r)}finally{HANDLING[s.id]=h}};}
+// ---- sounds ----
+Object.assign(Foley.SOUNDS,{
+ // suppressed: a flat puff and the clatter of the bolt, no crack
+ 'm4.shot':F=>{const d=F.make(.34);F.hiss(d,0,.05,1.5,1900,700,'band',.002).hiss(d,0,.16,1,1000,240).thump(d,0,.09,1.1,135,60).clack(d,.03,.5,2100,.25).clack(d,.062,.32,1600,.3);return F.done(d,.7)},
+ 'heavysniper.shot':F=>{const d=F.make(2.3);F.hiss(d,0,.014,2.6,8000,5400,'high').hiss(d,0,.28,3.2,2900,220).thump(d,0,.5,3.1,125,25).hiss(d,.05,2.1,1,520,70).clack(d,.06,.4,900,1);return F.echo(d,[[.19,.38],[.4,.27],[.7,.17]]).done(d,1,2.4)},
+ 'crate.latch':F=>{const d=F.make(.5);F.clack(d,0,1,1300,.7).clack(d,.09,1.1,1100,.8).clack(d,.19,1.3,900,1).ring(d,.19,.3,.25,700);return F.done(d,.85)},
+ 'crate.hiss':F=>{const d=F.make(2.6);F.hiss(d,0,.05,1.2,5000,3000,'high').hiss(d,.0,2.5,1.5,5200,1500,'band',.05,2.4).hiss(d,.02,1.4,.7,2400,500);return F.done(d,.8)},
+ 'crate.slam':F=>{const d=F.make(1.1);F.thump(d,0,.4,2.2,92,34).clack(d,0,1,620,1.2).hiss(d,0,.3,1.4,900,200).ring(d,.01,.8,.3,310).clack(d,.12,.5,720,.6).ring(d,.12,.4,.15,420);return F.done(d,.95,1.9)},
+ 'crate.land':F=>{const d=F.make(1.3);F.thump(d,0,.55,2.8,78,26).hiss(d,0,.5,1.6,620,130).clack(d,.02,.7,480,1).ring(d,.02,.7,.2,240);return F.echo(d,[[.14,.25]]).done(d,1,2)},
+ 'crate.chute':F=>{const d=F.make(.9);F.hiss(d,0,.8,1.2,700,300,'band',.12,3).thump(d,.13,.16,1.6,110,50).hiss(d,.13,.12,1.6,2200,600);return F.done(d,.75)}});

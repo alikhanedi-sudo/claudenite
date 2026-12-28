@@ -1,0 +1,42 @@
+# Claudenite
+3D battle royale browser game. three.js r128, plain scripts loaded in order by index.html (later files wrap earlier functions). No build step, no dependencies.
+
+## Source of truth
+This repository. The game is played as a claude.ai artifact: https://claude.ai/artifact/CcA5nQkxihapN3tDXyCB4v
+After a change: commit and push here, then update the artifact with publish_files (changed files only, base_version = live version). Say "updated", not "published". Ask the user to reload.
+If the live version has changes this repository lacks, fetch them first. The repository is public: no keys or personal details in it.
+
+## Map (js/)
+- Core: data, save, combat (actors, movement, damage, loot, build), match, main (input, loop), ui, settings
+- World: world, mapdata, island, places, spawn, scenery, nature, doors, stops, zipline, storm, supply, plane
+- AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online
+- Guns: guns, alts, arsenal, carbine, smith, action (moving parts, hand positions), sfx, zoom, cross (crosshair)
+- Characters: models, operators, roster, sculpt, tailor, joints, bend, finish, cloth, cosmetics (also the update log)
+- Animation: anim (clocks), rig (poses), holds, bare, fpbody, stances, drip
+- Rendering/speed: view, geo, art, fast, lod
+- Menus: lobby, catalog, accounts, ranks; css/lobby.css
+Each file starts with a comment saying what it does.
+
+## Rules from the user
+- Reuse existing systems first; never duplicate; smallest change that fully works; remove redundant code after big updates.
+- Cosmetics never give an advantage. Ludwilg and Ranger skins stay free.
+- Senior-engineer standard; take inspiration from Fortnite.
+- Short, plain replies. Keep the game's look.
+
+## Workflow
+1. Search (grep) before reading; read only the sections needed; edit, don't rewrite.
+2. Bugs: find the root cause and reproduce it before fixing.
+3. Performance: measure before changing anything.
+4. After changes: `node tools/check.js`, then `node tools/smoke.js`, then a targeted test of the thing changed (look at a screenshot for visual work).
+5. Only claim what was tested; say what was not (usually: real phone).
+6. After a significant change, update this file in a line or two.
+
+## Model routing
+Work inline unless a task is big enough to need a separate context. Cheapest capable agent:
+chore (Haiku): text, formatting, repetitive edits. debugger, optimizer, modeler, animator, reviewer (Sonnet).
+architect (Opus): only for design across many systems or a problem Sonnet failed at. One agent at a time, with the files and goal named.
+
+## Gotchas
+- Sculpted or polygon parts with a bevel over half their thickness, or very sharp corners, spike.
+- A focused button stays focused after a click: don't key menu hiding on :focus-within.
+- Don't cut index.html between two text markers without checking both are unique.
