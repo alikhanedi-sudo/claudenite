@@ -124,15 +124,49 @@ const Grip={
  // arm is the way from the wrist to the elbow, rot the way the handle points. As modelled, the wrist hangs straight down from the handle.
  follow(arm,rot){const X=Rig.at([0,0,0],rot,[1,0,0]),Y=Rig.at([0,0,0],rot,[0,1,0]),V=this.V;return Math.atan2(V.dot(arm,X),-V.dot(arm,Y))},
  // where each hand goes on each weapon
- R:{up:[0,.965,.26],palm:[-.94,0,-.34],go:[0,0,1],r:.0185,c:[0,-.05,-.023]},
  under:(y,z,r,a=.52)=>({up:[Math.sin(a),0,Math.cos(a)],palm:[.1,-1,0],go:[-1,0,.5],r:r*1.05,c:[0,y,z],slant:.004,shear:Math.tan(a)*.62,thumb:[[r+.017,y-r*.45,z+.024],[r+.0135,y+r*.42,z+.036],[r*.86+.006,y+r*1.12,z+.045]]}),
  side:(c,r,up=[0,1,0],o={})=>({up,palm:[1,0,-.12],go:[0,0,1],r,c,...o}),
- hold(id){const R=this.R,trig=o=>({...o,trigger:this.finger(o,[-.002,-.012,.05])});
-  if(id==='pistol')return{R:trig({...R,palm:[-.78,0,-.62],c:[0,-.038,-.02],r:.0175,thumb:'forward'}),L:{up:[-.2,.93,.3],palm:[.95,-.2,-.12],go:[0,-.1,1],r:.031,c:[.006,-.07,-.006],thumb:'forward'}};if(id==='smg')return{R:trig(R),L:this.under(.06,.226,.0285)};if(id==='rifle')return{R:trig(R),L:this.under(.044,.318,.0295)};if(id==='shotgun')return{R:trig(R),L:this.under(.036,.342,.03)};if(id==='sniper')return{R:trig({...R,c:[0,-.056,-.03]}),L:this.under(.02,.29,.027)};
-  if(id==='launcher')return{R:trig({...R,r:.021}),L:this.side([0,-.02,.203],.0245)};if(id==='pickaxe')return{R:{up:[0,-.2,.98],palm:[1,0,0],go:[0,1,.2],r:.027,c:[0,0,-.035],roll:true},L:{up:[0,-.2,.98],palm:[-1,0,0],go:[0,1,.2],r:.025,c:[0,0,.2],roll:true}};
-  if(id==='grenade')return{R:{up:[0,1,0],palm:[-1,0,-.25],go:[0,0,1],r:.057,c:[0,-.004,.02]},L:this.side([0,0,.02],.058)};const r={bandage:.055,medkit:.052,mini:.045,big:.066}[id]||.05;return id==='bandage'?{R:{up:[-1,0,0],palm:[0,-1,-.3],go:[0,0,1],r,c:[-.03,0,.02]},L:{up:[1,0,0],palm:[0,-1,-.3],go:[0,0,1],r,c:[.04,0,.02]}}:{R:{up:[0,1,0],palm:[-1,-.1,-.25],go:[0,0,1],r:id==='medkit'?.05:r,c:[id==='medkit'?-.075:0,-.02,.02]},L:this.side([id==='medkit'?.075:0,-.02,.02],id==='medkit'?.05:r)}},
+ // The firing hand on a pistol grip: how low and far back it sits, how far the grip rakes back, how thick it is,
+ // and which way the palm faces (the wrist turns with it). t is where the index finger finds the trigger.
+ grip(y,z,rake,r,palm=[-.94,0,-.34],o={}){const g={up:[0,Math.cos(rake),Math.sin(rake)],palm,go:[0,0,1],r,c:[0,y,z],...o};return{...g,trigger:this.finger(g,o.t||[-.002,-.012,.05])}},
+ // one entry per gun, fitted to its own model: R fires, L supports
+ HOLDS:{
+  // pistols: both hands round the grip, thumbs forward
+  pistol:G=>({R:G.grip(-.038,-.02,.27,.0175,[-.78,0,-.62],{thumb:'forward',t:[-.002,-.004,.048]}),L:{up:[-.2,.93,.3],palm:[.95,-.2,-.12],go:[0,-.1,1],r:.031,c:[.006,-.07,-.006],thumb:'forward'}}),
+  deagle:G=>({R:G.grip(-.047,-.024,.2,.0198,[-.7,0,-.71],{thumb:'forward',t:[-.002,-.006,.05]}),L:{up:[-.28,.9,.33],palm:[.93,-.26,-.14],go:[0,-.1,1],r:.0315,c:[.006,-.078,-.014],thumb:'forward'}}),
+  // submachine guns: tucked in close, high on the grip, support hand not far ahead
+  smg:G=>({R:G.grip(-.045,-.019,.24,.0182,[-.88,0,-.47]),L:G.under(.056,.214,.0285,.66)}),
+  uzi:G=>({R:G.grip(-.056,-.023,.19,.019,[-.97,0,-.24]),L:G.under(.052,.168,.029,.34)}),
+  // rifles: firm on the grip, support hand out along the handguard
+  rifle:G=>({R:G.grip(-.052,-.026,.3,.02),L:G.under(.043,.312,.0295,.52)}),
+  m4:G=>({R:G.grip(-.047,-.022,.29,.0193,[-.87,0,-.49]),L:G.under(.047,.342,.029,.26)}),
+  fal:G=>({R:G.grip(-.056,-.029,.32,.0198,[-.96,0,-.28]),L:G.under(.046,.272,.03,.6)}),
+  svd:G=>({R:G.grip(-.054,-.024,.36,.019,[-.89,0,-.46],{t:[-.002,-.018,.052]}),L:G.under(.047,.252,.031,.72)}),
+  lmg:G=>({R:G.grip(-.056,-.029,.32,.02,[-.95,0,-.31]),L:G.under(.046,.262,.031,.3)}),
+  minigun:G=>({R:G.grip(-.05,-.026,.3,.019),L:G.under(.042,.33,.033,.62)}),
+  // shotguns and the lever carbine: a raked wooden wrist, hands wide apart
+  shotgun:G=>({R:G.grip(-.047,-.044,.66,.0205,[-.93,0,-.37]),L:G.under(.037,.368,.032,.5)}),
+  autoshotgun:G=>({R:G.grip(-.049,-.046,.64,.0211,[-.9,0,-.44]),L:G.under(.037,.322,.032,.4)}),
+  doublebarrel:G=>({R:G.grip(-.05,-.047,.62,.0215,[-.96,0,-.28]),L:G.under(.04,.3,.035,.42)}),
+  leveraction:G=>({R:G.grip(-.048,-.041,.56,.0198,[-.88,0,-.47]),L:G.under(.041,.284,.03,.58)}),
+  m79:G=>({R:G.grip(-.052,-.048,.58,.0215,[-.92,0,-.39]),L:G.under(.036,.214,.037,.28)}),
+  // sniper rifles: a relaxed, deep hand with the thumb over the top, support hand flat under the fore-end
+  sniper:G=>({R:G.grip(-.058,-.024,.22,.023,[-.82,0,-.57],{thumb:'up',t:[-.002,-.02,.052]}),L:G.under(.026,.262,.0295,.16)}),
+  heavysniper:G=>({R:G.grip(-.061,-.027,.26,.0227,[-.85,0,-.53],{thumb:'up',t:[-.002,-.02,.052]}),L:G.under(.07,.305,.033,.14)}),
+  railgun:G=>({R:G.grip(-.058,-.024,.24,.0215,[-.86,0,-.5],{thumb:'up',t:[-.002,-.02,.052]}),L:G.under(.022,.286,.03,.42)}),
+  launcher:G=>({R:G.grip(-.05,-.023,.1,.021,[-.94,0,-.34]),L:G.side([0,-.02,.203],.0245)}),
+  // the tool: both hands round one handle, free to turn about it
+  pickaxe:()=>({R:{up:[0,-.2,.98],palm:[1,0,0],go:[0,1,.2],r:.027,c:[0,0,-.035],roll:true},L:{up:[0,-.2,.98],palm:[-1,0,0],go:[0,1,.2],r:.025,c:[0,0,.2],roll:true}}),
+  grenade:G=>({R:{up:[0,1,0],palm:[-1,0,-.25],go:[0,0,1],r:.057,c:[0,-.004,.02]},L:G.side([0,0,.02],.058)}),
+  bandage:()=>({R:{up:[-1,0,0],palm:[0,-1,-.3],go:[0,0,1],r:.055,c:[-.03,0,.02]},L:{up:[1,0,0],palm:[0,-1,-.3],go:[0,0,1],r:.055,c:[.04,0,.02]}})},
+ // what is left: medicine and flasks, held from below on each side
+ flask(id){const r={medkit:.05,mini:.045,big:.066}[id]||.05,med=id==='medkit';return{R:{up:[0,1,0],palm:[-1,-.1,-.25],go:[0,0,1],r,c:[med?-.075:0,-.02,.02]},L:this.side([med?.075:0,-.02,.02],r)}},
+ cache:{},
+ hold(id){const make=this.HOLDS[id]||this.HOLDS[kin(id)];return this.cache[id]||(this.cache[id]=make?make(this):this.flask(id))},
  // a loose fist, for a hand on its way somewhere
  FIST:{up:[.1,.94,.3],palm:[.92,-.1,-.36],go:[0,0,1],r:.0125,c:[0,0,0]},
+ // The turn that lines hand b up with hand a, so one can grow into the other instead of jumping.
+ turn(a,b){const m=o=>{const B=this.basis(o);return new THREE.Matrix4().makeBasis(...[B.x,B.y,B.z].map(v=>new THREE.Vector3(...v)))};return new THREE.Quaternion().setFromRotationMatrix(m(a).multiply(m(b).transpose()))},
  // round the knob of a bolt
  KNOB:{up:[.35,.75,.55],palm:[-.92,-.1,-.38],go:[0,0,1],r:.0135,c:[0,0,0]},
  // the trigger, in the hand's own space
@@ -154,17 +188,22 @@ const Grip={
  // From a hand towards its elbow, for tools that are not aimed: the shoulder sits below and beside the eyes, and the elbow hangs a little.
  // The elbow also swings out of the way when the handle would otherwise fold the wrist.
  View.toElbow=(left,w,rot)=>{const N=Grip.V.norm,d=N([(left?.24:-.06)-w[0],(left?-.52:-.4)-w[1],-.08-w[2]]),h=Rig.at([0,0,0],rot,[0,0,1]),k=Grip.V.dot(d,h)*(left?.2:.4);return N(d.map((v,i)=>v-h[i]*k))};
- View.firstPerson=function(v,a,dt,aspect){const m=this.viewModel(v.look),n=v.anim,item=n.item?kin(n.item.id):'pickaxe';if(m.gunKey!==v.key){m.gunKey=v.key;if(m.gun)m.hand.remove(m.gun);m.gun=n.item?this.gun(v.model,n.item.r,false):null;if(m.gun)m.hand.add(m.gun)}
+ Object.assign(View,{easeQ:new THREE.Quaternion(),noQ:new THREE.Quaternion(),easeV:new THREE.Vector3()});
+ View.firstPerson=function(v,a,dt,aspect){const m=this.viewModel(v.look),n=v.anim,item=n.item?n.item.id:'pickaxe';if(m.gunKey!==v.key){m.gunKey=v.key;if(m.gun)m.hand.remove(m.gun);m.gun=n.item?this.gun(v.model,n.item.r,false):null;if(m.gun)m.hand.add(m.gun)}
   const turn=m.seen?Math.atan2(Math.sin(G.yaw-m.yaw),Math.cos(G.yaw-m.yaw)):0,tip=m.seen?G.pitch-m.pitch:0,rate=turn/Math.max(dt,.001),up=tip/Math.max(dt,.001);m.yaw=G.yaw;m.pitch=G.pitch;m.seen=true;
-  // Sway follows how fast you are turning, so it feels the same at any frame rate.
-  m.swayX=Anim.damp(m.swayX,clamp(rate*.008,-.04,.04),9,dt);m.swayY=Anim.damp(m.swayY,clamp(-up*.007,-.032,.032),9,dt);const s=Anim.state(n,a,v.gun?.userData);s.swayX=m.swayX;s.swayY=m.swayY;const P=Rig.view(s),pos=P.gun.pos,rot=P.gun.rot,H=Grip.hold(item);
+  const s=Anim.state(n,a,v.gun?.userData);s.turnX=rate;s.turnY=up;const P=Rig.view(s),pos=P.gun.pos,rot=P.gun.rot,H=Grip.hold(item);
   m.hand.position.set(...pos);m.hand.rotation.set(...rot);if(m.gun)this.moveMag(m.gun,P);
-  const two=!!P.two||s.reloadW>0,knob=P.rightOn>.55&&item!=='smg';
+  const two=!!P.two||s.reloadW>0,knob=P.rightOn>.03&&kin(item)!=='smg'?ease(clamp((P.rightOn-.03)/.8,0,1))||.001:0;
   // Away from its place on the gun the left hand closes into a loose fist. It leaves and comes back smoothly, so only the fingers change.
-  const off=Math.hypot(...[0,1,2].map(q=>P.left[q]-P.restL[q])),style=handling(n.item?.id).reload,fist=s.reloadW>0&&(style==='mag'||style==='shell')&&off>.035?ease(clamp((off-.035)/.09,0,1))||.001:0;
+  const off=Math.hypot(...[0,1,2].map(q=>P.left[q]-P.restL[q])),style=handling(n.item?.id).reload,fist=s.reloadW>0&&(style==='mag'||style==='shell')&&off>.004?ease(clamp((off-.004)/.12,0,1))||.001:0;
   m.arms.forEach((arm,i)=>{const left=i===0,on=!left||two,h=left?fist?Grip.FIST:H.L:knob?Grip.KNOB:H.R,key=left&&fist?'fist':(left?'L':knob?'knob':'R')+item;arm.hold.visible=arm.sleeve.visible=arm.upper.visible=on;if(!on)return;
    if(arm.shown!==key){if(arm.shown&&arm.meshes[arm.shown])arm.meshes[arm.shown].visible=false;if(!arm.meshes[key])arm.meshes[key]=this.meshes(Fast.hand(key,h,m.L,true),arm.hold,false);arm.meshes[key].visible=true;arm.shown=key}
    // The hand rides on the gun; whatever the animation asks for on top of that (reloading, pumping, working the bolt) is added as a shift.
-   const turn=h.roll?Grip.follow(this.toElbow(left,Rig.at(pos,rot,h.c),rot),rot):0;arm.meshes[key].rotation.z=turn;const want=left?P.left:P.right,rest=left?P.restL:P.restR,free=left?!!fist:knob,shift=free?[0,0,0]:[0,1,2].map(q=>want[q]-rest[q]),home=left&&fist?Rig.at(pos,rot,H.L.c).map((v,q)=>v+want[q]-rest[q]):null,at=home?home.map((v,q)=>v+(want[q]-v)*fist):free?want:pos;arm.hold.position.set(at[0]+shift[0],at[1]+shift[1],at[2]+shift[2]);arm.hold.rotation.set(...rot);
-   const w=Rig.at(at,rot,Grip.wrist(h,turn)).map((v,q)=>v+shift[q]);Body.arm(this,arm,left,w)});
-  m.flash.visible=a.flash>0&&!!m.gun&&!WEAPONS[n.item?.id]?.quiet;if(m.gun)m.flash.position.set(0,m.gun.userData.bore,m.gun.userData.muzzle+.04);m.hemi.intensity=Math.max(.66,this.hemi.intensity);m.sun.intensity=Math.max(.5,this.sun.intensity*.85);m.sun.color.copy(this.sun.color);if(m.cam.aspect!==aspect){m.cam.aspect=aspect;m.cam.updateProjectionMatrix()}return m}}
+   // A hand letting go (free, 0 to 1) starts out turned exactly as it was on the gun and eases into its own shape, so nothing jumps.
+   const turn=h.roll?Grip.follow(this.toElbow(left,Rig.at(pos,rot,h.c),rot),rot):0;arm.meshes[key].rotation.z=turn;const want=left?P.left:P.right,rest=left?P.restL:P.restR,free=left?fist:knob,shift=[0,1,2].map(q=>want[q]-rest[q]);
+   arm.hold.rotation.set(...rot);let w;
+   if(free){const own=left?H.L:H.R,B=Grip.basis(own),home=Rig.at(pos,rot,[0,1,2].map(q=>own.c[q]+B.x[q]*(own.r-h.r))),at=[0,1,2].map(q=>home[q]+shift[q]+(want[q]-home[q]-shift[q])*free),q=own.free||(own.free=Grip.turn(own,h));
+    arm.hold.position.set(...at);arm.hold.quaternion.multiply(this.easeQ.copy(q).slerp(this.noQ,free));w=this.easeV.set(...Grip.wrist(h)).applyQuaternion(arm.hold.quaternion).toArray().map((v,q)=>v+at[q])}
+   else{arm.hold.position.set(pos[0]+shift[0],pos[1]+shift[1],pos[2]+shift[2]);w=Rig.at(pos,rot,Grip.wrist(h,turn)).map((v,q)=>v+shift[q])}
+   Body.arm(this,arm,left,w)});
+  m.flash.visible=(a.flash>0||n.shotAt===n.t)&&!!m.gun&&!WEAPONS[n.item?.id]?.quiet;if(m.gun)m.flash.position.set(0,m.gun.userData.bore,m.gun.userData.muzzle+.04);m.hemi.intensity=Math.max(.66,this.hemi.intensity);m.sun.intensity=Math.max(.5,this.sun.intensity*.85);m.sun.color.copy(this.sun.color);if(m.cam.aspect!==aspect){m.cam.aspect=aspect;m.cam.updateProjectionMatrix()}return m}}

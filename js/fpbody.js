@@ -1,11 +1,11 @@
 'use strict';
 // First person with a body. Your arms start at your own shoulders, and the body under the camera is the same one everybody else sees.
 const Body={
- UP:.33,FORE:.31,sh:{L:[.24,-.2,-.1],R:[-.24,-.2,-.1]},down:0,pitch:0,lean:0,back:0,sink:0,
+ extra:[[0,0,0],[0,0,0]],UP:.33,FORE:.31,sh:{L:[.24,-.2,-.1],R:[-.24,-.2,-.1]},down:0,pitch:0,lean:0,back:0,sink:0,
  // How far you are looking down: 0 at the horizon, 1 at your feet.
  look(p){return smooth((-p-.3)/.85)},
  // Where the shoulders are as the camera sees them. Body space first (feet at 0, z ahead), then turned with the view.
- place(v,a,P,eyeY){this.swing=null;const p=clamp(G.pitch+(a.kick||0),-1.3,1.3),d=this.look(p),lean=.1+.3*d,hip=P.hips.y+.1,L=.42,y=hip+Math.cos(lean)*L,back=.09+.15*d;
+ place(v,a,P,eyeY){this.swing=null;for(const q of this.extra)q.fill(0);const p=clamp(G.pitch+(a.kick||0),-1.3,1.3),d=this.look(p),lean=.1+.3*d,hip=P.hips.y+.1,L=.42,y=hip+Math.cos(lean)*L,back=.09+.15*d;
   // Crouched, the camera is lower than a real back can fold, so the body sinks with it.
   this.sink=Math.min(0,eyeY-.19-y);this.lean=lean;this.back=back;this.down=d;this.pitch=p;const c=Math.cos(p),s=Math.sin(p),Y=y+this.sink-eyeY,Z=-back-Math.sin(lean)*L;
   for(const[n,e]of[['L',1],['R',-1]])this.sh[n]=[e*.235,Y*c-Z*s,Y*s+Z*c]},
@@ -15,7 +15,7 @@ const Body={
  // and never points at the eye. Looking down blends to a real shoulder-to-hand solve, so the arms meet the body.
  solve(left,w){const V=Rig.v,e=left?1:-1,U=this.UP,F=this.FORE,sw=this.swing,p=sw?.[0]||0,turn=sw?.[1]||0;
   // The swing moves the elbow: out and up on the wind-up, in and down through the blow.
-  let elbow=V.add(w,V.mul(V.norm([e*(.6+Math.max(0,-p)*.35)+turn*.2,-.66+Math.max(0,-p)*.2-Math.max(0,p)*.15,-.45]),F)),S=V.add(elbow,V.mul(V.norm([e*.25,-.8,-.55]),U));
+  let elbow=V.add(w,V.mul(V.norm([e*(.6+Math.max(0,-p)*.35)+turn*.2,-.66+Math.max(0,-p)*.2-Math.max(0,p)*.15,-.45]),F));elbow=V.add(elbow,this.extra[left?0:1]);let S=V.add(elbow,V.mul(V.norm([e*.25,-.8,-.55]),U));
   const k=this.down;if(k>0){const R=this.sh[left?'L':'R'],d=V.sub(w,R),l=Math.hypot(...d),most=(U+F)*.96,at=l>most?V.add(R,V.mul(d,Math.min(.13,l-most)/l)):R,q=Rig.ik(at,w,this.pole(e),U,F);elbow=V.mix(elbow,q.elbow,k);S=V.mix(S,at,k)}
   return{S,e:elbow}},
  arm(view,arm,left,w){const{S,e}=this.solve(left,w),V=Rig.v,a=V.sub(e,w),b=V.sub(S,e),la=Math.hypot(...a)||1,lb=Math.hypot(...b)||1;arm.sleeve.position.set(...w);view.aimBone(arm.sleeve,V.mul(a,1/la));arm.sleeve.scale.y=la/this.FORE;

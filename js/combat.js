@@ -161,7 +161,7 @@ function attack(a,aim){
  if(me){if(!SAVE.lowShake)View.punch=Math.min(3.5,(View.punch||0)+.5+w.dmg*(w.pellets||1)*.012);
   // a brass casing flicks out to the right
   if(!SAVE.potato&&Chips.list.length<60){const rx=-Math.cos(G.yaw),rz=Math.sin(G.yaw);Chips.list.push({x:o.x+rx*.22+aim.x*.55,y:o.y-.2,z:o.z+rz*.22+aim.z*.55,vx:rx*R(1.8,2.6),vy:R(.6,1.4),vz:rz*R(1.8,2.6),a:R(0,6),b:R(0,6),w:R(9,16),k:.035,l:.075,t:0,life:.4})}}
- if(me){const[up,side]=w.recoil[a.shotN%w.recoil.length];a.shotN++;const m=a.crouch?.7:aiming?.8:1;Recoil.push(up*m*.7,side*m,w.auto?w.rate:0);a.kick+=up*m*(SAVE.lowShake?0:.3)}
+ if(me){const[up,side]=w.recoil[a.shotN%w.recoil.length];a.shotN++;a.shots=(a.shots||0)+1;const m=a.crouch?.7:aiming?.8:1;Recoil.push(up*m*.7,side*m,w.auto?w.rate:0);a.kick+=up*m*(SAVE.lowShake?0:.3)}
  if(it.clip<=0)startReload(a)}
 // The camera climbs smoothly with each shot, then settles back to where you were aiming. Whatever you pull down yourself is not given back.
 const Recoil={p:0,y:0,owed:0,at:0,rest:0,

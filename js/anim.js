@@ -15,12 +15,12 @@ const HANDLING={
 const handling=id=>HANDLING[id]||HANDLING.heal;
 const Anim={
  create(seed){return{t:seed||0,phase:seed||0,item:null,key:'',down:1,aim:0,sprint:0,crouch:0,slide:0,air:0,vy:0,fall:0,land:0,landPeak:0,
-  moveF:0,moveS:0,speed:0,kick:0,recoil:0,rush:false,landT:0,swingAt:-9,side:-1,swung:0,flash:0,cd:0,shotAt:-9,throwAt:-9,cycle:0,reload:0,reloadW:0,use:0,ko:0,last:''}},
+  moveF:0,moveS:0,speed:0,kick:0,recoil:0,rush:false,landT:0,swingAt:-9,side:-1,swung:0,flash:0,shots:0,cd:0,shotAt:-9,throwAt:-9,cycle:0,reload:0,reloadW:0,use:0,ko:0,last:''}},
  // Frame-rate independent approach, and a straight ramp.
  damp(v,to,rate,dt){return v+(to-v)*(1-Math.exp(-rate*dt))},
  ramp(v,to,time,dt){const s=dt/Math.max(.01,time);return v<to?Math.min(to,v+s):Math.max(to,v-s)},
  step(n,a,it,dt,aiming){
-  dt=Math.min(dt,.05);n.t+=dt;const D=this.damp,key=it?it.id+':'+it.r:'',fired=a.flash>n.flash+.001;n.flash=a.flash;
+  dt=Math.min(dt,.05);n.t+=dt;const D=this.damp,key=it?it.id+':'+it.r:'',fired=a.flash>n.flash+.001||(a.shots||0)>n.shots;n.flash=a.flash;n.shots=a.shots||0;
   // Holster the old item, swap while it is out of sight, then draw the new one. A shot cuts it short.
   if(key!==n.key){const gone=n.item&&!a.slots.includes(n.item.ref);
    if(!n.item||gone||fired)n.down=1;else n.down=this.ramp(n.down,1,handling(n.item.id).stow,dt);
@@ -57,7 +57,7 @@ const Anim={
   return n},
  // Everything a pose needs, as plain numbers.
  state(n,a,d){const id=n.item?n.item.id:'pickaxe',k=(n.t-n.throwAt)/.42,hit=(n.t-n.swingAt)/Rig.SWEEP;
-  return{ko:n.ko>.01?n.ko:0,push:n.push||0,bank:n.bank||0,zip:n.zip||0,grade:n.grade||0,t:n.t,phase:n.phase,speed:n.speed,moveF:n.moveF,moveS:n.moveS,sprint:n.sprint,crouch:n.crouch,slide:n.slide,air:n.air,vy:n.vy,land:n.land,aim:n.aim,down:n.down,recoil:n.recoil,
+  return{ko:n.ko>.01?n.ko:0,push:n.push||0,bank:n.bank||0,zip:n.zip||0,grade:n.grade||0,t:n.t,phase:n.phase,speed:n.speed,moveF:n.moveF,moveS:n.moveS,sprint:n.sprint,crouch:n.crouch,slide:n.slide,air:n.air,vy:n.vy,land:n.land,aim:n.aim,down:n.down,recoil:n.recoil,shots:n.shots,
    reload:n.reload,reloadW:n.reloadW,cycle:n.cycle,use:n.use,heal:!!HEALS[id],toss:k>0&&k<1?k:0,hit:id==='pickaxe'&&hit>=0&&hit<1?Math.max(hit,1e-4):0,side:n.side,fromV:n.fromV,fromB:n.fromB,st:a.st==='dive'||a.st==='glide'?a.st:null,
    id,sight:d?.sight||0,fore:d?.fore||[0,0,.2],back:d?.back||0}}
 };

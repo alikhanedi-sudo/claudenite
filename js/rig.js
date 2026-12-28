@@ -4,7 +4,7 @@ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 // 0 before a, eases to 1 at b.
 const phaseOf=(p,a,b)=>ease((p-a)/(b-a));
 const Rig={
- HIP:.93,THIGH:.43,SHIN:.45,UPPER:.3,FORE:.27,SHOULDER:[.245,.42,0],ARM:[.44,.42],
+ HIP:.93,THIGH:.43,SHIN:.45,UPPER:.3,FORE:.27,SHOULDER:[.245,.42,0],
  v:{sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],mix:(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
   norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}},
  ik(shoulder,target,pole,a=this.UPPER,b=this.FORE+.04){const V=this.v;let d=V.sub(target,shoulder),l=Math.hypot(...d);const dir=V.norm(d);l=clamp(l,Math.abs(a-b)+.02,a+b-.005);
@@ -35,34 +35,7 @@ const Rig={
  // Where a swing is and how fast it is moving, for the next one to carry on from.
  carry(name,s,from){const h=.004,a=this.curve(name,s,from),b=this.curve(name,{...s,hit:Math.max(1e-4,s.hit-h)},from);return[...a,...a.map((v,i)=>(v-b[i])/h)]},
 
- // Weapon actions shared by both views, so a reload or a pump looks the same from outside and inside.
- // Changes pos and rot, and says where the two hands go.
- actions(s,pos,rot,h,two){const V=this.v,H=handling(s.id);
-  // Holster and draw: dips down and rolls in from the side.
-  if(s.down>0){const d=ease(s.down);pos[1]-=d*.34;pos[2]-=d*.06;rot[0]+=d*1.05;rot[2]+=d*(s.id==='pistol'?-.5:.35)}
-  // Recoil: travel back, muzzle up, a little roll that alternates between shots.
-  if(s.recoil>0){const r=s.recoil,aim=1-s.aim*.45;pos[2]-=r*H.z*(1-s.aim*.3);pos[1]+=r*H.z*.12*aim;rot[0]-=r*H.up*aim;rot[2]+=Math.sin(s.t*47)*r*H.up*.12*aim}
-  if(s.toss){const k=s.toss,wind=Math.sin(Math.min(1,k/.35)*Math.PI/2),fly=phaseOf(k,.3,.55),back=phaseOf(k,.6,1);
-   pos[1]+=wind*.2*(1-back);pos[2]+=(-wind*.22+fly*.5)*(1-back);rot[0]+=(-wind*.8+fly*1.9)*(1-back)}
-  let magDrop=0,slide=0,magOut=0;
-  const port=()=>this.at(pos,rot,[.01,-.07,.09]),belt=()=>V.add(pos,[.2,-.3,-.08]);
-  if(s.reloadW>0){const w=ease(s.reloadW),p=s.reload,style=H.reload;
-   if(style==='shell'){rot[0]-=.12*w;rot[2]+=.6*w;pos[1]+=.02*w;
-    const feed=p<.55?V.mix(belt(),port(),ease(p/.55)):V.mix(port(),belt(),phaseOf(p,.62,1));
-    pos[2]-=Math.max(0,1-Math.abs(p-.6)/.1)*.018*w;h.left=V.mix(h.left,feed,w)}
-   else if(style==='rocket'){const env=Math.sin(Math.PI*clamp(p,0,1));rot[0]+=.5*env;rot[2]-=.15*env;pos[1]-=.05*env;
-    const nose=this.at(pos,rot,[0,.085,.68]);let hand=p<.2?V.mix(h.left,belt(),ease(p/.2)):p<.5?V.mix(belt(),nose,phaseOf(p,.2,.5)):p<.75?nose:V.mix(nose,h.left,phaseOf(p,.75,.95));
-    magOut=p>.08&&p<.45?1:0;magDrop=p>=.45?(1-phaseOf(p,.45,.7))*-.22:0;h.left=V.mix(h.left,hand,w)}
-   else if(style){const env=ease(p/.16)*(1-phaseOf(p,.84,1)),small=s.id==='pistol';rot[0]-=(small?.22:.16)*env;rot[2]+=(small?.45:.6)*env;pos[1]+=(small?.03:.01)*env;
-    const grab=this.at(pos,rot,small?[0,-.14,-.03]:[0,-.16,.11]),low=belt();
-    const hand=p<.18?V.mix(h.left,grab,ease(p/.18)):p<.42?V.mix(grab,low,phaseOf(p,.18,.42)):p<.68?V.mix(low,grab,phaseOf(p,.42,.68)):p<.82?grab:V.mix(grab,h.left,phaseOf(p,.82,1));
-    magDrop=p<.18?0:p<.34?phaseOf(p,.18,.34)*.3:p<.56?.3:(1-phaseOf(p,.56,.7))*.3;magOut=p>.34&&p<.54?1:0;
-    // The new magazine gets a firm slap home.
-    const slap=Math.max(0,1-Math.abs(p-.74)/.06);pos[1]+=slap*.022*env;rot[0]-=slap*.07;h.left=V.mix(h.left,hand,w)}}
-  if(s.cycle>0){const k=s.cycle,pull=k<.45?ease(k/.45):1-ease((k-.45)/.55);
-   if(H.cycle==='pump'){slide=-pull*.11;if(two){h.left=V.add(h.left,this.v.sub(this.at(pos,rot,[0,0,slide]),this.at(pos,rot,[0,0,0])))}rot[0]+=pull*.06;rot[2]-=pull*.1}
-   else{const reach=Math.sin(Math.PI*k),bolt=this.at(pos,rot,[-.085,.07+pull*.03,-.02-pull*.12]);h.right=V.mix(h.right,bolt,ease(Math.min(1,reach*1.8)));rot[2]+=reach*.28;pos[1]-=reach*.02}}
-  return{magDrop,slide,magOut}},
+ // Weapon actions, shared by both views, are in action.js.
 
  // ---- first person, in the camera's own space: +z ahead, -x to the right ----
  view(s){const V=this.v,{id}=s,H=handling(id),a=ease(s.aim),free=1-a*.88,small=id==='pistol',item=id==='grenade'||s.heal,melee=id==='pickaxe';
@@ -76,15 +49,8 @@ const Rig={
   const run=ease(s.sprint)*(1-a);
   if(run>0){const q=this.view1,to=melee?[[q[0]+.025,q[1]-.055,q[2]-.04],[q[3]+.3,q[4]-.05,q[5]+.16]]:small?[[-.19,-.12,.46],[-.75,.1,.1]]:id==='launcher'?[[-.24,-.1,.58],[-.28,.35,.1]]:item?[[-.2,-.22,.48],[.2,0,0]]:[[-.07,-.2,.58],[.24,.75,.12]];
    pos=V.mix(pos,to[0],run*(s.reloadW?1-s.reloadW:1));rot=V.mix(rot,to[1],run*(s.reloadW?1-s.reloadW:1))}
-  // Breathing when still, a figure-of-eight when moving.
-  const still=(1-clamp(s.speed/3,0,1))*free*H.sway,m=clamp(s.speed/6,0,1.25)*(1-s.air)*(1-s.slide)*free*H.bob,amp=1+s.sprint*.9;
-  pos[0]+=Math.sin(s.t*.85)*.005*still+Math.sin(s.phase)*.013*m*amp;pos[1]+=Math.sin(s.t*1.7)*.006*still-Math.abs(Math.cos(s.phase))*.016*m*amp+.008*m;
-  rot[0]+=Math.sin(s.t*1.7+1)*.008*still;rot[1]+=Math.sin(s.t*.85)*.01*still+Math.sin(s.phase)*.02*m*s.sprint;rot[2]+=Math.sin(s.phase)*.022*m*amp;
-  // The weapon trails behind the look direction and leans into a strafe.
-  pos[0]+=s.swayX*free*H.sway;pos[1]+=s.swayY*free*H.sway;rot[1]+=s.swayX*1.5*free;rot[0]-=s.swayY*1.3*free;rot[2]+=(clamp(s.moveS*.012,-.07,.07)+s.swayX*1.2)*free;
-  // Crouch cants the gun; landing and falling move it against the body.
+  // Crouch cants the gun.
   pos[1]+=s.crouch*.012*free;rot[2]-=s.crouch*.09*free;pos[0]+=s.crouch*.015*free;
-  const soft=1-a*.6;pos[1]+=(-s.land*.075+clamp(-s.vy*.0055,-.045,.055)*s.air)*soft;rot[0]+=(s.land*.11+clamp(s.vy*.008,-.07,.07)*s.air)*soft;
   if(s.slide>0){const k=s.slide*free;rot[2]-=.25*k;pos[0]+=.03*k;pos[1]+=.015*k}
   // Bring the weapon up and inward while it is being loaded, so the hands and magazine stay on screen.
   if(s.reloadW>0){const u=ease(s.reloadW)*ease(s.reload/.16)*(1-phaseOf(s.reload,.84,1));
@@ -97,7 +63,7 @@ const Rig={
   // Never let the back of the weapon reach the camera.
   const near=Math.min(this.at(pos,rot,[0,0,s.back])[2],this.at(pos,rot,[0,.12,s.back])[2]);
   if(near<.09){const push=.09-near;pos[2]+=push;h.right[2]+=push;if(two&&!(s.reloadW>0))h.left[2]+=push}
-  const[up,fore]=this.ARM;return{gun:{pos,rot},...act,two,left:h.left.slice(),right:h.right.slice(),restL:this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.03,s.fore[2]]),restR:this.at(pos,rot,[0,-.045,-.02]),armR:this.ik([-.3,-.42,.16],h.right,[-1,-.55,-.2],up,fore),armL:this.ik([.14,-.44,.24],h.left,[1,-.7,0],up,fore)}},
+  return{gun:{pos,rot},...act,two,left:h.left.slice(),right:h.right.slice(),restL:this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.03,s.fore[2]]),restR:this.at(pos,rot,[0,-.045,-.02])}},
 
  // ---- third person ----
  gunPose(s){const V=this.v,{id}=s,a=ease(s.aim),small=id==='pistol',pitch=s.pitch;

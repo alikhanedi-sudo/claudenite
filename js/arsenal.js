@@ -48,8 +48,7 @@ Guns.heavysniper=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,u='#3b40
  cut(m,'metal',K.dark,[[.105,.008],[.212,.008],[.218,-.105],[.115,-.112]],.042,.006);for(const e of[-1,1])for(let i=0;i<3;i++)cut(m,'metal',K.steel,[[.125+i*.03,-.012],[.137+i*.03,-.012],[.141+i*.03,-.094],[.129+i*.03,-.095]],.003,.001,e*.0208);cut(m,'matte',K.black,[[.11,-.106],[.222,-.098],[.224,-.114],[.112,-.122]],.047,.004);m.rod('metal','#d8b04a',[0,.012,.115],[0,.012,.178],.0088,.0084,8);m.rod('metal','#b06a3a',[0,.012,.178],[0,.012,.208],.0075,.0014,8);
  return{body:b,mag:m,act:a,travel:.088,pivot:.08,muzzle:1.112,fore:[0,0,.3],sight:.162}};
 // ---- borrow the cousin's handling ----
-{const hold=Grip.hold;Grip.hold=function(id){return hold.call(this,kin(id))};
- const state=Anim.state;Anim.state=function(n,a,d){const s=state.call(this,n,a,d);s.gun=s.id;s.id=kin(s.id);const w=WEAPONS[s.gun],it=n.item?.ref;s.last=!!(w&&w.perShell&&it&&(it.clip+1>=w.mag||a.ammo[w.ammo]<=1));return s};
+{const state=Anim.state;Anim.state=function(n,a,d){const s=state.call(this,n,a,d);s.gun=s.id;s.id=kin(s.id);const w=WEAPONS[s.gun],it=n.item?.ref;s.last=!!(w&&w.perShell&&it&&(it.clip+1>=w.mag||a.ammo[w.ammo]<=1));return s};
  const pose=Rig.actions;Rig.actions=function(s,...r){const id=s.gun;if(!id||id===s.id)return pose.call(this,s,...r);const h=HANDLING[s.id];HANDLING[s.id]=HANDLING[id];try{return pose.call(this,s,...r)}finally{HANDLING[s.id]=h}};}
 // ---- sounds ----
 Object.assign(Foley.SOUNDS,{

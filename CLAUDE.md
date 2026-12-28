@@ -12,7 +12,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 - AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online (Deathrun parties), p2p (parties outside Claude; peerjs.js is the vendored library)
 - Guns: guns, alts, arsenal, carbine, smith, action (moving parts, hand positions), sfx, zoom, cross (crosshair)
 - Characters: models, operators, roster, sculpt, tailor, joints, bend, finish, cloth, cosmetics (also the update log)
-- Animation: anim (clocks), rig (poses), holds, bare, fpbody, stances, drip
+- Animation: anim (clocks), rig (poses), holds, bare, fpbody, viewmotion (first person recoil, sway, bob; the FEEL table per gun), stances, drip
 - Rendering/speed: view, geo, art, fast, lod
 - Menus: lobby, catalog, accounts, ranks; css/lobby.css
 Each file starts with a comment saying what it does.
@@ -41,6 +41,8 @@ chore (Haiku): text, formatting, repetitive edits. debugger, optimizer, modeler,
 architect (Opus): only for design across many systems or a problem Sonnet failed at. One agent at a time, with the files and goal named.
 
 ## Gotchas
+- A new gun needs a hand pose in Grip.HOLDS (guns.js) and a row in FEEL (viewmotion.js); without them it borrows its `kin`'s.
+- First person weapon motion is drawing only and goes in viewmotion.js, on its springs: never into aim, bullets or input.
 - Camera recoil goes through `Recoil` in combat.js, never straight into G.pitch.
 - Sculpted or polygon parts with a bevel over half their thickness, or very sharp corners, spike.
 - A focused button stays focused after a click: don't key menu hiding on :focus-within.

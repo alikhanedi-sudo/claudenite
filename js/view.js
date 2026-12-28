@@ -183,24 +183,7 @@ const View={
   j.arms.forEach((m,i)=>{const s=P[i?'armR':'armL'];this.aimBone(m.upper,s.upper);this.aimBone(m.fore,s.fore);m.fore.position.set(...s.elbow)});
   v.hand.position.set(...P.gun.pos);v.hand.rotation.set(...P.gun.rot);if(v.gun)this.moveMag(v.gun,P)},
  // ---- first person: its own little scene, drawn over the world so nothing can clip through it ----
- viewModel(look){const key=JSON.stringify(look)+this.quality().shadow;if(this.vm&&this.vm.key===key)return this.vm;
-  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,16/9,.02,8),root=new THREE.Group();root.rotation.y=Math.PI;scene.add(root);
-  const hemi=new THREE.HemisphereLight(0xdfeeff,0x55503f,.8),sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(-.6,1,.5);scene.add(hemi,sun);
-  const J=this.body(look.color,look.skin,look.hair,look.style,look.outfit),arms=[];
-  for(const[s]of[['L'],['R']]){const upper=this.meshes(J['arm'+s],root,false),fore=this.meshes(J['fore'+s],root,false);upper.scale.y=Rig.ARM[0]/Rig.UPPER;fore.scale.y=Rig.ARM[1]/(Rig.FORE+.04);arms.push({upper,fore})}
-  const hand=new THREE.Group();root.add(hand);const flash=this.part('ball',this.glow(0xffd27a),0,0,0,.035,.035,.08,hand);flash.castShadow=flash.receiveShadow=false;
-  return this.vm={key,scene,cam,root,arms,hand,flash,hemi,sun,gun:null,gunKey:'',seen:false,yaw:0,pitch:0,swayX:0,swayY:0}},
- firstPerson(v,a,dt,aspect){const m=this.viewModel(v.look),n=v.anim;
-  if(m.gunKey!==v.key){m.gunKey=v.key;if(m.gun)m.hand.remove(m.gun);m.gun=n.item?this.gun(n.item.id,n.item.r,false):null;if(m.gun)m.hand.add(m.gun)}
-  const turn=m.seen?Math.atan2(Math.sin(G.yaw-m.yaw),Math.cos(G.yaw-m.yaw)):0,tip=m.seen?G.pitch-m.pitch:0,rate=turn/Math.max(dt,.001),lift=tip/Math.max(dt,.001);m.yaw=G.yaw;m.pitch=G.pitch;m.seen=true;
-  // Sway follows how fast you are turning, so it feels the same at any frame rate.
-  m.swayX=Anim.damp(m.swayX,clamp(rate*.008,-.04,.04),9,dt);m.swayY=Anim.damp(m.swayY,clamp(-lift*.007,-.032,.032),9,dt);
-  const now=Anim.state(n,a,v.gun?.userData);now.swayX=m.swayX;now.swayY=m.swayY;const P=Rig.view(now);
-  m.arms.forEach((arm,i)=>{const s=P[i?'armR':'armL'],L=Rig.ARM[0];this.aimBone(arm.upper,s.upper);arm.upper.position.set(s.elbow[0]-s.upper[0]*L,s.elbow[1]-s.upper[1]*L,s.elbow[2]-s.upper[2]*L);this.aimBone(arm.fore,s.fore);arm.fore.position.set(...s.elbow)});
-  m.hand.position.set(...P.gun.pos);m.hand.rotation.set(...P.gun.rot);if(m.gun)this.moveMag(m.gun,P);
-  m.flash.visible=a.flash>0&&!!m.gun;if(m.gun)m.flash.position.set(0,m.gun.userData.bore,m.gun.userData.muzzle+.04);
-  m.hemi.intensity=Math.max(.6,this.hemi.intensity);m.sun.intensity=Math.max(.45,this.sun.intensity*.85);m.sun.color.copy(this.sun.color);
-  if(m.cam.aspect!==aspect){m.cam.aspect=aspect;m.cam.updateProjectionMatrix()}return m},
+ // The first person view model and its pose are in guns.js.
  addLoot(l){if(!this.ready||!this.scene||!this.lootMeshes||this.lootMeshes.has(l))return;const g=new THREE.Group();g.position.set(l.x,l.y+.45,l.z);
   if(l.id==='ammo')g.ammo=true;else if(l.id==='wood')g.wood=l.mat||'wood';
   else{const flat=Fast.flat(l.id,l.r||0),m=flat?this.meshes(flat,null,false):this.gun(l.id,l.r||0,false);m.position.z=-.2;m.scale.setScalar(1.15);g.add(m);this.scene.add(g);if(!HEALS[l.id]&&!WEAPONS[l.id]?.thrown)g.glow=RARITY[l.r].c}
