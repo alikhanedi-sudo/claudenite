@@ -101,7 +101,7 @@ const SHARP=eye=>({eye,lid:.52,low:-.42,slant:.24,brow:[.5,-.006,1.15],brows:'#1
  // Ranger's free female counterpart. Added last, so nobody else's skin tone or hair moves.
  OUTFITS.willow={n:'Willow',price:0,about:'The standard kit with a cap, a ponytail and a bandana.',color:'#5d7a58',pants:'#4a4f5c',boot:'#5a3d29',wear:'open',shirt:'#e8ddc8',cover:'#c2342f',
   face:{jaw:.86,chin:.86,nose:.82,cheek:1.04,brow:[-.08,.006,.7],brows:'#5a3422',lid:.14,smile:.35,eye:'#4f7d6a'},
-  head(g){K.hair(g,'#8a4a2a','under');K.mask(g,'#c2342f');K.cap(g,'#3f5a44',{badge:'#e8d9a8'});
+  head(g){K.hair(g,'#8a4a2a','under',{cap:1});K.mask(g,'#c2342f');K.cap(g,'#3f5a44',{badge:'#e8d9a8'});
    // ponytail out of the back of the cap, short enough to clear the pack
    g.mark('pony',()=>g.tube('hair','#8a4a2a',[[0,.25,-.12],[0,.245,-.175],[0,.17,-.205],[0,.09,-.2],[0,.04,-.18]],[[.026,.022],[.04,.034],[.045,.036],[.032,.026],[.006,.005]],{seg:8}))}};
 }
@@ -117,11 +117,11 @@ OUTFITS.borz={n:'Borz',npc:true,about:'Unreleased. Black jacket, wool papakha an
   const flag=(col,a,b,rows,off)=>t.sheet('cloth',col,rows,C,(j,i)=>{const x=(.5-i/(C-1))*2*w,y=y0+h*(a+(b-a)*j/(rows-1));return[x,y,T.z(x,y,true)-off]},{});
   flag('#1c9a4b',0,1,R,.012);['#f6f6f2','#d3232f','#f6f6f2'].forEach((c,i)=>flag(c,.16+i*.09,.25+i*.09,2,.0135))}};
 // Bomb Defusal uniforms: worn by both sides in that mode only. No real army's badges, no flags.
-{const K=Kit,mil=(id,n,col,o)=>OUTFITS[id]={n,npc:true,about:'Military uniform from Bomb Defusal.',color:col,pants:shade(col,.86),boot:'#3a3128',gear:'#4d5138',glove:'#33372c',accent:'#8fb4d8',cover:'#565b41',wear:'tuck',noPack:true,noVest:true,...o},
+{const K=Kit,mil=(id,n,col,o)=>OUTFITS[id]={n,npc:true,about:'Military uniform from Bomb Defusal.',color:col,pants:shade(col,.86),boot:'#3a3128',gear:'#4d5138',glove:'#33372c',accent:'#8fb4d8',wear:'tuck',noPack:true,noVest:true,...o},
  sep=(id,n,col,o)=>OUTFITS[id]={n,npc:true,about:'Separatist militia clothes from Bomb Defusal.',color:col,pants:'#4b4a44',boot:'#2f2924',gear:'#5a4630',glove:'#2a2622',accent:'#e08a2e',noPack:true,noVest:true,...o};
  mil('mil1','Rifleman','#74795a',{head(g){K.hair(g,'#3a2a1e','under');K.helmet(g,'#626848',{dark:'#33372a'});K.shades(g,'#15181b','#3a3f33');K.headset(g,'#33372a')},extra(J){K.camo(J,['#565c40','#8b8d69','#474a35']);K.carrier(J,'#5d6246',{accent:'#8fb4d8',patch:'#8fb4d8'});K.belt(J,'#3f4231');K.elbows(J,'#3f4231');K.cargo(J,'#656a4e')}});
- mil('mil2','Breacher','#666b4f',{head(g){K.balaclava(g,'#3b3f30');K.goggles(g,'#23261d','#9fd0ff');K.helmet(g,'#565b41',{dark:'#2b2e23',stripe:'#8fb4d8',noStrap:1})},extra(J){K.camo(J,['#4b5038','#7f8260','#3f422f']);K.carrier(J,'#4b5038',{accent:'#8fb4d8',patch:'#8fb4d8',mags:2});K.shoulders(J,'#565b41',{trim:'#33372a'});K.belt(J,'#33372a');K.elbows(J,'#33372a')}});
- mil('mil3','Field Medic','#7f8263',{head(g){K.hair(g,'#8a6a42','under');K.cap(g,'#666b4c',{badge:'#8fb4d8'});K.headset(g,'#33372a')},extra(J){K.camo(J,['#5f6446','#94966f','#50533b']);K.rig(J,'#565b41',{accent:'#8fb4d8'});K.belt(J,'#3f4231');K.cargo(J,'#6b7052');for(const x of[[.012,.045],[.045,.012]])Tailor.pad(J.torso,'cloth','#f2f2ee',0,.36,...x,.034,{})}});
+ mil('mil2','Breacher','#666b4f',{cover:'#3b3f30',head(g){K.balaclava(g,'#3b3f30');K.goggles(g,'#23261d','#9fd0ff');K.helmet(g,'#565b41',{dark:'#2b2e23',stripe:'#8fb4d8',noStrap:1})},extra(J){K.camo(J,['#4b5038','#7f8260','#3f422f']);K.carrier(J,'#4b5038',{accent:'#8fb4d8',patch:'#8fb4d8',mags:2});K.shoulders(J,'#565b41',{trim:'#33372a'});K.belt(J,'#33372a');K.elbows(J,'#33372a')}});
+ mil('mil3','Field Medic','#7f8263',{head(g){K.hair(g,'#8a6a42','under',{cap:1});K.cap(g,'#666b4c',{badge:'#8fb4d8'});K.headset(g,'#33372a')},extra(J){K.camo(J,['#5f6446','#94966f','#50533b']);K.rig(J,'#565b41',{accent:'#8fb4d8'});K.belt(J,'#3f4231');K.cargo(J,'#6b7052');for(const x of[[.012,.045],[.045,.012]])Tailor.pad(J.torso,'cloth','#f2f2ee',0,.36,...x,.034,{})}});
  // the militia dress like the Dune Walker: scarf over the face, sharp eyes or sunglasses, chest rig and bedroll
  const band=(id,n,col,o)=>sep(id,n,col,{wear:'open',face:SHARP(o.eye),shirt:o.shirt,pants:o.pants,cover:o.scarf,head(g){K.wrap(g,o.scarf,{head:1,cord:o.cord});if(o.dark)K.shades(g,'#15171b','#07080a',1);if(o.radio)K.headset(g,'#3a3a30')},extra(J){K.rig(J,o.rig,{accent:'#e08a2e'});K.pack(J,o.pack,{roll:o.scarf});K.elbows(J,'#3a2f22');K.belt(J,'#3a2c1e');K.tail(J,o.scarf,{side:o.side})}});
  band('sep1','Militia Fighter','#8a6a48',{shirt:'#4c4a3e',pants:'#5b5140',scarf:'#b08a4e',cord:'#3a2a1c',eye:'#6b4522',rig:'#54452c',pack:'#5e5238',radio:1});

@@ -125,7 +125,7 @@ const Tailor={wear:'zip',shirt:'#d8d4c8',
    if(lean&&wear!=='tee')g.tube('cloth',shade(color,.82),Array.from({length:11},(_,i)=>{const t=(i/10-.5)*4.6;return[s*.2385,.4205+Math.cos(t)*.0707,Math.sin(t)*.0787]}),[.0022,.0018],{seg:4,fine:1,mid:[s*.204,.42,0]})}
   if(!o.noVest){if(wear!=='open')K.zip(J,color);K.rig(J,gear,{accent:'#d8e6ff'})}if(!o.noPack)K.pack(J,['#7a6242','#55624a','#5c5348'][style%3],{roll:'#c2a25e'});
   g=part('head');K.lidsTo=part('lids');K.face(g,skin,hair,{...o,face:o.face||PEOPLE[id]||FACES[['steady','keen','tough','calm'][style%4]]});
-  if(o.head)o.head(g,look);else{const k=LOOKS[style%4];if(k==='helmet'){K.helmet(g,'#5d6846',{badge:'#d8d2bd'});K.goggles(g,'#24282d','#ffb84a',{y:.288,z:.142,tilt:-.25});K.headset(g)}else if(k==='cap'){K.hair(g,hair);K.cap(g,shade(color,.8),{badge:'#e8d9a8'});K.headset(g)}else if(k==='beanie'){K.beanie(g,shade(color,.75),{badge:'#e8d9a8'});K.mask(g,'#33383e')}else{K.hair(g,hair,'swept');K.shades(g)}}
+  if(o.head)o.head(g,look);else{const k=LOOKS[style%4];if(k==='helmet'){K.helmet(g,'#5d6846',{badge:'#d8d2bd'});K.goggles(g,'#24282d','#ffb84a',{y:.288,z:.142,tilt:-.25});K.headset(g)}else if(k==='cap'){K.hair(g,hair,'under',{cap:1});K.cap(g,shade(color,.8),{badge:'#e8d9a8'});K.headset(g)}else if(k==='beanie'){K.beanie(g,shade(color,.75),{badge:'#e8d9a8'});K.mask(g,'#33383e')}else{K.hair(g,hair,'swept');K.shades(g)}}
   const bend=y=>(lean?1:clamp((-.125-y)*14,0,1))*(clamp((-.14-y)*7,0,1)+.25)*clamp((-.06-y)*14,0,1);
   for(const[s,n]of[[-1,'R'],[1,'L']]){g=part('arm'+n);
    // upper sleeve: full at the shoulder muscle, creased where the elbow bends
