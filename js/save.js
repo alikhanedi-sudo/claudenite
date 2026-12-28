@@ -4,12 +4,13 @@
 // Save codes move progress between versions of the game or to another device.
 const Saver={
  // Each account has its own place; the first one is where progress has always been.
- get KEY(){return Accounts.key()},PROGRESS:['friends','asks','avatar','coins','tokens','pend','owned','played','wins','kos','best','history','outfit','emote','pickaxe','skin','seenUpdate','run','runs','xp','quests','party','name'],
+ get KEY(){return Accounts.key()},PROGRESS:['friends','asks','avatar','coins','tokens','pend','owned','played','wins','kos','best','history','outfit','emote','pickaxe','skin','seenUpdate','run','runs','xp','quests','party','name','owner'],
  idb:null,cloud:null,cloudOk:false,busy:false,again:false,timer:0,last:'',at:0,fresh:false,note:'',
- sig(){return JSON.stringify([SAVE.coins,SAVE.tokens,SAVE.pend,SAVE.owned,SAVE.played,SAVE.wins,SAVE.kos,SAVE.history.length,SAVE.outfit,SAVE.emote,SAVE.pickaxe,SAVE.skin,SAVE.runs,SAVE.xp,SAVE.quests,SAVE.party,SAVE.name,SAVE.friends,SAVE.asks,SAVE.avatar])},
+ sig(){return JSON.stringify([SAVE.coins,SAVE.tokens,SAVE.pend,SAVE.owned,SAVE.played,SAVE.wins,SAVE.kos,SAVE.history.length,SAVE.outfit,SAVE.emote,SAVE.pickaxe,SAVE.skin,SAVE.runs,SAVE.xp,SAVE.quests,SAVE.party,SAVE.name,SAVE.friends,SAVE.asks,SAVE.avatar,SAVE.owner])},
  // Bring a copy found elsewhere into the live save. Nothing earned or bought is ever thrown away.
  merge(o,settings){if(!o||typeof o!=='object'||!Array.isArray(o.owned))return false;const mine=SAVE.progAt||0,theirs=+o.progAt||0,newer=theirs>mine,before=this.sig(),num=v=>Number.isFinite(+v)?Math.max(0,+v):0;
   if(newer)for(const k of['coins','tokens','pend'])if(o[k]!==undefined)SAVE[k]=num(o[k]);
+  if(typeof o.owner==='string'&&o.owner&&o.owner.length<40)SAVE.owner=o.owner;
   for(const id of o.owned)if(typeof id==='string'&&id.length<40&&!SAVE.owned.includes(id))SAVE.owned.push(id);
   for(const k of['played','wins','kos','seenUpdate','xp'])SAVE[k]=Math.max(num(SAVE[k]),num(o[k]));
   const best=[num(SAVE.best),num(o.best)].filter(Boolean);SAVE.best=best.length?Math.min(...best):0;
@@ -54,12 +55,13 @@ const Saver={
  // ---- save codes ----
  sum(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)},
  code(){const o={};for(const k of this.PROGRESS)if(k!=='history')o[k]=SAVE[k];const b=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return'CLAUDENITE-'+this.sum(b)+'-'+b},
- load(text){const m=/CLAUDENITE-([a-z0-9]+)-([A-Za-z0-9+/=]+)/.exec(String(text).replace(/\s+/g,''));if(!m||this.sum(m[2])!==m[1])return false;let o;try{o=JSON.parse(decodeURIComponent(escape(atob(m[2]))))}catch(e){return false}
-  if(!Array.isArray(o.owned))return false;o.coins=Math.max(+o.coins||0,SAVE.coins);o.tokens=Math.max(+o.tokens||0,SAVE.tokens);o.progAt=Date.now();this.merge(o);this.write();this.refresh();return true},
- // The owner's code shows unreleased items outside Claude, on this device only. The game holds just its fingerprint, never the code.
+ async load(text){const m=/CLAUDENITE-([a-z0-9]+)-([A-Za-z0-9+/=]+)/.exec(String(text).replace(/\s+/g,''));if(!m||this.sum(m[2])!==m[1])return false;let o;try{o=JSON.parse(decodeURIComponent(escape(atob(m[2]))))}catch(e){return false}
+  if(!Array.isArray(o.owned))return false;o.coins=Math.max(+o.coins||0,SAVE.coins);o.tokens=Math.max(+o.tokens||0,SAVE.tokens);o.progAt=Date.now();await this.unlock(o.owner);this.merge(o);this.write();this.refresh();return true},
+ // The owner's code shows unreleased items outside Claude. Entered on the developer account it becomes part of that account,
+ // so its account code unlocks another device by itself. The game holds just the code's fingerprint, never the code.
  OWNER:'3707e6550ce99eee3162738ea9383480232569c46e0da28e26c92be230be0e84',
- async unlock(code){try{const text=code||localStorage.getItem('claudenite-owner');if(!text||DEV)return false;const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text.trim().toUpperCase()));
-  if([...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')!==this.OWNER)return false;DEV=DEV||'code';if(code)localStorage.setItem('claudenite-owner',code);return true}catch(e){return!!DEV}},
+ async unlock(code){try{const text=code||SAVE.owner||localStorage.getItem('claudenite-owner');if(!text)return false;const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text.trim().toUpperCase()));
+  if([...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')!==this.OWNER)return false;DEV=DEV||'code';localStorage.setItem('claudenite-owner',text);if(Accounts.dev()&&SAVE.owner!==text){SAVE.owner=text;store()}return true}catch(e){return false}},
  // ---- the Save page in Settings ----
  page(panel,el){const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),line=(a,b)=>{const d=el('div','','set');d.append(el('span',a,'lab'),el('b',b));panel.append(d)};
   panel.append(el('h3','Your progress'));line('Coins','🪙 '+SAVE.coins);line('Outfits, pickaxes and emotes',String(SAVE.owned.length)+' bought');line('Matches · wins · KOs',SAVE.played+' · '+SAVE.wins+' · '+SAVE.kos);
@@ -71,7 +73,7 @@ const Saver={
   // The code is only made, shown and copied after the warning has been accepted.
   copy.onclick=()=>{msg.textContent='';const yes=el('button','I understand, copy it','danger'),no=el('button','Cancel'),r=el('div','','row');r.append(no,yes);warn.replaceChildren(el('b','DO NOT SHARE YOUR ACCOUNT CODE.'),el('p','Anyone who has it can load a copy of your account, with your coins, outfits and progress. Nobody from Claudenite will ever ask for it. To add friends, use your friend code instead.'),r);warn.hidden=false;no.focus();
    no.onclick=()=>{warn.hidden=true;copy.focus()};yes.onclick=()=>{warn.hidden=true;box.value=this.code();const done=()=>msg.textContent='Copied. Keep it private, like a password.',fail=()=>msg.textContent='Your code is in the box: hold it to copy. Keep it private.';Clip.copy(box.value,box).then(ok=>ok?done():fail())}};
-  use.onclick=async()=>{if(!box.value.trim()){msg.textContent='Paste a code into the box first.';return}if(await this.unlock(box.value)){Settings.open();Lobby.toast(Accounts.dev()?'Unreleased items unlocked':'Owner code accepted. It works on your InvaderdudeDEV account')}else if(this.load(box.value)){Settings.open();say('Account code loaded')}else msg.textContent='That code is not complete. Copy the whole thing and try again.'};
+  use.onclick=async()=>{if(!box.value.trim()){msg.textContent='Paste a code into the box first.';return}if(await this.unlock(box.value)){Settings.open();Lobby.toast(Accounts.dev()?'Unreleased items unlocked':'Owner code accepted. It works on your InvaderdudeDEV account')}else if(await this.load(box.value)){Settings.open();say('Account code loaded')}else msg.textContent='That code is not complete. Copy the whole thing and try again.'};
   const put=el('button','Paste');put.onclick=()=>Clip.paste(box,msg);row.append(copy,put,use);msg.setAttribute('aria-live','polite');panel.append(box,row,warn,msg)},
  async start(){Accounts.load();let had=null;try{had=localStorage.getItem(this.KEY)}catch(e){}let old=this.parse(had);if(old&&Accounts.cur!=='s1')this.merge({...old,progAt:Math.max(1,old.progAt||0)});
   if(!old){try{old=this.parse(localStorage.getItem(this.KEY+'-backup'))}catch(e){}if(old)this.merge({...old,progAt:Math.max(1,old.progAt||0)},true)}
