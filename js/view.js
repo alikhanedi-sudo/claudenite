@@ -179,7 +179,12 @@ const View={
   if(v&&v.gun&&v.o.visible&&v.root.visible&&v.hand.visible){const u=v.gun.userData;v.gun.updateWorldMatrix(true,false);v.gun.localToWorld(p.set(0,u.bore,u.muzzle));return{x:p.x,y:p.y,z:p.z}}
   // too far away to have a posed gun, or looking down a scope: about chest height, just ahead
   return{x:a.x+Math.sin(a.yaw)*.8-Math.cos(a.yaw)*.15,y:a.y+eye(a)-.35,z:a.z+Math.cos(a.yaw)*.8+Math.sin(a.yaw)*.15}},
- puff(x,y,z,color){for(let i=0;i<3;i++){const m=this.spawn('p'+color,()=>new THREE.Mesh(this.geo.box,this.glow(color)),.22);if(!m)return;m.position.set(x+R(-.15,.15),y+R(-.1,.2),z+R(-.15,.15));m.scale.setScalar(R(.05,.13))}},
+ // Impact and trail bits live on the graphics card: one draw call for all of them, and nothing to move here after they are thrown.
+ sparks(){let P=this.bits;if(P&&P.parent===this.scene)return P;const N=600,g=new THREE.BufferGeometry(),u={t:{value:0},px:{value:400}},size=new THREE.Vector2();
+  for(const[k,n]of[['position',3],['speed',3],['tint',3],['born',2]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(N*n),n));
+  P=this.bits=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:u,vertexShader:'uniform float t,px;attribute vec3 speed,tint;attribute vec2 born;varying vec3 c;void main(){float a=t-born.x;c=tint;vec4 m=modelViewMatrix*vec4(position+speed*a-vec3(0.,4.*a*a,0.),1.);gl_Position=projectionMatrix*m;gl_PointSize=born.y*px*projectionMatrix[1][1]/-m.z;if(a>.22||born.y==0.)gl_Position=vec4(2.,2.,2.,1.);}',fragmentShader:'varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}'}));
+  P.onBeforeRender=r=>{u.t.value=performance.now()/1000;u.px.value=r.getDrawingBufferSize(size).y/2};P.frustumCulled=false;P.userData={own:true,next:0};this.scene.add(P);return P},
+ puff(x,y,z,color){const P=this.sparks(),A=P.geometry.attributes,c=this.tmpColor.set(color),now=performance.now()/1000;for(let i=0;i<6;i++){const n=P.userData.next=(P.userData.next+1)%A.born.count;A.position.setXYZ(n,x+R(-.12,.12),y+R(-.08,.15),z+R(-.12,.12));A.speed.setXYZ(n,R(-1.2,1.2),R(-.3,1.8),R(-1.2,1.2));A.tint.setXYZ(n,c.r,c.g,c.b);A.born.setXY(n,now,R(.04,.11))}for(const k in A)A[k].needsUpdate=true},
  boom(p,radius,color=0xffa53a){const m=this.spawn('boom'+color,()=>new THREE.Mesh(this.geo.ball,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8,depthWrite:false})),.4);if(m){m.position.set(p.x,p.y,p.z);m.userData.r=radius}for(let i=0;i<5;i++)this.puff(p.x+R(-2,2),p.y+R(0,2),p.z+R(-2,2),0x55504a)},
  dropActor(a){this.puff(a.x,a.y+1,a.z,0x8fd8ff);this.puff(a.x,a.y+1.6,a.z,0xffffff)},
  addActor(a){this.actors.push(this.fighter(a))},
