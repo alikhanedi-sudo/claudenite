@@ -12,7 +12,9 @@ const Bomb={
  // Nobody sprints here, and everyone runs this much slower than elsewhere.
  PACE:.78,
  // Automatic guns and shotguns hit softer here than in other modes. Pistols and snipers hit as hard as ever.
- SOFT:{rifle:.78,m4:.8,fal:.8,smg:.8,uzi:.8,shotgun:.8,doublebarrel:.92},
+ SOFT:{rifle:.78,fal:.8,shotgun:.8,doublebarrel:.92},
+ // Set by hand: what one bullet (or pellet) takes up close, through kevlar to the chest and through a helmet to the head. 0 leaves it as above.
+ HITS:{m4:[25,96],smg:[13,26],uzi:[10,26],rifle:[0,111],shotgun:[0,13]},
  // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.
  PART:{foot:.8,leg:.85,arm:.9,pelvis:1,belly:1.2,chest:1.3,head:2},
  // Kevlar covers everything but the legs, and the head only with a helmet. This much of a hit still gets through; half of the rest wears it out.
@@ -93,7 +95,7 @@ const Bomb={
   if(t.kind==='plant'){Object.assign(c,{by:null,set:true,x:a.x+Math.sin(a.yaw)*.5,z:a.z+Math.cos(a.yaw)*.5,y:a.y,at:this.letter(a.x,a.z)});b.phase='planted';b.t=this.FUSE;UI.toast('The bomb is planted at '+c.at);UI.toastT=3.5;Sound.tone(880,.3,.2);for(const q of G.actors)if(q.bot){q.bot.hold=0;q.bot.goal=null;q.bot.think=R(.1,.6)}}
   else{c.gone=true;this.finish('mil','bomb defused',this.PAY.bomb)}},
  // ---- where a bullet landed ----
- wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';return{part,head:part==='head',k:this.PART[part]*(this.SOFT[id]??1)*(id==='sniper'?100/WEAPONS.sniper.dmg:1)}},
+ wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';let k=this.PART[part]*(this.SOFT[id]??1)*(id==='sniper'?100/WEAPONS.sniper.dmg:1);const t=this.HITS[id],head=part==='head';if(t&&(head||t[0])){const full=WEAPONS[id].dmg*(this.PIERCE[id]??this.PIERCE[classOf(id)]);k=head?t[1]/full:this.PART[part]/this.PART.chest*t[0]/full}return{part,head,k}},
  // The further away, the weaker the hit (what is left after every 10 m) and the wider the shots.
  FADE:{pistol:.9,smg:.88,shotgun:.74,doublebarrel:.62,rifle:.965,sniper:.99},
  fade(id,d){return Math.pow(this.FADE[id]??this.FADE[classOf(id)]??.95,d/10)},
