@@ -49,6 +49,7 @@ function openChest(a,c){if(c.open)return;c.open=true;View.openChest(c);if(c.supp
 function moveActor(a,wx,wz,want,dt){
  // wx,wz: desired direction. want: {sprint,crouch,jump}
  if(a.down)want={}; // on all fours: no sprinting, jumping or ducking
+ else if(G.bomb)want={...want,sprint:false};
  const me=a===G.me,rule=G.rules,src=me&&!rule.noClimb;/* your own feet follow Source; Deathrun and the bots keep theirs */
  if(a.zip){if(rule.fly||a.st)a.zip=null;else{Zip.ride(a,want,dt);return}}
  if(me&&G.car){Creative.drive(wx,wz,want,dt);return}
@@ -62,7 +63,7 @@ function moveActor(a,wx,wz,want,dt){
  a.stamina=clamp(a.stamina+(a.sprinting?-14:22)*dt,0,100);
  // Downhill you go a tiny bit quicker, and a slide keeps going and picks up speed.
  const y0=a.y,x0=a.x,z0=a.z,hill=rule.noClimb?0:a.grade||0,down=grounded?Math.max(0,-hill):0;if(a.slide&&want.crouch&&down>.12){a.rush=Math.min(5.5,(a.rush||0)+(down*15-1)*dt);a.slide=Math.max(a.slide,.5)}else if(a.rush)a.rush=Math.max(0,a.rush-6*dt);
- const speed=a.slide?11.5*(.45+a.slide*.7)+(a.rush||0):(a.sprinting?9.2:a.crouch?3:5.8)*Feel.pace(hill)*(wet?.6:1)*(a.use?.5:1)*(me&&G.aim?.55:1)*(me?rule.speed:1)*(spec(a)?.heavy||1)*(a.down?.25:1);
+ const speed=a.slide?11.5*(.45+a.slide*.7)+(a.rush||0):(a.sprinting?9.2:a.crouch?3:5.8)*Feel.pace(hill)*(wet?.6:1)*(a.use?.5:1)*(me&&G.aim?.55:1)*(me?rule.speed:1)*(spec(a)?.heavy||1)*(a.down?.25:1)*(G.bomb?Bomb.PACE:1);
  // Ground too steep to stand on gives no grip: it carries you down and pushing against it does nothing.
  const steep=!rule.noClimb&&grounded&&!wet&&Feel.land(a)&&Feel.slope(a.x,a.z).s>STEEP;if(steep){const S=Feel.S,up=Math.max(0,wx*S.x+wz*S.z)/S.s;wx-=S.x/S.s*up;wz-=S.z/S.s*up}
  if(src)Source.move(a,wx,wz,speed,grounded,steep,want,down,dt);else{const k=len>1?1/len:1,ease=Math.min(1,dt*(steep?1.5:grounded?(a.slide?3:12):a.soft?.45:2.5));

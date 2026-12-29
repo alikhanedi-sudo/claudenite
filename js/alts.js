@@ -4,7 +4,7 @@ Object.assign(WEAPONS,{
  deagle:{n:'Deagle',kin:'pistol',cls:'pistol',ammo:'medium',dmg:50,rate:.38,mag:7,reload:1.7,spread:.009,bloom:.022,range:95,falloff:[12,75],head:2.1,len:.45,recoil:[[.062,.008],[.066,-.01]],snd:[1500,.22,.5]},
  uzi:{n:'Uzi',kin:'smg',cls:'smg',ammo:'light',dmg:12,rate:.055,auto:true,mag:40,reload:1.9,spread:.038,bloom:.005,range:50,falloff:[6,32],head:1.5,len:.5,move:.35,recoil:[[.009,.012],[.01,-.013],[.008,.01],[.009,-.009]],snd:[3000,.08,.26]},
  fal:{n:'FAL',kin:'rifle',cls:'rifle',ammo:'medium',dmg:46,rate:.24,mag:20,reload:2.5,spread:.005,bloom:.016,range:170,falloff:[28,150],head:1.8,len:1.1,recoil:[[.03,.004],[.032,-.006],[.03,.007]],snd:[1600,.22,.46]},
- doublebarrel:{n:'Double barrel',kin:'shotgun',cls:'shotgun',brk:true,ammo:'shells',dmg:13,pellets:12,rate:.28,mag:2,reload:.85,perShell:true,spread:.054,bloom:0,range:30,falloff:[6,22],head:1.4,len:.9,recoil:[[.1,.012],[.1,-.014]],snd:[800,.4,.6]},
+ doublebarrel:{n:'Double barrel',kin:'shotgun',cls:'shotgun',brk:true,ammo:'shells',dmg:13,pellets:12,rate:1,mag:2,reload:.62,perShell:true,spread:.062,bloom:0,range:28,falloff:[5,20],head:1.45,len:.9,recoil:[[.1,.012],[.1,-.014]],snd:[800,.4,.6]},
  svd:{n:'SVD',kin:'rifle',cls:'sniper',ammo:'heavy',dmg:52,rate:.42,mag:10,reload:2.7,spread:.04,adsSpread:.0012,bloom:.006,range:300,falloff:[45,230],head:2.2,len:1.3,scope:true,recoil:[[.045,.006],[.047,-.007]],snd:[1100,.4,.5]},
  m79:{n:'Grenade launcher',kin:'shotgun',cls:'launcher',brk:true,lob:true,ammo:'rockets',dmg:78,splash:5,speed:36,rate:.6,mag:1,reload:2.1,perShell:true,spread:.01,bloom:0,range:140,head:1,len:.8,recoil:[[.06,.01]],snd:[420,.25,.5]}});
 const ALTS={pistol:'deagle',smg:'uzi',rifle:'fal',shotgun:'doublebarrel',sniper:'svd',launcher:'m79'};

@@ -9,6 +9,8 @@ const Bomb={
  PAY:{win:3250,bomb:3500,loss:[1400,1900,2400,2900,3400],plant:800,act:300},
  // id: [price, slot]. Better guns cost more. Nobody can buy a rocket or grenade launcher.
  PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],leveraction:[1800,1],fal:[2300,1],rifle:[2700,1],m4:[3100,1],svd:[3900,1],sniper:[4750,1],heavysniper:[5600,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
+ // Nobody sprints here, and everyone runs this much slower than elsewhere.
+ PACE:.78,
  // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.
  PART:{foot:.8,leg:.85,arm:.9,pelvis:1,belly:1.2,chest:1.3,head:2},
  // Kevlar covers everything but the legs, and the head only with a helmet. This much of a hit still gets through; half of the rest wears it out.
@@ -91,8 +93,8 @@ const Bomb={
  // ---- where a bullet landed ----
  wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';return{part,head:part==='head',k:this.PART[part]*(id==='sniper'?100/WEAPONS.sniper.dmg:1)}},
  // The further away, the weaker the hit (what is left after every 10 m) and the wider the shots.
- FADE:{pistol:.9,smg:.88,shotgun:.74,rifle:.965,sniper:.99},
- fade(id,d){return Math.pow(this.FADE[classOf(id)]??.95,d/10)},
+ FADE:{pistol:.9,smg:.88,shotgun:.74,doublebarrel:.62,rifle:.965,sniper:.99},
+ fade(id,d){return Math.pow(this.FADE[id]??this.FADE[classOf(id)]??.95,d/10)},
  far(o,aim,w,aiming){const d=Math.min(w.range,World.ray(o.x,o.y,o.z,aim.x,aim.y,aim.z,120).t);return Math.max(0,d-8)*.00022*(w.scope&&aiming?.05:w.pellets?.5:1)},
  // What gets through the kevlar.
  armour(q,n,by,part){if(!(q.sh>0)||part==='leg'||part==='foot'||part==='head'&&!q.helmet)return n;const id=held(by)?.id,k=this.PIERCE[this.blast||!part&&id!=='pickaxe'?'blast':id==='pickaxe'?'knife':id]??this.PIERCE[classOf(id)]??.75,out=n*k;q.sh=Math.max(0,q.sh-(n-out)*.5);if(q.sh<1){q.sh=0;q.helmet=false}return out},
