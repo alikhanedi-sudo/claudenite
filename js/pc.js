@@ -17,7 +17,7 @@ const PC={
   try{this.cv.requestPointerLock?.()?.catch?.(()=>this.refused())}catch(e){this.refused()}},
  // Some embedded pages may not capture the mouse at all. Then moving it over the game looks around instead.
  refused(){if(!this.everLocked){this.noLock=true;say('Mouse capture is blocked here: move the mouse to look')}},
- turn(dx,dy){const z=(G.piece?SAVE.sensBuild:G.aim?(spec(G.me)?.scope?SAVE.sensScope*(Scope.on(G.me)?Zoom.slow():1):SAVE.sensAds):SAVE.view==='first'?100:78)/100;G.yaw-=dx*.0025*z*SAVE.sensX/100;G.pitch-=dy*.0025*z*SAVE.sensY/100},
+ turn(dx,dy){const z=(G.piece?SAVE.sensBuild:G.aim?(spec(G.me)?.scope?SAVE.sensScope*(Scope.on(G.me)?Zoom.slow():1):SAVE.sensAds):App.seen()==='first'?100:78)/100;G.yaw-=dx*.0025*z*SAVE.sensX/100;G.pitch-=dy*.0025*z*SAVE.sensY/100},
  playing(){return this.on&&App.running&&G.me.alive&&!App.paused()&&$('bigmap').hidden&&!App.editing},
  // Without capture the cursor stops at the screen edge, so resting it there keeps turning.
  update(dt){if(this.noLock&&this.edge&&this.playing())G.yaw-=this.edge*2.4*dt},

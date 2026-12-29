@@ -48,7 +48,9 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
  material(){if(!G.rules.build)return;const k=Object.keys(MATS),me=G.me,i=k.indexOf(me.mat||'wood');for(let n=1;n<k.length;n++){const m=k[(i+n)%k.length];if(G.rules.infinite||matCount(me,m)>=10){me.mat=m;say('Building with '+MATS[m].n.toLowerCase());return}}say('Break stone or metal to get more materials')},
  // Bomb Defusal: look your weapon over (the poses are in action.js).
  inspect(){if(G.bomb&&G.me.alive)G.me.look=true},
- cycle(){SAVE.view=SAVE.view==='first'?'third':'first';store()},
+ // Bomb Defusal is played through your own eyes only; the choice you made stays for the other modes.
+ seen(){return G?.bomb?'first':SAVE.view},
+ cycle(){if(G?.bomb)return;SAVE.view=SAVE.view==='first'?'third':'first';store()},
  // Firing takes you out of a sprint and brings the gun up; you run on by yourself a moment after the last shot.
  shooting(){const me=G.me,it=held(me);return!!it&&WEAPONS[it.id]?.mag>0&&!G.piece&&((this.fire||!!this.keys[SAVE.keys.fire])&&it.clip>0||G.t-me.firedAt<.3)},
  // Your own feet move in even ticks, 120 a second, whatever the frame rate: speeds, jumps and strafes come out the same on every computer.
@@ -73,7 +75,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   if(me.st)this.jumpQ=false;
   const pressingFire=this.fire||k('fire');
   // The RPG tube would fill a first person view, so it is fired from the hip there.
-  if(G.aim&&SAVE.view==='first'&&held(me)?.id==='launcher')G.aim=false;
+  if(G.aim&&this.seen()==='first'&&held(me)?.id==='launcher')G.aim=false;
   // Doing anything else ends an emote.
   if(me.emote&&(f||r||me.st||me.air>.2||G.car||G.piece||G.aim||pressingFire||me.reload||me.use))me.emote=null;
   if(G.run){this.pressed=false;return}
@@ -106,7 +108,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
    const n=G.run?Math.max(1,Math.ceil(dt/.0175)):1;for(let i=0;i<n;i++){if(G.me.alive)this.control(dt/n);Match.update(dt/n)}}else if(!this.running)G.t+=dt;
   this.draw(dt);if(this.running&&!this.editing){UI.hud(dt);Fast.step(began);if(G.spec)$('specname').textContent='Spectating '+G.spec.name+' · '+G.actors.filter(q=>q.alive).length+' left'}},
  bind(){const cv=View.ren.domElement,pt=e=>{const r=Fast.box();return{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width,h:r.height}};
-  const turn=(dx,dy,mouse)=>{const z=(G.piece?SAVE.sensBuild:G.aim?(spec(G.me)?.scope?SAVE.sensScope*(Scope.on(G.me)?Zoom.slow():1):SAVE.sensAds):SAVE.view==='first'?100:78)/100;const k=(mouse?.0025:.0075)*z;G.yaw-=dx*k*SAVE.sensX/100;G.pitch-=dy*k*SAVE.sensY/100};
+  const turn=(dx,dy,mouse)=>{const z=(G.piece?SAVE.sensBuild:G.aim?(spec(G.me)?.scope?SAVE.sensScope*(Scope.on(G.me)?Zoom.slow():1):SAVE.sensAds):App.seen()==='first'?100:78)/100;const k=(mouse?.0025:.0075)*z;G.yaw-=dx*k*SAVE.sensX/100;G.pitch-=dy*k*SAVE.sensY/100};
   const stickAt=(x,y)=>{const s=$('stick');s.hidden=false;s.style.left=x+'px';s.style.top=y+'px'};
   cv.onpointerdown=e=>{if(!this.running||!G.me.alive||(PC.on&&e.pointerType==='mouse'))return;this.more=false;
    if(e.pointerType==='mouse'){if(document.pointerLockElement!==cv){try{cv.requestPointerLock?.()?.catch?.(()=>{})}catch(x){}this.look={id:e.pointerId,...pt(e)}}else if(e.button===2){this.aim();this.mouseAim=true}else this.fire=this.pressed=true;return}

@@ -182,6 +182,7 @@ body:has(#arena.menu){padding:0}
 .compact:not(.deathrun) #emotebtn,.compact:not(.deathrun) #viewb{--b:11cqh;left:auto;top:2cqh;display:none}
 .compact #emotebtn{right:calc(2cqw + 26cqh)}.compact:not(.deathrun) #viewb{right:calc(2cqw + 40cqh)}
 .compact.more:not(.deathrun) #emotebtn,.compact.more:not(.deathrun) #viewb{display:grid}
+#arena.bomb #emotebtn,#arena.bomb #viewb{display:none!important}
 .compact.more #toolsbtn{display:none}.compact #toolsbtn{--b:10cqh;right:calc(2cqw + 26cqh)}
 .compact:not(.deathrun) #fire{--b:23cqh;right:2cqw;bottom:14cqh}
 .compact:not(.deathrun) #jump{--b:15cqh;right:calc(2cqw + 4cqh);bottom:41cqh}

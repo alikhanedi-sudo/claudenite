@@ -65,7 +65,7 @@ function moveActor(a,wx,wz,want,dt){
  a.stamina=clamp(a.stamina+(a.sprinting?-14:22)*dt,0,100);
  // Downhill you go a tiny bit quicker, and a slide keeps going and picks up speed.
  const y0=a.y,x0=a.x,z0=a.z,hill=rule.noClimb?0:a.grade||0,down=grounded?Math.max(0,-hill):0;if(a.slide&&want.crouch&&down>.12){a.rush=Math.min(5.5,(a.rush||0)+(down*15-1)*dt);a.slide=Math.max(a.slide,.5)}else if(a.rush)a.rush=Math.max(0,a.rush-6*dt);
- const speed=a.slide?11.5*(.45+a.slide*.7)+(a.rush||0):(a.sprinting?9.2:a.crouch?3:5.8)*Feel.pace(hill)*(wet?.6:1)*(a.use?.5:1)*(me&&G.aim?.55:1)*(me?rule.speed:1)*(spec(a)?.heavy||1)*(a.down?.25:1)*(G.bomb?Bomb.PACE:1);
+ const speed=a.slide?11.5*(.45+a.slide*.7)+(a.rush||0):(a.sprinting?9.2:a.crouch?3:5.8)*Feel.pace(hill)*(wet?.6:1)*(a.use?.5:1)*(me&&G.aim?.55:1)*(me?rule.speed:1)*(spec(a)?.heavy||1)*(a.down?.25:1)*(G.bomb?Bomb.pace(a):1);
  // Ground too steep to stand on gives no grip: it carries you down and pushing against it does nothing.
  const steep=!rule.noClimb&&grounded&&!wet&&Feel.land(a)&&Feel.slope(a.x,a.z).s>STEEP;if(steep){const S=Feel.S,up=Math.max(0,wx*S.x+wz*S.z)/S.s;wx-=S.x/S.s*up;wz-=S.z/S.s*up}
  if(src)Source.move(a,wx,wz,speed,grounded,steep,want,down,dt);else{const k=len>1?1/len:1,ease=Math.min(1,dt*(steep?1.5:grounded?(a.slide?3:12):a.soft?.45:2.5));
@@ -129,7 +129,7 @@ const dirOf=(yaw,pitch)=>({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:M
 // how wide the next shot can land; the dynamic crosshair shows the same number
 // How far a shot may stray. Standing or crouched it is tight. Moving opens it, as in CS:GO: up to about a third of walking speed costs nothing,
 // so stop (or tap the opposite key) before you fire. Running and jumping shots go wide. Bots keep a simpler rule: their aim has errors of its own.
-function coneOf(a,w,aiming){aiming=aiming||!!G.bomb&&a===G.me&&!w.scope;/* nobody aims there, so the gun is steady without it */const speed=Math.hypot(a.vx,a.vz),still=((aiming&&w.adsSpread!==undefined?w.adsSpread:w.spread*(aiming?.45:1))+a.bloom*(aiming?.5:1))*(a.crouch?.7:1);
+function coneOf(a,w,aiming){aiming=aiming||!!G.bomb&&a===G.me&&!w.scope;/* nobody aims there, so the gun is steady without it */const speed=Math.hypot(a.vx,a.vz)/(G.bomb?Bomb.pace(a)/.78:1)/* running is no wilder for being faster */,still=((aiming&&w.adsSpread!==undefined?w.adsSpread:w.spread*(aiming?.45:1))+a.bloom*(aiming?.5:1))*(a.crouch?.7:1);
  if(a!==G.me)return still*(a.air>0?2.2:speed>2?1+(w.move??1)*.6:1);
  const walk=clamp((speed/5.8-.34)/.61,0,1),run=clamp((speed-6)/3.2,0,1);return still+(w.move??1)*(w.pellets?.35:1)*(aiming&&!w.scope?.6:1)*(walk*.028+run*.05+(a.air>.05?.06:0))}
 function startReload(a){const it=held(a),w=spec(a);if(a.down||!it||!w||!w.mag||a.reload||it.clip>=w.mag||!a.ammo[w.ammo])return;a.reload=w.reload*RARITY[it.r].rel;Sound.reload(a===G.me?null:a)}

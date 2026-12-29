@@ -9,8 +9,12 @@ const Bomb={
  PAY:{win:3250,bomb:3500,loss:[1400,1900,2400,2900,3400],plant:800,act:300},
  // id: [price, slot]. Better guns cost more. Nobody can buy a rocket or grenade launcher.
  PRICE:{pistol:[200,2],usps:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],fal:[2300,1],rifle:[2700,1],m4:[2900,1],svd:[3900,1],ssg:[1700,1],lmg:[3500,1],sniper:[4500,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
- // Nobody sprints here, and everyone runs this much slower than elsewhere.
- PACE:.78,
+ // Nobody sprints here, and everyone runs this much slower than elsewhere, a long gun slower still.
+ PACE:.92,
+ // Everything but a pistol, the knife and grenades weighs you down, the long ones most.
+ HEAVY:{smg:.94,rifle:.9,shotgun:.9,sniper:.86,launcher:.86},
+ heft(a){return this.HEAVY[kin(a.slots[a.sel]?.id)]||1},
+ pace(a){return this.PACE*this.heft(a)},
  // Automatic guns and shotguns hit softer here than in other modes. Pistols and snipers hit as hard as ever.
  SOFT:{rifle:.78,fal:.8,shotgun:.8,doublebarrel:.92,ssg:54/70},
  // Set by hand: what one bullet (or pellet) takes up close, through kevlar to the chest and through a helmet to the head. 0 leaves it as above.
@@ -144,7 +148,7 @@ const Bomb={
 
  // ---- the bomb itself, and the numbers on screen ----
  draw(){const b=G.bomb,c=b.c4,V=View;if(!V.scene)return;if(!this.model||this.model.parent!==V.scene){const g=this.model=new THREE.Group(),box=(col,x,y,z,w,h,d)=>V.part('box',V.flat(col),x,y,z,w,h,d,g);V.scene.add(g);box('#3c4035',0,.07,0,.42,.14,.28);for(const x of[-.13,0,.13])box('#b5452f',x,.15,0,.1,.06,.26);box('#1a1d22',.02,.19,.02,.18,.05,.14);this.lamp=box('#ff3b30',-.12,.2,.07,.05,.05,.05);box('#e8c53a',.12,.19,-.05,.02,.02,.2)}
-  const g=this.model,p=c?.by,eyes=p===G.me&&(SAVE.view==='first');g.visible=!!c&&!c.gone&&!eyes;if(!g.visible)return;
+  const g=this.model,p=c?.by,eyes=p===(G.spec?.alive?G.spec:G.me);g.visible=!!c&&!c.gone&&!eyes;if(!g.visible)return;
   if(p){const k=p.crouch?.85:1.12;g.position.set(p.x-Math.sin(p.yaw)*.37,p.y+k,p.z-Math.cos(p.yaw)*.37);g.rotation.set(Math.PI/2,p.yaw,0,'YXZ')}else{g.position.set(c.x,World.ground(c.x,c.y+.5,c.z,.2)+.01,c.z);g.rotation.set(0,.4,0)}this.lamp.visible=!c.set||c.lit>0},
  money:n=>'$'+n.toLocaleString('en-US'),
  // Who, with what, whom. A burst mark stands for a head shot.
@@ -194,6 +198,8 @@ const Buy={on:false,
    if(a.task){if(a.bot.hurt>3.6&&a.task.left>1.5&&(G.bomb.phase!=='planted'||G.bomb.t-a.task.left>4))a.task=null;else{moveActor(a,0,0,{crouch:true},dt);a.pitch=-.9;return}}}brain.call(this,a,dt)};
  const usable=Match.usable;Match.usable=function(){if(!on())return usable.call(this);const me=G.me;if(!me.alive||Buy.on||me.task)return null;if(Bomb.canPlant(me))return{icon:'pickup',label:'Plant the bomb',run:()=>Bomb.start(me)};if(Bomb.canDefuse(me))return{icon:'pickup',label:'Defuse ('+(me.kit?Bomb.KIT:Bomb.DEFUSE)+' s)',run:()=>Bomb.start(me)};
   return usable.call(this)||(Bomb.canBuy(me)?{icon:'trade',label:'Buy weapons',run:()=>Buy.open()}:null)};
+ // Emoting would show you from outside.
+ const emote=Emotes.play,wheel=Emotes.toggle;Emotes.play=function(id){if(!on())emote.call(this,id)};Emotes.toggle=function(){if(!on())wheel.call(this)};
  const tool=Shop.tool;Shop.tool=function(a){return on()&&App.running?'pickaxe-knife':tool.call(this,a)};
  const playing=PC.playing;PC.playing=function(){return!Buy.on&&playing.call(this)};
  const lock=PC.lock;PC.lock=function(){if(!Buy.on)lock.call(this)};
@@ -202,8 +208,8 @@ const Buy={on:false,
  // The knife has moves of its own (see Rig.TOOL for what the numbers mean): one hand, the other up in front of the chest. Two cuts take turns:
  // from high on the right down across to the left, palm up, then back from the left to the right, palm down. The edge always leads.
  {const tool=Rig.TOOL,knife={one:true,guard:[.13,.27,.27],beat:{body:[0,.06,.14,.2,.46],hands:[0,.07,.15,.21,.5],tool:[0,.085,.16,.225,.54]},
-   view:[[-.19,-.16,.4,-.7,.55,.5,0,0],[-.27,-.06,.36,-.95,-.35,1.05,-.1,-.4],[-.1,-.12,.47,-.5,.5,1.3,.12,.15],[.1,-.165,.44,-.25,1.05,1.3,.2,.45]],
-   view2:[[-.19,-.16,.4,-.7,.55,.5,0,0],[.08,-.18,.38,-.4,1.1,-.9,.05,.4],[-.05,-.14,.5,-.55,.75,-.75,.1,0],[-.25,-.12,.46,-.75,-.1,-.8,0,-.4]],
+   view:[[-.19,-.16,.4,-1.15,.25,1.3,0,0],[-.27,-.06,.36,-.95,-.35,1.05,-.1,-.4],[-.1,-.12,.47,-.5,.5,1.3,.12,.15],[.1,-.165,.44,-.25,1.05,1.3,.2,.45]],
+   view2:[[-.19,-.16,.4,-1.15,.25,1.3,0,0],[.06,-.19,.4,-.95,1.0,-.7,.05,.4],[-.07,-.17,.5,-1.0,.7,-.55,.1,0],[-.26,-.15,.46,-1.15,-.1,-.6,0,-.4]],
    body:[[-.2,.16,.3,-.7,.45,.25,0,0],[-.42,.36,.12,-.9,-.6,1.05,-.15,-.65],[-.12,.28,.44,-.2,.2,1.35,.2,.2],[.14,.12,.34,.05,.95,1.5,.3,.7]],
    body2:[[-.2,.16,.3,-.7,.45,.25,0,0],[.1,.24,.27,-.3,1.1,-1.05,.1,.6],[-.1,.27,.45,-.2,.5,-1.35,.15,0],[-.46,.34,.26,-.3,-.5,-1.5,0,-.6]]};Object.defineProperty(Rig,'TOOL',{get:()=>on()&&App.running?knife:tool});
   const hold=Grip.hold;Grip.hold=function(id){return hold.call(this,id==='pickaxe'&&Rig.TOOL.one?'knife':id)}}

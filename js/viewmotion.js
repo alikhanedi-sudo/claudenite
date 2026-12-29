@@ -47,7 +47,7 @@ const Motion={
  // Add the motion to a first person pose: s is the animation state, P the pose to move.
  // Before the pose: holstering and sprinting ease in as well as out, so they never start at full speed.
  lead(s){const S=this.s,dt=s.t-this.t;if(dt<0||dt>.5){this.reset();S.draw.x=s.down;S.run.x=s.sprint}else{this.spring(S.draw,s.down,75,1,dt);this.spring(S.run,s.sprint,30,1,dt)}s.sprung=true;s.down=clamp(S.draw.x,0,1);s.sprint=clamp(S.run.x,0,1)},
- apply(s,P){const S=this.s,F=FEEL[s.gun]||FEEL[s.id]||FEEL.heal,H=handling(s.id),weight=F.weight;
+ apply(s,P){const S=this.s,F=FEEL[s.gun]||FEEL[s.id]||FEEL.heal,H=handling(s.id),weight=F.weight*(G?.bomb&&Bomb.heft(G.me)<1?1.35:1);
   let dt=s.t-this.t;this.t=s.t;if(dt<0||dt>.5)dt=0;dt=Math.min(dt,.05);
   // ---- recoil ----
   if(s.gun!==this.gun){this.gun=s.gun;this.shots=s.shots;this.mf=s.moveF;this.ms=s.moveS}

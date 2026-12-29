@@ -187,8 +187,8 @@ const View={
   if(!G.live){Lobby.frame(dt,w,h);return}
   const you=G.me,me=G.spec&&G.spec.alive?G.spec:you,look=me===you?G.yaw:me.yaw,tip=me===you?G.pitch:-.1,q=this.q||(this.q=this.quality()),cam=this.cam,el=this.ren.domElement,pr=this.ren.getPixelRatio();
   if(el.width!==Math.floor(w*pr)||el.height!==Math.floor(h*pr)){this.ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-  const scoped=me===you&&Scope.on(me),eyes=SAVE.view==='first'&&me===you,base=me.st==='ship'?64:me.st||G.car&&me===you?Math.max(56,SAVE.fov3):eyes?SAVE.fov:SAVE.fov3,fov=me===you&&G.aim?(scoped?Zoom.fov():eyes?SAVE.fov*.7:base*.8):base+(me.sprinting||me.slide||me.zip?(eyes?7:4):0)+(me===you&&!me.st&&!G.car?clamp((Math.hypot(me.vx,me.vz)-9.6)*.9,0,6):0)+(scoped?0:(this.punch=(this.punch||0)*Math.exp(-11*dt)));if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*13);cam.updateProjectionMatrix()}
-  const d=dirOf(look+(me.kickX||0),clamp(tip+me.kick,-1.3,1.3)),first=(SAVE.view==='first'||scoped)&&!me.st&&!me.down&&me===you&&!G.car&&!me.emote;
+  const scoped=me===you&&Scope.on(me),seen=App.seen(),eyes=seen==='first'&&(me===you||!!G.bomb),base=me.st==='ship'?64:me.st||G.car&&me===you?Math.max(56,SAVE.fov3):eyes?SAVE.fov:SAVE.fov3,fov=me===you&&G.aim?(scoped?Zoom.fov():eyes?SAVE.fov*.7:base*.8):base+(me.sprinting||me.slide||me.zip?(eyes?7:4):0)+(me===you&&!me.st&&!G.car?clamp((Math.hypot(me.vx,me.vz)-9.6)*.9,0,6):0)+(scoped?0:(this.punch=(this.punch||0)*Math.exp(-11*dt)));if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*13);cam.updateProjectionMatrix()}
+  const d=dirOf(look+(me.kickX||0),clamp(tip+me.kick,-1.3,1.3)),first=(seen==='first'||scoped)&&!me.st&&!me.down&&(me===you||!!G.bomb)&&!G.car&&!me.emote;
   const ground=me.y+(me.st?0:me.rise||0);this.eyeY=this.eyeY===undefined?eye(me):this.eyeY+(eye(me)-this.eyeY)*Math.min(1,dt*12);
   let tight=false;
   Plane.frame(dt);
@@ -209,18 +209,19 @@ const View={
    if(rides){if(!Plane.stand(v,a,i,dt))v.o.visible=false;else if(a!==you)this.detail(v,1);return}
    v.o.position.set(a.x,a.y+(a.st?0:a.rise||0),a.z);v.o.rotation.y=a.emote&&a.emote.face!==undefined?a.emote.face:a===you?G.yaw:a.yaw;if(a.emote&&G.live)a.emote.t+=dt;v.chute.visible=a.st==='glide'&&a.alive;
    const near=a===you||d<Math.min(q.detail||45,Spawn.on?26:999);v.far.visible=!near;v.root.visible=near;
+   if(!a.alive)this.ownHead(v,false); // a body keeps its head, whoever was looking out of it
    if(!a.alive&&a.rag){Holds.drop(v);Ragdoll.show(this,v,a,near,dt);return}
    if(!a.alive){v.fall+=dt;Holds.drop(v);const k=Math.min(1,v.fall*v.fall*3.5),fallen=near?v.root:v.far;fallen.rotation.x=-1.5*k;fallen.position.y=.16*k;
     if(near){v.j.legs[0].shin.rotation.x=.7*k;v.j.legs[1].leg.rotation.x=-.4*k;v.j.head.rotation.x=-.3*k;for(const[n,m]of v.j.arms.entries())m.upper.rotation.set(-.4*k,0,(n?-1:1)*1.1*k);v.flash.visible=false}return}
    v.root.rotation.x=v.far.rotation.x=0;v.root.position.set(0,0,0);v.far.position.y=0;
-   const fp=a===you&&first;v.j.head.visible=true;if(a===you)this.ownHead(v,fp);v.hand.visible=!a.emote&&!a.down;for(const m of v.j.arms)m.upper.visible=m.fore.visible=true;
+   const fp=a===me&&first;v.j.head.visible=true;this.ownHead(v,fp);v.hand.visible=!a.emote&&!a.down;for(const m of v.j.arms)m.upper.visible=m.fore.visible=true;
    if(near)this.detail(v,a===you||d<full+(v.level?0:1)?0:1);
    // Further away, thirty or twenty poses a second are plenty.
    let dts=dt;if(a!==you&&d>20){v.wait=(v.wait||0)+dt;if((this.beat+i)%(d>38?3:2))return;dts=v.wait;v.wait=0}
    const aiming=a===you?!!G.aim:!!(a.bot&&a.bot.target&&!a.sprinting);
    Anim.step(v.anim,a,held(a),dts,aiming);this.hold(v);
    if(!near){v.posed=false;v.far.scale.y=a.down?.45:1-v.anim.crouch*.34;return}
-   const now=Anim.state(v.anim,a,v.gun?.userData);now.pitch=a===you?G.pitch+Recoil.gunUp:a.pitch||0;now.emote=a.emote?.id;now.et=a.emote?.t;if(fp){v.o.visible=!scoped;Body.pose(v,now,dts)}else this.pose(v,Rig.pose(now),dts);
+   const now=Anim.state(v.anim,a,v.gun?.userData);now.pitch=a===you?G.pitch+Recoil.gunUp:a.pitch||0;now.emote=a.emote?.id;now.et=a.emote?.t;if(fp){v.o.visible=!scoped;/* a teammate you watch is seen through their own eyes */const at=[G.yaw,G.pitch];if(a!==you){G.yaw=a.yaw;G.pitch=now.pitch}Body.pose(v,now,dts);[G.yaw,G.pitch]=at}else this.pose(v,Rig.pose(now),dts);
    // A wall behind you pulls the camera in close: hide your own body rather than look through it.
    if(a===you&&!first&&tight)v.o.visible=false;
    v.flash.visible=a.flash>0&&!!v.gun&&!spec(a)?.quiet;v.flash.scale.set(...(fp?[.035,.035,.08]:[.07,.07,.14]));if(v.gun)v.flash.position.set(0,v.gun.userData.bore,v.gun.userData.muzzle+.08)});
