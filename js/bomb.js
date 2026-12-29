@@ -8,9 +8,11 @@ const Bomb={
  KILL:{knife:1600,smg:300,shotgun:500,rifle:200,sniper:100,pistol:300,launcher:300},
  PAY:{win:3250,bomb:3500,loss:[1400,1900,2400,2900,3400],plant:800,act:300},
  // id: [price, slot]. Better guns cost more. Nobody can buy a rocket or grenade launcher.
- PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],fal:[2300,1],rifle:[2700,1],m4:[3100,1],svd:[3900,1],ssg:[1700,1],sniper:[4500,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
+ PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],fal:[2300,1],rifle:[2700,1],m4:[2900,1],svd:[3900,1],ssg:[1700,1],sniper:[4500,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
  // Nobody sprints here, and everyone runs this much slower than elsewhere.
  PACE:.78,
+ // Automatic guns and shotguns hit softer here than in other modes. Pistols and snipers hit as hard as ever.
+ SOFT:{rifle:.78,m4:.8,fal:.8,smg:.8,uzi:.8,shotgun:.8,doublebarrel:.92},
  // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.
  PART:{foot:.8,leg:.85,arm:.9,pelvis:1,belly:1.2,chest:1.3,head:2},
  // Kevlar covers everything but the legs, and the head only with a helmet. This much of a hit still gets through; half of the rest wears it out.
@@ -91,7 +93,7 @@ const Bomb={
   if(t.kind==='plant'){Object.assign(c,{by:null,set:true,x:a.x+Math.sin(a.yaw)*.5,z:a.z+Math.cos(a.yaw)*.5,y:a.y,at:this.letter(a.x,a.z)});b.phase='planted';b.t=this.FUSE;UI.toast('The bomb is planted at '+c.at);UI.toastT=3.5;Sound.tone(880,.3,.2);for(const q of G.actors)if(q.bot){q.bot.hold=0;q.bot.goal=null;q.bot.think=R(.1,.6)}}
   else{c.gone=true;this.finish('mil','bomb defused',this.PAY.bomb)}},
  // ---- where a bullet landed ----
- wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';return{part,head:part==='head',k:this.PART[part]*(id==='sniper'?100/WEAPONS.sniper.dmg:1)}},
+ wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';return{part,head:part==='head',k:this.PART[part]*(this.SOFT[id]??1)*(id==='sniper'?100/WEAPONS.sniper.dmg:1)}},
  // The further away, the weaker the hit (what is left after every 10 m) and the wider the shots.
  FADE:{pistol:.9,smg:.88,shotgun:.74,doublebarrel:.62,rifle:.965,sniper:.99},
  fade(id,d){return Math.pow(this.FADE[id]??this.FADE[classOf(id)]??.95,d/10)},
