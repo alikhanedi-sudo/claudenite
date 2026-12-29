@@ -8,7 +8,7 @@ const Bomb={
  KILL:{knife:1600,smg:300,shotgun:500,rifle:200,sniper:100,pistol:300,launcher:300},
  PAY:{win:3250,bomb:3500,loss:[1400,1900,2400,2900,3400],plant:800,act:300},
  // id: [price, slot]. Better guns cost more. Nobody can buy a rocket or grenade launcher.
- PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],fal:[2300,1],rifle:[2700,1],m4:[2900,1],svd:[3900,1],ssg:[1700,1],lmg:[3500,1],sniper:[4500,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
+ PRICE:{pistol:[200,2],usps:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],fal:[2300,1],rifle:[2700,1],m4:[2900,1],svd:[3900,1],ssg:[1700,1],lmg:[3500,1],sniper:[4500,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
  // Nobody sprints here, and everyone runs this much slower than elsewhere.
  PACE:.78,
  // Automatic guns and shotguns hit softer here than in other modes. Pistols and snipers hit as hard as ever.
@@ -39,8 +39,9 @@ const Bomb={
  side:a=>G.bomb.sides[a.team],
  team:s=>G.actors.filter(a=>G.bomb.sides[a.team]===s),
  up(s){return this.team(s).filter(a=>a.alive)},
+ STARTS:{mil:'usps',sep:'pistol'},
  // A new life: the free pistol and the knife. All money starts again at the beginning and at half time.
- fresh(a,money){a.slots=[{id:'pickaxe',r:0},null,{id:'pistol',r:0,clip:WEAPONS.pistol.mag},null,null,null];a.sel=2;a.sh=0;a.helmet=a.kit=false;if(money)a.cash=this.START},
+ fresh(a,money){const gun=this.STARTS[this.side(a)];a.slots=[{id:'pickaxe',r:0},null,{id:gun,r:0,clip:WEAPONS[gun].mag},null,null,null];a.sel=2;a.sh=0;a.helmet=a.kit=false;if(money)a.cash=this.START},
  dress(){const n={mil:0,sep:0};for(const a of G.actors){const s=this.side(a),S=this.SIDES[s],i=n[s]++;a.outfit=S.wear[i%3];a.wearN=100+i%3+(s==='sep'?3:0);if(a.bot)a.name=S.names[i]}},
  round(first){const b=G.bomb;b.round++;b.phase='buy';b.t=this.BUY;b.c4=null;b.blown=false;b.plan=pick(['A','B']);for(const l of G.loot){l.gone=true;View.removeLoot(l)}G.loot=[];G.shots=[];
   const swap=b.round===this.HALF+1;if(swap){b.sides={1:b.sides[2],2:b.sides[1]};b.lost={mil:0,sep:0};this.dress()}
@@ -97,9 +98,9 @@ const Bomb={
  // ---- where a bullet landed ----
  wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';let k=this.PART[part]*(this.SOFT[id]??1)*(id==='sniper'?100/WEAPONS.sniper.dmg:1);const t=this.HITS[id],head=part==='head';if(t&&(head||t[0])){const full=WEAPONS[id].dmg*(this.PIERCE[id]??this.PIERCE[classOf(id)]);k=head?t[1]/full:this.PART[part]/this.PART.chest*t[0]/full}return{part,head,k}},
  // The further away, the weaker the hit (what is left after every 10 m) and the wider the shots.
- FADE:{pistol:.9,smg:.88,shotgun:.74,doublebarrel:.62,rifle:.965,sniper:.99},
+ FADE:{pistol:.9,usps:.96,smg:.88,shotgun:.74,doublebarrel:.62,rifle:.965,sniper:.99},
  fade(id,d){return Math.pow(this.FADE[id]??this.FADE[classOf(id)]??.95,d/10)},
- far(o,aim,w,aiming){const d=Math.min(w.range,World.ray(o.x,o.y,o.z,aim.x,aim.y,aim.z,120).t);return Math.max(0,d-8)*.00022*(w.scope&&aiming?.05:w.pellets?.5:1)},
+ far(o,aim,w,aiming){const d=Math.min(w.range,World.ray(o.x,o.y,o.z,aim.x,aim.y,aim.z,120).t);return Math.max(0,d-8)*.00022*(w.scope&&aiming?.05:w.pellets?.5:w.far??1)},
  // What gets through the kevlar.
  armour(q,n,by,part){if(!(q.sh>0)||part==='leg'||part==='foot'||part==='head'&&!q.helmet)return n;const id=held(by)?.id,k=this.PIERCE[this.blast||!part&&id!=='pickaxe'?'blast':id==='pickaxe'?'knife':id]??this.PIERCE[classOf(id)]??.75,out=n*k;q.sh=Math.max(0,q.sh-(n-out)*.5);if(q.sh<1){q.sh=0;q.helmet=false}return out},
  // ---- kills pay by weapon ----
@@ -109,8 +110,8 @@ const Bomb={
  home(a){return this.spots(this.side(a)==='mil'?'M':'S').some(p=>dist(p,a)<9)},
  // With whole kevlar on, only the helmet is left to pay for.
  cost(id,a){return this.PRICE[id]?.[0]??this.GEAR[id][1]-(id==='full'&&a?.sh>=100?this.GEAR.vest[1]:0)},
- // Guns only one side can buy. Pistol, Deagle, SSG 08, AWP and the light machine gun are for both.
- ONLY:{smg:'mil',shotgun:'mil',m4:'mil',fal:'mil',uzi:'sep',doublebarrel:'sep',rifle:'sep',svd:'sep'},
+ // Guns only one side can buy. Deagle, SSG 08, AWP and the light machine gun are for both.
+ ONLY:{usps:'mil',pistol:'sep',smg:'mil',shotgun:'mil',m4:'mil',fal:'mil',uzi:'sep',doublebarrel:'sep',rifle:'sep',svd:'sep'},
  sells(a,id){return!this.ONLY[id]||this.ONLY[id]===this.side(a)},
  why(a,id){if(!this.sells(a,id))return'Other side only';if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=100||id==='full'&&a.sh>=100&&a.helmet)return'Owned';const g=a.slots.find(s=>s?.id===id);if(WEAPONS[id]?.thrown){if(g?.n>=(Nades.LIMIT[id]||1))return'Carrying '+g.n;if(!g&&!this.room(a))return'3 kinds at most'}else if(g)return'Owned';return a.cash<this.cost(id,a)?'Too expensive':''},
  room:a=>[3,4,5].find(i=>!a.slots[i]),

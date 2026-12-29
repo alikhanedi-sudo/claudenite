@@ -40,7 +40,7 @@ const Creative={sel:'crate',rarity:2,
   set('Fly speed','flySpeed',[['Slow',7],['Normal',14],['Fast',30]]);set('Run speed','speed',[['0.5×',.5],['1×',1],['2×',2]]);set('Air control','air',[['Low',.4],['Normal',1],['Surf',4]]);set('Gravity','gravity',[['Moon',.3],['Normal',1],['Heavy',1.8]]);set('Time','time',[['Day','day'],['Sunset','sunset'],['Dusk','dusk'],['Night','night']]);
   row('Health',...[1,50,100].map(v=>btn(String(v),()=>G.me.hp=v,G.me.hp===v)),btn('Full shield',()=>G.me.sh=100));
   row('Rarity',...RARITY.map((x,i)=>btn(x.n,()=>this.rarity=i,this.rarity===i)));
-  row('Spawn weapon',...['pistol','smg','rifle','shotgun','sniper','launcher','grenade',...Object.values(ALTS),'leveraction','m4','heavysniper','ssg'].map(id=>btn(WEAPONS[id].n,()=>this.weapon(id),undefined,true)));
+  row('Spawn weapon',...['pistol','smg','rifle','shotgun','sniper','launcher','grenade',...Object.values(ALTS),'leveraction','m4','heavysniper','ssg','usps'].map(id=>btn(WEAPONS[id].n,()=>this.weapon(id),undefined,true)));
   row('Spawn item',...Object.keys(HEALS).map(id=>btn(HEALS[id].n,()=>this.weapon(id),undefined,true)));
   row('Spawn',btn('Target dummy',()=>this.bot(true),undefined,true),btn('Fighting bot',()=>this.bot(false),undefined,true),btn('Buggy',()=>this.car(),undefined,true),btn('Remove bots',()=>this.clearBots()));
   row('Object',...Object.entries(PROPS).map(([k,p])=>btn(p.n,()=>this.sel=k,this.sel===k)));

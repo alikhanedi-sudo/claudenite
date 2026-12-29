@@ -100,6 +100,21 @@ Guns.lmg=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,g='#33373b',g2='
  // charging handle
  box(a,'metal',K.bright,.0245,.062,.05,.004,.01,.06);a.rod('metal',K.dark,[.024,.06,.08],[.05,.056,.082],.0062,.0075,8);
  return{body:b,mag:m,act:a,travel:.06,muzzle:.863,fore:[0,.006,.33],sight:.142}};
+// The USP-S: a squared slide, a ribbed grip with a flared magazine foot, and a suppressor as long as the gun.
+Guns.usps=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,f='#2a2e31',f2='#1e2123',l='#363b3f',y=.07;
+ cut(b,'matte',f,[[-.05,.046],[-.07,.04],[-.064,.03],[-.042,.018],[-.041,-.02],[-.066,-.1],[-.012,-.112],[.019,-.03],[.028,.01],[.05,.02],[.15,.022],[.158,.03],[.158,.05],[-.05,.05]],.03,.0065);K.guard(.024,.092,.02);
+ for(const e of[-1,1]){for(let i=0;i<7;i++){const q=-.022-i*.0095,z=-.012-i*.0036;box(b,'matte',f2,e*.0152,q,z,.0016,.0045,.034,0,[.28,0,0])}box(b,'matte',f2,e*.0152,.034,.118,.0016,.006,.058);b.rod('metal',K.bright,[e*.0135,.036,.052],[e*.0168,.036,.052],.0046,.0044,8);b.rod('metal',K.dark,[e*.0135,.04,-.038],[e*.0178,.04,-.038],.0075,.007,10);box(b,'metal',K.dark,e*.0172,.041,-.02,.003,.006,.034,.001);box(b,'matte',K.A,e*.0156,.026,.075,.0014,.0035,.03)}
+ for(let i=0;i<6;i++)box(b,'matte',f2,0,-.026-i*.0125,.0165-i*.0052,.021,.0045,.006,0,[.3,0,0]);
+ // slide: flat sides, bevelled top, wide serrations at the back
+ cut(a,'metal',l,[[-.082,.051],[.156,.051],[.16,.056],[.16,.084],[.15,.094],[-.074,.094],[-.082,.086]],.033,.0065);for(const e of[-1,1]){for(let i=0;i<7;i++)box(a,'metal',f2,e*.0165,.071,-.074+i*.0074,.0016,.03,.0034);box(a,'metal',f2,e*.0165,.0565,.055,.0012,.0022,.19)}
+ box(a,'metal',K.black,-.0092,.0885,.036,.017,.0125,.05);box(a,'metal',K.bright,-.0074,.087,.036,.0135,.0115,.046);b.rod('metal',K.dark,[0,.072,-.082],[0,.088,-.098],.0055,.0065,8);
+ // tall sights to see over the suppressor, white dots
+ box(a,'metal',K.black,0,.0985,-.062,.026,.009,.022,.002);for(const e of[-1,1]){box(a,'metal',K.black,e*.0085,.107,-.064,.0072,.0125,.014);box(a,'matte','#f2f5f2',e*.0085,.1085,-.0713,.0034,.0034,.0012)}b.rod('metal',K.dark,[.013,.099,-.062],[.018,.099,-.062],.0042,.0042,8);
+ cut(a,'metal',K.black,[[.128,.092],[.15,.092],[.146,.1125],[.138,.1125]],.0046,.0006);box(a,'matte','#f2f5f2',0,.108,.1365,.0032,.0032,.0024);
+ // threaded barrel and the suppressor with its rings
+ tube(b,K.bright,.1,.17,.0092,y);tube(b,K.dark,.158,.182,.0125,y);tube(b,l,.176,.196,.0195,y,.0212);tube(b,f,.196,.392,.0212,y);tube(b,l,.392,.4,.0212,y,.0188);for(const z of[.2,.262,.33,.386])tube(b,f2,z,z+.0035,.0217,y);for(let i=0;i<10;i++){const q=i*Math.PI/5;box(b,'metal',f2,Math.cos(q)*.0207,y+Math.sin(q)*.0207,.186,.003,.003,.012)}tube(b,K.black,.399,.4012,.0082,y);
+ cut(m,'metal',K.steel,[[-.034,.02],[.004,.02],[-.02,-.106],[-.058,-.098]],.02,.003);cut(m,'matte',f2,[[-.074,-.098],[-.008,-.111],[-.004,-.126],[-.012,-.13],[-.08,-.116]],.034,.005);
+ return{body:b,mag:m,act:a,travel:.034,muzzle:.401,fore:[.012,-.05,0],sight:.113}};
 // ---- borrow the cousin's handling ----
 {const state=Anim.state;Anim.state=function(n,a,d){const s=state.call(this,n,a,d);s.gun=s.id;s.id=kin(s.id);const w=WEAPONS[s.gun],it=n.item?.ref;s.last=!!(w&&w.perShell&&it&&(it.clip+1>=w.mag||a.ammo[w.ammo]<=1));return s};
  const pose=Rig.actions;Rig.actions=function(s,...r){const id=s.gun;if(!id||id===s.id)return pose.call(this,s,...r);const h=HANDLING[s.id];HANDLING[s.id]=HANDLING[id];try{return pose.call(this,s,...r)}finally{HANDLING[s.id]=h}};}
