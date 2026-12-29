@@ -7,8 +7,8 @@ const Bomb={
  SIZE:6,WIN:7,HALF:6,BUY:15,LATE:20,ROUND:115,FUSE:40,PLANT:3.2,DEFUSE:10,KIT:5,START:800,MAX:16000,
  KILL:{knife:1600,smg:300,shotgun:500,rifle:200,sniper:100,pistol:300,launcher:300},
  PAY:{win:3250,bomb:3500,loss:[1400,1900,2400,2900,3400],plant:800,act:300},
- // id: [price, slot]. Better guns cost more. Nobody can buy a rocket launcher.
- PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],leveraction:[1800,1],fal:[2300,1],rifle:[2700,1],m4:[3100,1],svd:[3900,1],sniper:[4750,1],heavysniper:[5600,1],m79:[4200,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
+ // id: [price, slot]. Better guns cost more. Nobody can buy a rocket or grenade launcher.
+ PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],leveraction:[1800,1],fal:[2300,1],rifle:[2700,1],m4:[3100,1],svd:[3900,1],sniper:[4750,1],heavysniper:[5600,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
  // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.
  PART:{foot:.8,leg:.85,arm:.9,pelvis:1,belly:1.2,chest:1.3,head:2},
  // Kevlar covers everything but the legs, and the head only with a helmet. This much of a hit still gets through; half of the rest wears it out.
@@ -103,14 +103,17 @@ const Bomb={
  home(a){return this.spots(this.side(a)==='mil'?'M':'S').some(p=>dist(p,a)<9)},
  // With whole kevlar on, only the helmet is left to pay for.
  cost(id,a){return this.PRICE[id]?.[0]??this.GEAR[id][1]-(id==='full'&&a?.sh>=100?this.GEAR.vest[1]:0)},
- why(a,id){if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=100||id==='full'&&a.sh>=100&&a.helmet)return'Owned';const g=a.slots.find(s=>s?.id===id);if(WEAPONS[id]?.thrown){if(g?.n>=(Nades.LIMIT[id]||1))return'Carrying '+g.n;if(!g&&!this.room(a))return'No room left'}else if(g)return'Owned';return a.cash<this.cost(id,a)?'Too expensive':''},
+ // Guns only one side can buy. Pistol, Deagle and bolt sniper are for both.
+ ONLY:{smg:'mil',shotgun:'mil',m4:'mil',fal:'mil',heavysniper:'mil',uzi:'sep',doublebarrel:'sep',leveraction:'sep',rifle:'sep',svd:'sep'},
+ sells(a,id){return!this.ONLY[id]||this.ONLY[id]===this.side(a)},
+ why(a,id){if(!this.sells(a,id))return'Other side only';if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=100||id==='full'&&a.sh>=100&&a.helmet)return'Owned';const g=a.slots.find(s=>s?.id===id);if(WEAPONS[id]?.thrown){if(g?.n>=(Nades.LIMIT[id]||1))return'Carrying '+g.n;if(!g&&!this.room(a))return'No room left'}else if(g)return'Owned';return a.cash<this.cost(id,a)?'Too expensive':''},
  room:a=>[3,4,5].find(i=>!a.slots[i]),
  buy(a,id){if(this.why(a,id))return false;a.cash-=this.cost(id,a);if(id==='kit')a.kit=true;else if(id==='vest')a.sh=100;else if(id==='full'){a.sh=100;a.helmet=true}
   else if(WEAPONS[id].thrown){const g=a.slots.find(s=>s?.id===id);if(g)g.n++;else a.slots[this.room(a)]={id,r:0,n:1}}else{const i=this.PRICE[id][1];a.slots[i]={id,r:0,clip:WEAPONS[id].mag};a.sel=i;a.reload=0}
   if(a===G.me)Sound.tone(980,.09,.16);return true},
  // Bots save up after a loss unless they can afford a proper gun with armour.
  botBuy(a){const like={rusher:['shotgun','uzi'],hunter:['rifle','m4','fal'],marksman:['sniper','svd','leveraction'],camper:['m4','smg']}[a.bot.style]||['rifle'],has=Bomb.PRICE[a.slots[1]?.id]?.[1]===1,r=G.bomb.round,pistol=r===1||r===this.HALF+1;
-  if(!has&&!pistol){const list=[...like,'rifle','smg','uzi'].filter(id=>this.cost(id)+650<=a.cash);if(list.length&&(a.cash>=3000||Math.random()<.55))this.buy(a,list[0])}
+  if(!has&&!pistol){const list=[...like,'rifle','m4','smg','uzi'].filter(id=>this.sells(a,id)&&this.cost(id)+650<=a.cash);if(list.length&&(a.cash>=3000||Math.random()<.55))this.buy(a,list[0])}
   if(a.slots[1]||pistol){this.buy(a,a.cash>2600?'full':'vest');if(this.side(a)==='mil'&&Math.random()<.6)this.buy(a,'kit');if(!pistol||a.cash>=300)for(const id of shuffled(Nades.IDS,Math.random))if(a.cash>(pistol?200:700)&&Math.random()<.5)this.buy(a,id)}},
  // ---- what a bot is here to do ----
  aim(a){const b=G.bomb,c=b.c4,at=(l,k)=>{const s=this.spots(l);return s[(a.slotNo*5+b.round*3+k)%s.length]};
@@ -152,7 +155,7 @@ const Buy={on:false,
   const head=el('header'),x=el('button','Done','ghost'),grid=el('div','','buygrid');x.onclick=()=>this.close();head.append(el('h2','Buy'),el('b',Bomb.money(me.cash)),x);
   const card=(id,name,sub)=>{const b=el('button'),no=Bomb.why(me,id),i=el('img');b.disabled=!!no;i.src=this.ART[id]?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">'+this.ART[id]+'</svg>'):UI.icon(id,0);i.alt='';b.append(i);b.append(el('b',name),el('span',Bomb.money(Bomb.cost(id,me))),el('small',no||sub));b.onclick=()=>{if(Bomb.buy(me,id))this.show()};return b};
   const kind=id=>({knife:'knife',smg:'SMG',launcher:'grenade'})[classOf(id)]||classOf(id);
-  grid.append(...Object.keys(Bomb.GEAR).map(id=>card(id,Bomb.GEAR[id][0],Bomb.GEAR[id][2])),...Object.keys(Bomb.PRICE).sort((a,b)=>Bomb.cost(a)-Bomb.cost(b)).map(id=>card(id,WEAPONS[id].n,Nades.SAYS[id]||kind(id)+' · kill pays $'+Bomb.KILL[classOf(id)])));
+  grid.append(...Object.keys(Bomb.GEAR).map(id=>card(id,Bomb.GEAR[id][0],Bomb.GEAR[id][2])),...Object.keys(Bomb.PRICE).filter(id=>Bomb.sells(me,id)).sort((a,b)=>Bomb.cost(a)-Bomb.cost(b)).map(id=>card(id,WEAPONS[id].n,Nades.SAYS[id]||kind(id)+' · kill pays $'+Bomb.KILL[classOf(id)])));
   m.replaceChildren(head,grid)}};
 
 // ---- plugging into the game ----
