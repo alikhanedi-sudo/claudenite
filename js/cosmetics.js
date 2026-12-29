@@ -105,6 +105,7 @@ const Emotes={
 // ---- what changed, newest first ----
 // Only what players notice, newest first. Small fixes do not get a line.
 const UPDATES=[
+ [88,'Watch the trailer',['A new button in the lobby plays the trailer: how Claudenite was made, its modes, skins and guns']],
  [87,'Bomb Defusal: maps, grenades, kevlar',['Three new maps: Belmare, Frostholm and Kestrel Yard. Saltgate is rebuilt','Smoke grenades, flashbangs and firebombs. Bullets punch holes in smoke','Damage depends on the body part and drops with distance','Kevlar and a helmet instead of shields. Only snipers can aim','Each side has its own guns. No grenade launcher','No sprinting and a slower run. The double barrel hits hardest up close, and is weaker at everything else','New: the SSG 08 for $1700, and the AWP for both sides. It replaces the lever carbine and the heavy sniper','Rifles, SMGs and shotguns do less damage. The M4A1-S costs $2900','Only the AKM, snipers and close shotguns kill with one head shot through a helmet. SMGs need four','The SSG 08 now turns up in Battle Royale too. The Ghost Deagle is gone','The light machine gun joins Battle Royale and Bomb Defusal ($3500), with its own model','Bomb Defusal: bodies fall with real physics and are gone after 5 seconds, and guns drop to the ground where their owner fell','Bomb Defusal: you carry one main gun, one pistol and 3 kinds of grenade. Pick up another gun to swap','Bomb Defusal has its own HUD: team badges, health and kevlar, a kill feed with weapons, and a round result','The Military now starts with the USP-S: silenced, 10 bullets and better far away']],
  [86,'Inspect your weapon',['Bomb Defusal: press K, or the new button on a phone, to look over your gun or knife from both sides','Shooting, aiming, reloading or switching stops it at once. You can change the key in Settings']],
  [85,'Play together',['Joining a party with a code works on more networks: if two devices cannot connect directly, the game now goes through a relay','The host can leave the game for a moment to send the code without the party falling apart','New Notifications tab under Account: accept or decline friend requests, and join friends who are hosting','Outside Claude, add friends by name and number. A request waits until your friend opens the game','New pickaxe swing: both hands sit right on the handle, and the hit lands when the pickaxe does']],
@@ -153,7 +154,7 @@ const UPDATES=[
  [20,'Item shop',['Outfits and emotes to buy with coins you earn in matches']],
  [12,'The big island',['A much larger map with towns, rivers and mountains']]];
 // Versions read big.regular.small. The number in the list above is only an order; anything not named here is a regular update.
-const Version={BIG:[12,58,66],SMALL:[67,71,72],of:{},
+const Version={BIG:[12,58,66],SMALL:[67,71,72,88],of:{},
  size(v){return this.BIG.includes(v)?'big':this.SMALL.includes(v)?'small':'regular'},
  // The newest one worth telling people about: small fixes never light up the bell.
  get news(){return UPDATES.find(u=>this.size(u[0])!=='small')},get now(){return this.of[Math.max(...Object.keys(this.of))]}};

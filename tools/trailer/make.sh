@@ -15,4 +15,7 @@ IN="-framerate 60 -i $W/f/f%05d.jpg -i $W/sound.wav -pix_fmt yuv420p -c:v libx26
 ffmpeg -y $IN -preset slow -crf 17 -b:a 256k "$W/claudenite-master.mp4"
 for n in 1 2; do ffmpeg -y $IN -preset medium -b:v 1650k -maxrate 6000k -bufsize 9000k -pass $n -passlogfile "$W/pass" -b:a 128k "$W/page/claudenite.mp4"; done
 ffmpeg -y -ss 24 -i "$W/claudenite-master.mp4" -frames:v 1 -q:v 3 "$W/page/poster.jpg"
+# The copy the game plays (js/trailer.js): 720p, so phones load it quickly.
+ffmpeg -y -i "$W/claudenite-master.mp4" -vf scale=1280:720,fps=30 -c:v libx264 -preset medium -crf 25 -maxrate 2500k -bufsize 5000k -pix_fmt yuv420p -profile:v main -c:a aac -b:a 112k -movflags +faststart video/trailer.mp4
+ffmpeg -y -ss 24 -i "$W/claudenite-master.mp4" -frames:v 1 -vf scale=960:540 -q:v 5 img/trailer.jpg
 cp tools/trailer/page/index.html "$W/page/"; cp font/display2.woff "$W/page/big.woff"; cp font/text2.woff "$W/page/txt.woff"

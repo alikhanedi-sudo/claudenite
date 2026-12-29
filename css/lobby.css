@@ -34,6 +34,8 @@ body:has(#arena.menu){padding:0}
 
 /* ---------- play ---------- */
 #card{position:absolute;z-index:2;inset:0;overflow:hidden;touch-action:none;animation:fade .35s}
+#trailerb{position:absolute;left:max(1.1em,var(--inl,0px));top:calc(4.9em + var(--int,0px));display:flex;align-items:center;gap:.5em;min-height:44px;padding:.5em .9em;border-radius:.6em;background:linear-gradient(180deg,#10277fb8,#0a1a55cc);box-shadow:inset 0 0 0 .08em var(--edge)}#trailerb .ic{width:1em;height:1em;color:#ffd23d}
+.box.film{width:min(100%,46em,142cqh);padding:.8em}.film video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:.45em}.film .note:empty{display:none}
 #nametag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:.55em;padding:.2em .5em .2em .2em;will-change:transform;white-space:nowrap}
 #lvl{display:grid;place-items:center;width:2.7em;height:2.7em;background:linear-gradient(160deg,#8fe3ff,#2f7bff 60%,#1d46d8);clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%)}#lvl b{font:900 1.35em/1 var(--disp);text-shadow:0 .08em 0 #0b2a8a;transform:translateX(-.04em)}
 .who{display:grid;gap:.28em;text-align:left}#pname{font:900 1.7em/1 var(--disp);text-shadow:0 .08em .3em #04103a;max-width:9em;overflow:hidden;text-overflow:ellipsis}
@@ -126,6 +128,7 @@ body:has(#arena.menu){padding:0}
 /* ---------- upright phones ---------- */
 @container (max-aspect-ratio:1/1){
  .ui{--t:clamp(12px,min(3.55cqw,1.9cqh),21px)}
+ #trailerb{top:calc(6.7em + var(--int,0px))}
  #topbar{height:auto;flex-wrap:wrap;gap:0 .6em;padding-bottom:.2em;background:linear-gradient(180deg,#071443f5,#0a1a55d9 80%,#0a1a5500)}#brand{order:0;font-size:1.7em;padding:.35em 0}#purse{order:1}#tabs{order:2;flex:1 0 100%;height:3.3em;justify-content:space-between}#tabs button{flex:1 1 auto;flex-direction:column;justify-content:center;gap:.2em;padding:0 .2em;font-size:.98em}#tabs .ic{width:1.35em;height:1.35em}#tabs button::after{bottom:.05em;left:1em;right:1em}#questdot{top:.1em;right:.4em}
  #tracker{display:none}#side{left:1.1em;right:1.1em;width:auto;bottom:calc(1.1em + var(--inb,0px));grid-template-columns:1fr 1fr;align-items:center}#modecard{grid-column:1/-1;aspect-ratio:16/5.6}#go{grid-column:1/-1;height:3.6em}#status{order:0}#modeopts{justify-self:end;text-align:right}#modename{font-size:1.9em}
  #shop{padding:46cqh 1.1em calc(1em + var(--inb,0px));background:linear-gradient(180deg,#0a1a5500 38cqh,#0a1a55d9 48cqh,#081549f2)}.stitle h2{font-size:1.9em}#shopfoot{flex-wrap:wrap}.info p{display:none}
