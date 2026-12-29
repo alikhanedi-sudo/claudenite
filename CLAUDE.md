@@ -25,6 +25,9 @@ Each file starts with a comment saying what it does.
 `sh tools/itch.sh` builds claudenite-itch.zip to upload. Parties there connect browser to browser; they cannot join parties inside Claude.
 The owner sees unreleased items there (all but Vesna) by loading an owner code in Settings, Save. It counts only on the account named InvaderdudeDEV (also inside Claude), never by the name alone. Once entered on that account it travels in the account code (SAVE.owner). Only its SHA-256 is in save.js; never commit the code itself.
 
+## Trailer
+`tools/trailer/` makes the presentation film from the real game (`make.sh` has every step; the film is in film.js, the music in sound.py). It is played by its own artifact, not by the game. When the game changes a number it shows (skins, guns, lines of code), film.js holds them as text.
+
 ## Rules from the user
 - Reuse existing systems first; never duplicate; smallest change that fully works; remove redundant code after big updates.
 - Cosmetics never give an advantage. Ludwilg and Ranger skins stay free.

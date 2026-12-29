@@ -1,0 +1,12 @@
+// Paints film.js to pictures. node render.js <plates folder> <out folder> <from s> <to s> | or a,b,c for single moments. DRAFT=1 puts a stand-in where a plate is not made yet
+const {chromium}=require(process.env.PLAYWRIGHT||'playwright'),http=require('http'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'../..'),[,,plates,out,a,b]=process.argv,FPS=+process.env.FPS||60;
+const T={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg',webp:'image/webp',woff:'font/woff'};
+// The game's own files in the order the page loads them, without the vendored library: this is what scrolls past.
+const code=()=>JSON.stringify([...fs.readFileSync(R+'/index.html','utf8').matchAll(/src="js\/([\w]+\.js)"/g)].map(m=>m[1]).filter(f=>f!=='peerjs.js').sort((x,y)=>(y==='combat.js')-(x==='combat.js')).map(f=>[f,fs.readFileSync(R+'/js/'+f,'utf8')]));
+// Every update's number and title, oldest first, from the devlog.
+const names=()=>{const D=new Function(fs.readFileSync(R+'/js/devlog.js','utf8').replace(/^'use strict';?/,'')+';return DEVLOG')();return JSON.stringify(D.list.filter(e=>!e.t.startsWith('Fixes')).map(e=>[e.v,e.t]).reverse())};
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const made={'/code.json':code,'/names.json':names}[u];if(made){r.writeHead(200,{'content-type':T.json});r.end(made());return}fs.readFile(u.startsWith('/plates/')?path.join(plates,path.basename(u)):path.join(R,u),(e,d)=>{if(e&&process.env.DRAFT)[e,d]=[null,fs.readFileSync(R+'/img/br.jpg')];r.writeHead(e?404:200,{'content-type':T[u.split('.').pop()]||'text/plain'});r.end(d)})});
+srv.listen(0,async()=>{const br=await chromium.launch(),p=await br.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,400)));p.setDefaultTimeout(120000);await p.goto('http://localhost:'+srv.address().port+'/tools/trailer/film.html');await p.evaluate(()=>ready);fs.mkdirSync(out,{recursive:true});
+ const list=a.includes(',')||b===undefined?a.split(',').map(Number):Array.from({length:Math.round((b-a)*FPS)},(_,i)=>+a+i/FPS),t0=Date.now();
+ for(const t of list){const d=await p.evaluate(async t=>{await paint(t);return cv.toDataURL('image/jpeg',.95)},t);fs.writeFileSync(path.join(out,'f'+String(Math.round(t*FPS)).padStart(5,'0')+'.jpg'),Buffer.from(d.split(',')[1],'base64'))}
+ console.log('done',list.length,((Date.now()-t0)/1000).toFixed(1)+'s');await br.close();process.exit()});
