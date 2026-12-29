@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Claudenite trailer</title>
-<meta name="claude:search" content="A two minute animated trailer for Claudenite, a 3D battle royale that runs in a browser. The Claude Code mascot scrolls through the game code, then the film explains the name, shows the game before and after, its modes, skins, pickaxes, guns, where to play and its cons. Press play, or pick a chapter to jump to. Bright violet and gold, cartoon style.">
+<meta name="claude:search" content="A two minute animated trailer for Claudenite, a 3D battle royale that runs in a browser. The Claude Code mascot scrolls through the game code, then the film explains the name, shows the game before and after, its modes, skins, pickaxes, guns, where to play and its cons. Press play, pick a chapter to jump to, or save the video to the device. Bright violet and gold, cartoon style.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Big;src:url(big.woff);font-weight:900}
@@ -15,7 +15,11 @@ video{display:block;width:100%;max-height:82vh;aspect-ratio:16/9;background:#000
 h1{font:900 clamp(32px,5vw,52px)/1.05 Big,Txt,sans-serif;margin:0;transform:skewX(-6deg)}
 p{margin:6px 0 0;color:#cbbdff}
 button,a.go{font:inherit;color:inherit;border:0;cursor:pointer;text-decoration:none;min-height:44px;border-radius:12px}
-#play{background:#ffc02e;color:#120d2b;font-weight:800;font-size:20px;padding:14px 30px}
+#play,#save{background:#ffc02e;color:#120d2b;font-weight:800;font-size:20px;padding:14px 30px}
+#save{background:#5a31d8;color:#fff}
+[hidden]{display:none!important}
+.act{display:flex;flex-wrap:wrap;gap:12px}
+#note:empty{display:none}#note{margin:14px auto 0}
 :focus-visible{outline:3px solid #ffc02e;outline-offset:3px}
 h2{font:900 30px/1.1 Big,Txt,sans-serif;margin:0 0 16px}
 main.in{padding:36px 20px 48px}
@@ -30,7 +34,7 @@ footer a.go{background:#120d2b;color:#fff;padding:10px 20px;display:inline-flex;
 footer div div{display:flex;flex-wrap:wrap;gap:10px}
 </style></head><body>
 <header><video id="film" src="claudenite.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video>
-<div class="in top"><div><h1>Claudenite, the trailer</h1><p>A 3D battle royale that runs in a browser tab. 2 min 15 s, best with sound.</p></div><button id="play">Play the trailer</button></div></header>
+<div class="in top"><div><h1>Claudenite, the trailer</h1><p>A 3D battle royale that runs in a browser tab. 2 min 15 s, best with sound.</p></div><div class="act"><button id="play">Play the trailer</button><button id="save" hidden>Save the video</button></div></div><p class="in" id="note" role="status"></p></header>
 <main class="in"><h2>Jump to a part</h2><div id="list"></div></main>
 <footer><div class="in"><span>Made by InvaderdudeDEV and Claude</span><div><a class="go" href="https://claude.ai/artifact/CcA5nQkxihapN3tDXyCB4v">Play the game</a><a class="go" href="https://github.com/alikhanedi-sudo/claudenite">See the code</a></div></div></footer>
 <script>{
@@ -41,4 +45,12 @@ btn.onclick=()=>v.paused?go():v.pause();
 v.onplay=v.onpause=()=>btn.textContent=v.paused?'Play the trailer':'Pause';
 const items=PARTS.map(([t,name])=>{const b=document.createElement('button'),s=document.createElement('span');b.textContent=name;s.textContent=clock(t);b.append(s);b.onclick=()=>{v.currentTime=t+.01;go();v.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};list.append(b);return b});
 v.ontimeupdate=()=>{let n=-1;PARTS.forEach(([t],i)=>{if(v.currentTime>=t&&v.currentTime>0)n=i});items.forEach((b,i)=>b.classList.toggle('on',i===n))};
+// Save: the Claude app hands the file to the phone's own save screen. The video is kept, so a second tap does not load it again.
+const save=document.getElementById('save'),note=document.getElementById('note');let file=null,busy=false;
+const load=async()=>{const r=await fetch('claudenite.mp4');if(!r.ok)throw 0;const all=+r.headers.get('content-length')||31333007,rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;save.textContent='Loading '+Math.min(99,Math.floor(n/all*100))+'%'}return new Blob(bits,{type:'video/mp4'})};
+const WHY={declined:'Not saved. Tap again when you want it.',rate_limited:'A save is already open, or there were too many tries. Wait a moment, then tap again.',host_unavailable:'This app cannot save files. Open this page in your phone\'s browser and tap Save there.'};
+(async()=>{const d=await window.claude?.use?.('downloads').catch(()=>null);if(!d)return;save.hidden=false;save.onclick=async()=>{if(busy)return;busy=true;note.textContent='On iPhone, choose Save Video to put it in Photos. On Android, it goes to Downloads and most gallery apps show it.';
+ try{file=file||await load();save.textContent='Saving';await d.save({filename:'claudenite-trailer.mp4',data:file})}
+ catch(e){note.textContent=WHY[e?.code]||(file?'That did not work. Tap again to retry.':'The video did not load. Check your connection and tap again.')}
+ save.textContent='Save the video';busy=false}})();
 }</script></body></html>
