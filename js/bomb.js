@@ -8,13 +8,13 @@ const Bomb={
  KILL:{knife:1600,smg:300,shotgun:500,rifle:200,sniper:100,pistol:300,launcher:300},
  PAY:{win:3250,bomb:3500,loss:[1400,1900,2400,2900,3400],plant:800,act:300},
  // id: [price, slot]. Better guns cost more. Nobody can buy a rocket or grenade launcher.
- PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],fal:[2300,1],rifle:[2700,1],m4:[2900,1],svd:[3900,1],ssg:[1700,1],sniper:[4500,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
+ PRICE:{pistol:[200,2],deagle:[700,2],uzi:[1050,1],smg:[1250,1],doublebarrel:[1100,1],shotgun:[1200,1],fal:[2300,1],rifle:[2700,1],m4:[2900,1],svd:[3900,1],ssg:[1700,1],lmg:[3500,1],sniper:[4500,1],flash:[200,3],grenade:[300,3],smoke:[300,3],molotov:[400,3]},
  // Nobody sprints here, and everyone runs this much slower than elsewhere.
  PACE:.78,
  // Automatic guns and shotguns hit softer here than in other modes. Pistols and snipers hit as hard as ever.
  SOFT:{rifle:.78,fal:.8,shotgun:.8,doublebarrel:.92,ssg:54/70},
  // Set by hand: what one bullet (or pellet) takes up close, through kevlar to the chest and through a helmet to the head. 0 leaves it as above.
- HITS:{m4:[25,96],smg:[13,26],uzi:[10,26],rifle:[0,111],shotgun:[0,13]},
+ HITS:{lmg:[17,34],m4:[25,96],smg:[13,26],uzi:[10,26],rifle:[0,111],shotgun:[0,13]},
  // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.
  PART:{foot:.8,leg:.85,arm:.9,pelvis:1,belly:1.2,chest:1.3,head:2},
  // Kevlar covers everything but the legs, and the head only with a helmet. This much of a hit still gets through; half of the rest wears it out.
@@ -109,7 +109,7 @@ const Bomb={
  home(a){return this.spots(this.side(a)==='mil'?'M':'S').some(p=>dist(p,a)<9)},
  // With whole kevlar on, only the helmet is left to pay for.
  cost(id,a){return this.PRICE[id]?.[0]??this.GEAR[id][1]-(id==='full'&&a?.sh>=100?this.GEAR.vest[1]:0)},
- // Guns only one side can buy. Pistol, Deagle, SSG 08 and AWP are for both.
+ // Guns only one side can buy. Pistol, Deagle, SSG 08, AWP and the light machine gun are for both.
  ONLY:{smg:'mil',shotgun:'mil',m4:'mil',fal:'mil',uzi:'sep',doublebarrel:'sep',rifle:'sep',svd:'sep'},
  sells(a,id){return!this.ONLY[id]||this.ONLY[id]===this.side(a)},
  why(a,id){if(!this.sells(a,id))return'Other side only';if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=100||id==='full'&&a.sh>=100&&a.helmet)return'Owned';const g=a.slots.find(s=>s?.id===id);if(WEAPONS[id]?.thrown){if(g?.n>=(Nades.LIMIT[id]||1))return'Carrying '+g.n;if(!g&&!this.room(a))return'No room left'}else if(g)return'Owned';return a.cash<this.cost(id,a)?'Too expensive':''},
@@ -118,7 +118,7 @@ const Bomb={
   else if(WEAPONS[id].thrown){const g=a.slots.find(s=>s?.id===id);if(g)g.n++;else a.slots[this.room(a)]={id,r:0,n:1}}else{const i=this.PRICE[id][1];a.slots[i]={id,r:0,clip:WEAPONS[id].mag};a.sel=i;a.reload=0}
   if(a===G.me)Sound.tone(980,.09,.16);return true},
  // Bots save up after a loss unless they can afford a proper gun with armour.
- botBuy(a){const like={rusher:['shotgun','uzi'],hunter:['rifle','m4','fal'],marksman:['sniper','svd','ssg'],camper:['m4','smg']}[a.bot.style]||['rifle'],has=Bomb.PRICE[a.slots[1]?.id]?.[1]===1,r=G.bomb.round,pistol=r===1||r===this.HALF+1;
+ botBuy(a){const like={rusher:['shotgun','uzi'],hunter:['rifle','m4','fal','lmg'],marksman:['sniper','svd','ssg'],camper:['m4','smg']}[a.bot.style]||['rifle'],has=Bomb.PRICE[a.slots[1]?.id]?.[1]===1,r=G.bomb.round,pistol=r===1||r===this.HALF+1;
   if(!has&&!pistol){const list=[...like,'rifle','m4','smg','uzi'].filter(id=>this.sells(a,id)&&this.cost(id)+650<=a.cash);if(list.length&&(a.cash>=3000||Math.random()<.55))this.buy(a,list[0])}
   if(a.slots[1]||pistol){this.buy(a,a.cash>2600?'full':'vest');if(this.side(a)==='mil'&&Math.random()<.6)this.buy(a,'kit');if(!pistol||a.cash>=300)for(const id of shuffled(Nades.IDS,Math.random))if(a.cash>(pistol?200:700)&&Math.random()<.5)this.buy(a,id)}},
  // ---- what a bot is here to do ----
