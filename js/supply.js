@@ -21,7 +21,7 @@ const Supply={
  open(c){c.t=0;Foley.play('crate.latch',c,.9);setTimeout(()=>Foley.play('crate.hiss',c,.9),240);setTimeout(()=>Foley.play('crate.slam',c,1),900)},
  // Each crate rolls its M4, its heavy sniper and an Exotic on their own; the Exotic is the likely one, and no crate comes up empty.
  loot(){const out=[],add=(p,id,r)=>{if(Math.random()<p&&!Content.has(id))out.push({id,r})};add(.5,'m4',5);add(.5,'heavysniper',5);
-  if(Math.random()<.75||!out.length){const list=['pistol','smg','rifle','shotgun','sniper'];if(G.mode!=='zero')list.push('launcher');out.push({id:Math.random()<.15&&!Content.has('ghostdeagle')?'ghostdeagle':Content.gun(list),r:6})}return out},
+  if(Math.random()<.75||!out.length){const list=['pistol','smg','rifle','shotgun','sniper'];if(G.mode!=='zero')list.push('launcher');out.push({id:Content.gun(list),r:6})}return out},
  spill(c){c.out=true;const y=c.y+.3,guns=this.loot();[[-.6,.5],[.6,-.5],[.1,.9]].slice(0,guns.length).forEach(([x,z],i)=>{const l=spawnLoot(c.x+x,y,c.z+z,guns[i]),g=l.y;l.y=g+.1;Loose.toss(l,0,4.2,0,9).wait=1});
   const low=(a,o)=>{const q=Supply.beside(c,a,2.1);Loose.lob(o,c.x,c.y+.5,c.z,q.x,q.y,q.z,R(5,6.4))};// ammunition for whatever came out
   [...new Set(guns.map(g=>WEAPONS[g.id].ammo))].forEach((t,i)=>low(.6+i*.75,{id:'ammo',ammo:t,n:AMMO_PACK[t]*(t==='heavy'?2:5)}));low(3.8,{id:'big',n:2});if(G.rules.build)Object.keys(MATS).forEach((mat,i)=>low(.2+i*2.1,{id:'wood',mat,n:500}));low(5.4,{id:'medkit',n:1})},

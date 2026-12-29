@@ -12,7 +12,7 @@ const Bomb={
  // Nobody sprints here, and everyone runs this much slower than elsewhere.
  PACE:.78,
  // Automatic guns and shotguns hit softer here than in other modes. Pistols and snipers hit as hard as ever.
- SOFT:{rifle:.78,fal:.8,shotgun:.8,doublebarrel:.92},
+ SOFT:{rifle:.78,fal:.8,shotgun:.8,doublebarrel:.92,ssg:54/70},
  // Set by hand: what one bullet (or pellet) takes up close, through kevlar to the chest and through a helmet to the head. 0 leaves it as above.
  HITS:{m4:[25,96],smg:[13,26],uzi:[10,26],rifle:[0,111],shotgun:[0,13]},
  // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.

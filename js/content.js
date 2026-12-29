@@ -18,7 +18,7 @@ const Content={
  status(id){const w=WEAPONS[id];return w?.status||(this.has(id)?'vaulted':w?.only?'crate':'live')},
  // ---- what the loot pool may hand out ----
  // One of a class: the standard gun or its alternative, leaving out whatever is vaulted. Null when the whole class is vaulted.
- variant(id){const b=ALTS[id],a=!this.has(id),alt=b&&!this.has(b);if(id==='rifle'&&Math.random()<.45&&!this.has('leveraction'))return'leveraction';return a&&alt?(Math.random()<.45?b:id):a?id:alt?b:null},
+ variant(id){const b=ALTS[id],a=!this.has(id),alt=b&&!this.has(b);if(id==='sniper'&&Math.random()<.4&&!this.has('ssg'))return'ssg';if(id==='rifle'&&Math.random()<.45&&!this.has('leveraction'))return'leveraction';return a&&alt?(Math.random()<.45?b:id):a?id:alt?b:null},
  gun(list){for(let i=0;i<12;i++){const id=this.variant(pick(list));if(id)return id}for(const id of['rifle','smg','pistol','shotgun','sniper','launcher']){const v=this.variant(id);if(v)return v}return'pistol'},
  heal(list){const l=list.filter(id=>!this.has(id));return pick(l.length?l:list)},
  // ---- adding a weapon by hand ----
@@ -66,4 +66,3 @@ Content.register('railgun',{name:'Thunderbolt',like:'sniper',status:'removed',ra
 // ---------------------------------------------------------------- experimental: no models or sounds of their own yet
 Content.register('autoshotgun',{name:'Auto shotgun',like:'shotgun',rarity:4,about:'Hold the trigger and keep walking. Uses the pump shotgun’s model for now.',auto:true,dmg:8,pellets:8,rate:.28,mag:12,reload:.4,spread:.066,range:28,falloff:[4,20],recoil:[[.036,.006],[.038,-.007]],handling:{cycle:null,z:.09,up:.17,settle:11}});
 Content.register('lmg',{name:'Light machine gun',like:'fal',rarity:4,about:'Seventy-five rounds that climb the longer you hold. Uses the FAL’s model for now.',auto:true,dmg:26,rate:.11,mag:75,reload:4.6,spread:.014,bloom:.007,falloff:[25,130],head:1.5,heavy:.88,recoil:[[.015,.006],[.017,-.008],[.016,.009]],handling:{draw:.42,ads:.3,sway:1.35,z:.05,up:.09,settle:16}});
-Content.register('ghostdeagle',{name:'Ghost Deagle',like:'deagle',rarity:6,status:'crate',about:'A silenced Deagle: no flash, and bots further off never hear it. Uses the Deagle’s model for now.',quiet:true,dmg:46,rate:.42,mag:9,falloff:[16,85],recoil:[[.044,.006],[.046,-.007]]});

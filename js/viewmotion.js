@@ -27,7 +27,6 @@ const FEEL={
  heavysniper:{back:.06,up:.16,side:.014,roll:.045,lift:.018,w:8.5,z:.95,pivot:-.3,arm:1.3,weight:1.6},
  railgun:{back:.042,up:.09,side:.006,roll:.02,lift:.006,w:10,z:.95,pivot:-.3,arm:.9,weight:1.4},
  launcher:{back:.085,up:.085,side:.015,roll:.055,lift:.012,w:9,z:.9,pivot:-.25,arm:1.2,weight:1.5},
- ghostdeagle:{back:.04,up:.2,side:.022,roll:.045,lift:.008,w:17,z:.82,pivot:-.06,arm:.9,weight:.95},
  // nothing to fire: only the weight matters
  pickaxe:{weight:1},grenade:{weight:.7},heal:{weight:.7}};
 

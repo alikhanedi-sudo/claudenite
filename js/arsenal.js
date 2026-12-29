@@ -4,8 +4,8 @@
 Object.assign(WEAPONS,{
  m4:{n:'M4A1-S',kin:'rifle',only:true,quiet:true,ammo:'medium',dmg:24,rate:.105,auto:true,mag:25,reload:2.3,spread:.004,bloom:.005,range:150,falloff:[55,125],head:1.7,len:1,recoil:[[.009,.001],[.01,.002],[.01,.003],[.009,-.002],[.008,-.004],[.008,-.003]],snd:[1400,.1,.2]},
  heavysniper:{n:'Heavy sniper',kin:'sniper',only:true,ammo:'heavy',dmg:104,rate:2,mag:4,reload:3.4,spread:.05,adsSpread:.0002,bloom:0,range:400,falloff:[400,401],head:2,len:1.4,scope:true,recoil:[[.13,.012]],snd:[700,.7,.6]},
- // Bomb Defusal and Creative only
- ssg:{n:'SSG 08',kin:'sniper',status:'bomb',ammo:'heavy',dmg:54,rate:1.15,mag:10,reload:2.6,spread:.042,adsSpread:.0005,bloom:0,range:320,falloff:[1e4,2e4],head:2,len:1.35,scope:true,recoil:[[.07,.006]],snd:[1100,.45,.5]}});
+ // the light bolt rifle: in every mode, and softer in Bomb Defusal's body-part table
+ ssg:{n:'SSG 08',kin:'sniper',ammo:'heavy',dmg:70,rate:1.15,mag:10,reload:2.6,spread:.042,adsSpread:.0005,bloom:0,range:320,falloff:[1e4,2e4],head:2,len:1.35,scope:true,recoil:[[.07,.006]],snd:[1100,.45,.5]}});
 for(const t of['grab','knob','travel'])Object.assign(ACTION[t],{m4:ACTION[t].rifle,heavysniper:ACTION[t].sniper});
 Object.assign(ACTION.grab,{heavysniper:[0,-.112,.165],ssg:[0,-.07,.142]});Object.assign(ACTION.knob,{heavysniper:[-.068,.031,-.043],ssg:ACTION.knob.sniper});ACTION.travel.ssg=ACTION.travel.sniper;
 const kin=id=>WEAPONS[id]?.kin||id;
