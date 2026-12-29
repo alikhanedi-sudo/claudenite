@@ -17,7 +17,7 @@ const WEAPONS={
  smg:{n:'SMG',ammo:'light',dmg:14,rate:.075,auto:true,mag:32,reload:1.8,spread:.028,bloom:.006,range:60,falloff:[12,40],head:1.5,len:.6,move:.5,recoil:[[.008,.009],[.009,-.011],[.007,.006],[.008,-.005]],snd:[3200,.09,.24]},
  rifle:{n:'AKM',ammo:'medium',dmg:30,rate:.15,auto:true,mag:30,reload:2.2,spread:.007,bloom:.009,range:140,falloff:[45,110],head:1.6,len:1,recoil:[[.014,.002],[.016,.004],[.017,.005],[.015,-.003],[.013,-.007],[.012,-.006]],snd:[1900,.17,.36]},
  shotgun:{n:'Pump shotgun',ammo:'shells',dmg:11,pellets:9,rate:.95,mag:5,reload:.55,perShell:true,spread:.052,bloom:0,range:32,falloff:[7,26],head:1.5,len:.9,recoil:[[.07,.008]],snd:[1000,.34,.55]},
- sniper:{n:'Bolt sniper',ammo:'heavy',dmg:96,rate:1.6,mag:10,reload:3.1,spread:.045,adsSpread:.0004,bloom:0,range:320,falloff:[200,320],head:2.4,len:1.4,scope:true,recoil:[[.11,.01]],snd:[800,.6,.6]},
+ sniper:{n:'AWP',ammo:'heavy',dmg:96,rate:1.6,mag:10,reload:3.1,spread:.045,adsSpread:.0004,bloom:0,range:320,falloff:[200,320],head:2.4,len:1.4,scope:true,recoil:[[.11,.01]],snd:[800,.6,.6]},
  launcher:{n:'RPG-7',ammo:'rockets',dmg:100,splash:6,speed:42,rate:1.3,mag:1,reload:2.9,spread:.006,bloom:0,range:250,head:1,len:1.2,recoil:[[.08,.02]],snd:[500,.5,.55]},
  grenade:{n:'Frag grenade',thrown:true,dmg:85,splash:6.5,rate:1,stack:6},
  gravity:{n:'Gravity bomb',thrown:true,kin:'grenade',dmg:0,push:9,build:15,splash:5.5,rate:.6,stack:4,one:true,tier:2},

@@ -3,13 +3,16 @@
 // Each one handles like a cousin (kin), so it shares that gun's grips, reload and aiming, but has its own body, numbers, sound and look.
 Object.assign(WEAPONS,{
  m4:{n:'M4A1-S',kin:'rifle',only:true,quiet:true,ammo:'medium',dmg:24,rate:.105,auto:true,mag:25,reload:2.3,spread:.004,bloom:.005,range:150,falloff:[55,125],head:1.7,len:1,recoil:[[.009,.001],[.01,.002],[.01,.003],[.009,-.002],[.008,-.004],[.008,-.003]],snd:[1400,.1,.2]},
- heavysniper:{n:'Heavy sniper',kin:'sniper',only:true,ammo:'heavy',dmg:104,rate:2,mag:4,reload:3.4,spread:.05,adsSpread:.0002,bloom:0,range:400,falloff:[400,401],head:2,len:1.4,scope:true,recoil:[[.13,.012]],snd:[700,.7,.6]}});
+ heavysniper:{n:'Heavy sniper',kin:'sniper',only:true,ammo:'heavy',dmg:104,rate:2,mag:4,reload:3.4,spread:.05,adsSpread:.0002,bloom:0,range:400,falloff:[400,401],head:2,len:1.4,scope:true,recoil:[[.13,.012]],snd:[700,.7,.6]},
+ // Bomb Defusal and Creative only
+ ssg:{n:'SSG 08',kin:'sniper',status:'bomb',ammo:'heavy',dmg:54,rate:1.15,mag:10,reload:2.6,spread:.042,adsSpread:.0005,bloom:0,range:320,falloff:[1e4,2e4],head:2,len:1.35,scope:true,recoil:[[.07,.006]],snd:[1100,.45,.5]}});
 for(const t of['grab','knob','travel'])Object.assign(ACTION[t],{m4:ACTION[t].rifle,heavysniper:ACTION[t].sniper});
-Object.assign(ACTION.grab,{heavysniper:[0,-.112,.165]});Object.assign(ACTION.knob,{heavysniper:[-.068,.031,-.043]});
+Object.assign(ACTION.grab,{heavysniper:[0,-.112,.165],ssg:[0,-.07,.142]});Object.assign(ACTION.knob,{heavysniper:[-.068,.031,-.043],ssg:ACTION.knob.sniper});ACTION.travel.ssg=ACTION.travel.sniper;
 const kin=id=>WEAPONS[id]?.kin||id;
 HANDLING.m4={...HANDLING.rifle,draw:.24,ads:.15,z:.045,up:.07,settle:19,sway:.85};
 HANDLING.heavysniper={...HANDLING.sniper,draw:.46,ads:.28,z:.19,up:.28,settle:5,sway:1.4};
-Object.assign(View.BORE,{m4:.06,heavysniper:.066});Object.assign(Foley.LOUD,{m4:.4,heavysniper:1});
+HANDLING.ssg={...HANDLING.sniper,draw:.28,ads:.18,z:.11,up:.17,settle:8};
+Object.assign(View.BORE,{m4:.06,heavysniper:.066,ssg:.074});Object.assign(Foley.LOUD,{m4:.4,heavysniper:1,ssg:.78});
 Guns.m4=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,g='#454c54',g2='#353b42',y=.06;K.grip('matte',K.black);K.guard(.024,.088,.014);
  // lower and upper receiver, magazine well, flat rail on top
  cut(b,'metal',g2,[[-.1,.026],[-.085,.014],[.09,.014],[.098,-.03],[.172,-.036],[.18,.014],[.2,.024],[.2,.05],[-.1,.05]],.034,.005);cut(b,'metal',g,[[-.1,.048],[.205,.048],[.205,.088],[.195,.096],[-.092,.096],[-.1,.088]],.037,.007);
@@ -47,6 +50,31 @@ Guns.heavysniper=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,u='#3b40
  // deep box magazine
  cut(m,'metal',K.dark,[[.105,.008],[.212,.008],[.218,-.105],[.115,-.112]],.042,.006);for(const e of[-1,1])for(let i=0;i<3;i++)cut(m,'metal',K.steel,[[.125+i*.03,-.012],[.137+i*.03,-.012],[.141+i*.03,-.094],[.129+i*.03,-.095]],.003,.001,e*.0208);cut(m,'matte',K.black,[[.11,-.106],[.222,-.098],[.224,-.114],[.112,-.122]],.047,.004);m.rod('metal','#d8b04a',[0,.012,.115],[0,.012,.178],.0088,.0084,8);m.rod('metal','#b06a3a',[0,.012,.178],[0,.012,.208],.0075,.0014,8);
  return{body:b,mag:m,act:a,travel:.088,pivot:.08,muzzle:1.112,fore:[0,0,.3],sight:.162}};
+// The SSG 08: the light bolt rifle of Bomb Defusal. A thin barrel, a slotted fore-end, folded bipod legs and an open stock.
+Guns.ssg=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,u='#3d4238',l='#2c302b',p='#1f2220',y=.137;
+ // chassis and long slotted fore-end with a rail on top
+ cut(b,'metal',l,[[-.11,.058],[-.11,.012],[.0,-.004],[.21,.004],[.21,.062],[-.02,.062]],.044,.007);cut(b,'metal',u,[[.205,.006],[.43,.008],[.448,.022],[.448,.064],[.43,.072],[.205,.072]],.042,.008);
+ for(const e of[-1,1]){for(let i=0;i<5;i++)cut(b,'matte',K.black,[[.228+i*.043,.03],[.258+i*.043,.03],[.258+i*.043,.048],[.228+i*.043,.048]],.002,.0006,e*.0214);box(b,'matte',K.A,e*.0222,.045,-.03,.0016,.005,.09)}
+ K.rail(.205,.43,.074);
+ // pistol grip and guard
+ cut(b,'matte',p,[[-.045,.014],[.022,.0],[.008,-.055],[-.008,-.108],[-.06,-.122],[-.05,-.06]],.034,.0095);K.guard(.026,.09,-.006);
+ // open stock: two struts, a cheek rest on posts, a thick pad and the little spike under it
+ cut(b,'metal',u,[[-.105,.058],[-.39,.054],[-.39,.028],[-.105,.03]],.03,.007);cut(b,'metal',l,[[-.12,.014],[-.2,-.012],[-.33,-.072],[-.39,-.074],[-.39,-.048],[-.335,-.046],[-.215,.014],[-.13,.04]],.024,.005);cut(b,'metal',l,[[-.36,.058],[-.39,.058],[-.39,-.07],[-.36,-.07]],.034,.006);cut(b,'matte',K.black,[[-.388,-.092],[-.424,-.082],[-.424,.07],[-.388,.078]],.044,.01);
+ for(const z of[-.23,-.3])b.rod('metal',K.steel,[0,.05,z],[0,.082,z],.006,.006,8);cut(b,'matte',p,[[-.2,.076],[-.325,.076],[-.312,.102],[-.212,.102]],.034,.009);b.rod('metal',K.dark,[0,-.07,-.372],[0,-.122,-.372],.0075,.006,8);
+ // receiver, thin barrel and a slotted brake
+ cut(b,'metal',K.dark,[[-.1,.058],[.2,.058],[.212,.066],[.212,.082],[.2,.092],[-.085,.092],[-.1,.082]],.036,.01);box(b,'metal',K.black,-.0158,.08,.05,.0075,.018,.09);
+ tube(b,l,.21,.3,.0155,.074,.0112);tube(b,l,.3,.875,.0105,.074,.0098);tube(b,p,.868,.96,.0175,.074);for(const z of[.888,.91,.932])for(const e of[-1,1])box(b,'matte',K.black,e*.0168,.074,z,.002,.013,.01);tube(b,K.black,.959,.963,.0072,.074);
+ // bipod folded forward under the barrel
+ box(b,'metal',p,0,.002,.43,.036,.018,.035,.004);for(const e of[-1,1]){b.rod('metal',p,[e*.019,.0,.43],[e*.024,.012,.6],.0062,.0055,8);b.rod('metal',K.steel,[e*.022,.008,.52],[e*.0235,.011,.575],.0078,.0078,8);b.rod('matte',K.black,[e*.024,.012,.598],[e*.0246,.015,.625],.0095,.0095,8)}
+ // black scope with a wide objective and two turrets
+ tube(b,p,-.02,.2,.0165,y);tube(b,p,.2,.235,.0165,y,.027);tube(b,p,.235,.31,.027,y);tube(b,K.black,.306,.318,.0285,y);tube(b,p,-.06,-.02,.022,y,.0165);tube(b,p,-.115,-.06,.022,y);tube(b,K.black,-.122,-.11,.0235,y);
+ b.rod('glass','#7cc8ff',[0,y,.318],[0,y,.3215],.0245,.0245,14);b.rod('glass','#274a66',[0,y,-.121],[0,y,-.1235],.018,.018,14);box(b,'metal',p,0,y,.085,.038,.038,.042,.008);b.rod('metal',l,[0,y+.016,.085],[0,y+.042,.085],.0125,.0115,12);for(const e of[-1,1])b.rod('metal',l,[e*.016,y,.085],[e*.038,y,.085],.0115,.0105,12);tube(b,K.A,.135,.146,.0174,y);
+ for(const z of[.012,.145])cut(b,'metal',l,[[z-.012,.092],[z+.012,.092],[z+.012,.152],[z-.012,.152]],.036,.008);
+ // bolt
+ tube(a,K.bright,-.13,.11,.0102,.074);tube(a,K.dark,-.145,-.125,.0128,.074,.0115);a.rod('metal',K.bright,[-.008,.074,-.03],[-.044,.058,-.036],.0062,.0052,8);a.rod('metal',K.bright,[-.044,.058,-.036],[-.064,.034,-.042],.0052,.006,8);a.ball('metal',K.dark,-.068,.0285,-.043,.0118,.0118,.0118,{rows:7,seg:10});
+ // short box magazine
+ cut(m,'metal',K.dark,[[.098,.014],[.18,.014],[.184,-.064],[.106,-.07]],.032,.005);cut(m,'matte',K.black,[[.102,-.066],[.188,-.06],[.189,-.074],[.104,-.08]],.036,.004);
+ return{body:b,mag:m,act:a,travel:.088,pivot:.074,muzzle:.963,fore:[0,0,.3],sight:.137}};
 // ---- borrow the cousin's handling ----
 {const state=Anim.state;Anim.state=function(n,a,d){const s=state.call(this,n,a,d);s.gun=s.id;s.id=kin(s.id);const w=WEAPONS[s.gun],it=n.item?.ref;s.last=!!(w&&w.perShell&&it&&(it.clip+1>=w.mag||a.ammo[w.ammo]<=1));return s};
  const pose=Rig.actions;Rig.actions=function(s,...r){const id=s.gun;if(!id||id===s.id)return pose.call(this,s,...r);const h=HANDLING[s.id];HANDLING[s.id]=HANDLING[id];try{return pose.call(this,s,...r)}finally{HANDLING[s.id]=h}};}

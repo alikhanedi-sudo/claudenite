@@ -88,7 +88,7 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   const skip=Math.max(0,(o.x-c.x)*d.x+(o.y-c.y)*d.y+(o.z-c.z)*d.z),s={x:c.x+d.x*skip,y:c.y+d.y*skip,z:c.z+d.z*skip},h=trace(s,d,300,me),t={x:s.x+d.x*h.t-o.x,y:s.y+d.y*h.t-o.y,z:s.z+d.z*h.t-o.z},l=Math.hypot(t.x,t.y,t.z)||1;
   return l<.5?d:{x:t.x/l,y:t.y/l,z:t.z/l}},
  // How far aim assist reaches: a sensible distance for the gun, and never past what the haze lets you see.
- ASSIST:{pistol:38,smg:32,shotgun:22,rifle:70,sniper:120,launcher:45,m4:75,heavysniper:120,deagle:42,uzi:28,fal:75,doublebarrel:17,svd:110,m79:40,leveraction:80},
+ ASSIST:{pistol:38,smg:32,shotgun:22,rifle:70,sniper:120,launcher:45,m4:75,heavysniper:120,deagle:42,uzi:28,fal:75,doublebarrel:17,svd:110,m79:40,leveraction:80,ssg:110},
  assistReach(){const id=held(G.me)?.id,f=View.scene.fog,q=View.q||View.quality(),clear=f?f.near+(f.far-f.near)*.6:1e9;return Math.min(this.ASSIST[id]||this.ASSIST[WEAPONS[id]?.like]||40,kin(id)==='sniper'&&!G.aim?50:1e9,q.view*.9,clear)},
  // Gentle pull towards a visible rival near the crosshair.
  assist(dt){const me=G.me,w=spec(me),active=G.aim||this.fire||this.keys[SAVE.keys.fire]||SAVE.auto;$('cross').classList.remove('on');if(me.st||G.car||!w||w.melee||w.spread===undefined)return;
