@@ -94,10 +94,10 @@ const World={
  remove(b){if(b.dead)return;b.dead=true;this.cells(b,k=>{const c=this.grid.get(k);if(c){const i=c.indexOf(b);if(i>=0)c.splice(i,1)}})},
  near(x,z,r){const out=[],s=++this.stamp;for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++){const c=this.grid.get(i*1000+j);if(c)for(const b of c)if(b.seen!==s){b.seen=s;out.push(b)}}return out},
  // These three run hundreds of times a frame, so they walk the grid directly and never create anything the browser has to clean up later.
- ground(x,y,z,step){let g=this.height(x,z);const s=++this.stamp,G=this.grid,i1=Math.floor((x+.4)/CELL),j0=Math.floor((z-.4)/CELL),j1=Math.floor((z+.4)/CELL),top=y+step;
-  for(let i=Math.floor((x-.4)/CELL);i<=i1;i++)for(let j=j0;j<=j1;j++){const c=G.get(i*1000+j);if(c)for(let k=0;k<c.length;k++){const b=c[k];if(b.y1>g&&b.y1<=top&&b.seen!==s){b.seen=s;if(x>b.x0-.3&&x<b.x1+.3&&z>b.z0-.3&&z<b.z1+.3)g=b.y1}}}return g},
- blocker(x,y,z,h,step){const G=this.grid,i1=Math.floor((x+.5)/CELL),j0=Math.floor((z-.5)/CELL),j1=Math.floor((z+.5)/CELL),lo=y+step,hi=y+h;
-  for(let i=Math.floor((x-.5)/CELL);i<=i1;i++)for(let j=j0;j<=j1;j++){const c=G.get(i*1000+j);if(c)for(let k=0;k<c.length;k++){const b=c[k];if(b.y1>lo&&b.y0<hi&&!(b.door&&this.planning)&&x>b.x0-.38&&x<b.x1+.38&&z>b.z0-.38&&z<b.z1+.38)return b}}return null},
+ ground(x,y,z,step,m=.3){let g=this.height(x,z);const s=++this.stamp,G=this.grid,i1=Math.floor((x+.4)/CELL),j0=Math.floor((z-.4)/CELL),j1=Math.floor((z+.4)/CELL),top=y+step;
+  for(let i=Math.floor((x-.4)/CELL);i<=i1;i++)for(let j=j0;j<=j1;j++){const c=G.get(i*1000+j);if(c)for(let k=0;k<c.length;k++){const b=c[k];if(b.y1>g&&b.y1<=top&&b.seen!==s){b.seen=s;if(x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m)g=b.y1}}}return g},
+ blocker(x,y,z,h,step,m=.38){const G=this.grid,i1=Math.floor((x+.5)/CELL),j0=Math.floor((z-.5)/CELL),j1=Math.floor((z+.5)/CELL),lo=y+step,hi=y+h;
+  for(let i=Math.floor((x-.5)/CELL);i<=i1;i++)for(let j=j0;j<=j1;j++){const c=G.get(i*1000+j);if(c)for(let k=0;k<c.length;k++){const b=c[k];if(b.y1>lo&&b.y0<hi&&!(b.door&&this.planning)&&x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m)return b}}return null},
  ray(ox,oy,oz,dx,dy,dz,max){let best=max,hit=null;const s=++this.stamp,G=this.grid,ax=Math.abs(dx)<1e-8,ay=Math.abs(dy)<1e-8,az=Math.abs(dz)<1e-8;let pi0=1,pi1=0,pj0=1,pj1=0;
   for(let t=0;t<best+6;t+=6){const x=ox+dx*t,z=oz+dz*t,i0=Math.floor((x-4)/CELL),i1=Math.floor((x+4)/CELL),j0=Math.floor((z-4)/CELL),j1=Math.floor((z+4)/CELL);
    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(i>=pi0&&i<=pi1&&j>=pj0&&j<=pj1)continue;const c=G.get(i*1000+j);if(!c)continue;

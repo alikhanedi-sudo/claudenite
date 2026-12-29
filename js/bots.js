@@ -58,7 +58,7 @@ const Bots={
   if(b.mode==='siege')b.mode='investigate';
   if(b.mode==='investigate'&&b.last){if(armed)equip(a,armed);if(b.via===undefined||b.via===null)this.plan(a,S,L);return}
   // Loot: what it wants nearby, upstairs too, then chests, then somewhere new.
-  const want=l=>l.id==='wood'?a.mats<200:l.id==='ammo'?a.slots.some(it=>it&&WEAPONS[it.id]?.ammo===l.ammo):HEALS[l.id]||WEAPONS[l.id]?.stack?fits(a,l.id):a.slots.includes(null)||a.slots.some(it=>it&&!it.n&&it.id===l.id&&it.r<l.r);
+  const want=l=>l.id==='wood'?a.mats<200:l.id==='ammo'?a.slots.some(it=>it&&WEAPONS[it.id]?.ammo===l.ammo):HEALS[l.id]||WEAPONS[l.id]?.stack?fits(a,l.id):free(a,l.id)||a.slots.some(it=>it&&!it.n&&it.id===l.id&&it.r<l.r);
   let goal=null,gd=armed?24:60;const far=l=>dist(a,l)+Math.abs(l.y-a.y)*2.5,ok=l=>!(b.bad.get(l)>G.t);for(const l of G.loot){if(l.gone||l.fly||Math.abs(l.x-a.x)>gd||Math.abs(l.z-a.z)>gd)continue;const d=far(l);if(d<gd&&ok(l)&&want(l)){gd=d;goal=l}}
   if(!goal||gd>9)for(const c of World.chests){if(c.open||c.falling||Math.abs(c.x-a.x)>gd||Math.abs(c.z-a.z)>gd)continue;const d=far(c)*.8;if(d<gd&&ok(c)){gd=d;goal=c}}
   if(goal){b.mode='loot';b.goal=goal;return}

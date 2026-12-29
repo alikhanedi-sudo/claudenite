@@ -12,19 +12,21 @@ const say=t=>UI.toast(t);
 // ---- inventory ----
 function equip(a,i){if(a.down||a.sel===i||!a.slots[i])return;a.sel=i;a.reload=0;a.use=0;a.cd=Math.max(a.cd,.3);if(a===G.me){G.aim=false;Sound.click()}}
 // Is there room for a stacked item? Some, like gravity bombs, may fill one slot only.
-function fits(a,id){const n=WEAPONS[id]?.stack||HEALS[id]?.stack,mine=a.slots.filter(s=>s&&s.id===id);return mine.some(s=>s.n<n)||a.slots.includes(null)&&!(mine.length&&WEAPONS[id]?.one)}
+// Is there a place for one more gun? In Bomb Defusal every kind has its own: one main gun, one pistol, three kinds of grenade.
+const free=(a,id)=>G.bomb?Bomb.slot(a,id)>0&&!a.slots[Bomb.slot(a,id)]:a.slots.includes(null);
+function fits(a,id){const n=WEAPONS[id]?.stack||HEALS[id]?.stack,mine=a.slots.filter(s=>s&&s.id===id);return mine.some(s=>s.n<n)||free(a,id)&&!(mine.length&&WEAPONS[id]?.one)}
 function give(a,id,r,count,clip){
  const stack=WEAPONS[id]?.stack||HEALS[id]?.stack;if(stack&&!fits(a,id))return count;
  if(stack){const s=a.slots.find(s=>s&&s.id===id&&s.n<stack);if(s){const k=Math.min(count,stack-s.n);s.n+=k;return count-k}}
  let i=a.slots.indexOf(null);
- if(a===G.me){const p=SAVE.pref.indexOf(classOf(id));if(p>=0&&!a.slots[p+1])i=p+1}
+ if(G.bomb){i=Bomb.slot(a,id);if(a.slots[i])dropSlot(a,i)}else if(a===G.me){const p=SAVE.pref.indexOf(classOf(id));if(p>=0&&!a.slots[p+1])i=p+1}
  if(i<0){if(stack||!a.sel)return count||1;i=a.sel;dropSlot(a,i);i=a.slots.indexOf(null)}
  a.slots[i]=stack?{id,r:0,n:Math.min(count,stack)}:{id,r,clip:clip??WEAPONS[id].mag};
- if(!a.sel||a.sel===i){a.sel=0;equip(a,i)}if(a===G.me&&SAVE.sortItems)sortSlots(a);return 0}
+ if(!a.sel||a.sel===i){a.sel=0;equip(a,i)}if(a===G.me&&SAVE.sortItems&&!G.bomb)sortSlots(a);return 0}
 function sortSlots(a){const cur=a.slots[a.sel],rest=a.slots.slice(1),g=rest.filter(s=>s&&!s.n),c=rest.filter(s=>s&&s.n);const out=[a.slots[0],...g,...Array(5-g.length-c.length).fill(null),...c];a.slots.splice(0,6,...out);a.sel=Math.max(0,a.slots.indexOf(cur))}
 function dropSlot(a,i){const it=a.slots[i];if(!i||!it)return;a.slots[i]=null;if(a.sel===i){a.sel=0;a.reload=a.use=0}
  const s=Math.sin(a.yaw),c=Math.cos(a.yaw),k=World.blocker(a.x+s*.6,a.y+.9,a.z+c*.6,.5,.1)?0:.5;Loose.toss(spawnLoot(a.x+s*k,a.y+1.1,a.z+c*k,{id:it.id,r:it.r,n:it.n,clip:it.clip,wait:1.4},true),s*3.3+a.vx*.5,3,c*3.3+a.vz*.5,0).wait=1.4;G.loot[G.loot.length-1].left=a}
-function spawnLoot(x,y,z,item,air){const w=!air&&World.blocker(x,y,z,1,.45);if(w){x=Math.round(x*10)/10;y=Math.max(y,w.y1)}const l={x,y:air?y:World.ground(x,y+.6,z,.6),z,...item,wait:.8};G.loot.push(l);View.addLoot(l);return l}
+function spawnLoot(x,y,z,item,air){const w=!air&&World.blocker(x,y,z,1,.45);if(w){x=Math.round(x*10)/10;y=Math.max(y,w.y1)}const l={x,y:air?y:World.ground(x,y+.6,z,.6),z,...item,wait:.8};/* no hovering in Bomb Defusal: guns lie where they fell */if(G.bomb)l.flat=R(0,6.28);G.loot.push(l);View.addLoot(l);return l}
 function rollRarity(tier){const x=Math.random()+tier*.22;return x>1.36?5:x>1.12?4:x>.93?3:x>.72?2:x>.45?1:0}
 function lootGun(x,y,z,tier,from){const put=(X,Y,Z,o)=>from?Loose.lob(o,from.x,from.y+.75,from.z,X,Y,Z,R(4.6,6)):spawnLoot(X,Y,Z,o);const zero=G.mode==='zero',id=Content.gun(tier>1?(zero?['rifle','rifle','rifle','shotgun','smg','sniper']:['rifle','rifle','shotgun','sniper','launcher','smg']):(zero?['pistol','smg','smg','rifle','rifle','shotgun','shotgun']:['pistol','smg','smg','rifle','shotgun','shotgun','sniper']));
  let r=rollRarity(tier);if(r===5&&tier<2)r=4;if(from&&r>3&&Math.random()<.88)r=Math.random()<.5?2:3; // chests rarely hold Legendary or Mythic
@@ -38,7 +40,7 @@ function take(a,l){
  else if(l.id==='wood')addMats(a,l.mat||'wood',l.n);
  else{const stack=WEAPONS[l.id]?.stack||HEALS[l.id]?.stack;
   if(stack){const left=give(a,l.id,0,l.n);if(left){l.n=left;return false}}
-  else{if(a.slots.indexOf(null)<0&&!a.sel)return false;give(a,l.id,l.r,1,l.clip)}}
+  else{if(!G.bomb&&a.slots.indexOf(null)<0&&!a.sel)return false;give(a,l.id,l.r,1,l.clip)}}
  l.gone=true;View.removeLoot(l);if(a===G.me){Sound.click();say(l.id==='ammo'?'+'+l.n+' '+AMMO[l.ammo]+' ammo':l.id==='wood'?'+'+l.n+' '+MATS[l.mat||'wood'].n.toLowerCase():(WEAPONS[l.id]||HEALS[l.id]).n)}return true}
 function openChest(a,c){if(c.open)return;c.open=true;View.openChest(c);if(c.supply)return;Sound.noise(4500,.5,.4,c,'highpass');Sound.tone(660,.3,a===G.me?.15:0);
  // The loot lands on clear floor in front of the chest, never inside a wall.
@@ -108,10 +110,10 @@ function damage(q,amount,by,head,raw){
  if(by&&by!==q){if(by===G.me){const broke=had>0&&q.sh+q.os<=0&&q.hp>0;UI.hit(q,amount,head,soak+over>0,broke);Sound.hit(head,soak+over>0);if(q.hp<=0){const v=SAVE.sfx/100;Sound.tone(660,.12,.22*v);setTimeout(()=>Sound.tone(990,.14,.24*v),80);setTimeout(()=>Sound.tone(1320,.22,.2*v),170)}if(broke)Sound.crack()}if(q===G.me)UI.hurt(by);if(q.bot)Bots.alarm(q,by,amount)}else if(q===G.me)UI.hurt(null);
  if(q.down)by=by||q.downBy;
  if(q.hp<=0&&Revive.can(q)){Revive.knock(q,by);return}
- if(q.hp<=0){q.hp=0;q.alive=false;q.down=false;q.revive=null;if(by&&by!==q){by.kos++;if(by===G.me){UI.ko(q);Sound.ko();if(G.mode!=='creative'){SAVE.coins+=PAY.ko;SAVE.kos++;SAVE.pend=by.kos;store()}}}UI.feed((by&&by!==q?by.name:G.bomb?'The bomb':'The storm')+' eliminated '+q.name,by===G.me||q===G.me);
-  // Everything they carried bursts out in a ring.
-  let k=0;const burst=o=>{const w=k++*2.4+q.x,v=R(2,3.6);Loose.toss(spawnLoot(q.x,q.y+1,q.z,o,true),Math.cos(w)*v,R(3.6,5.6),Math.sin(w)*v,0)};
-  q.slots.slice(1).forEach(it=>{if(it)burst({id:it.id,r:it.r,n:it.n,clip:it.clip})});for(const t in q.ammo)if(q.ammo[t]>0)burst({id:'ammo',ammo:t,n:q.ammo[t]});if(G.rules.build&&!G.rules.infinite)for(const k in MATS){const n=matCount(q,k);if(n>=10)burst({id:'wood',mat:k,n:Math.min(100,Math.round(n*.6/10)*10||10)})}View.dropActor(q);Revive.wipe(q)}}
+ if(q.hp<=0){q.hp=0;q.alive=false;q.down=false;q.revive=null;if(by&&by!==q){by.kos++;if(by===G.me){UI.ko(q);Sound.ko();if(G.mode!=='creative'){SAVE.coins+=PAY.ko;SAVE.kos++;SAVE.pend=by.kos;store()}}}if(!G.bomb)UI.feed((by&&by!==q?by.name:'The storm')+' eliminated '+q.name,by===G.me||q===G.me);
+  // Everything they carried bursts out in a ring, or in Bomb Defusal just drops from their hands.
+  let k=0;const soft=!!G.bomb,burst=o=>{const w=k++*2.4+q.x,v=soft?R(.5,1.3):R(2,3.6);Loose.toss(spawnLoot(q.x,q.y+1,q.z,o,true),Math.cos(w)*v+(soft?q.vx*.6:0),soft?R(.4,1.4):R(3.6,5.6),Math.sin(w)*v+(soft?q.vz*.6:0),0)};
+  q.slots.slice(1).forEach(it=>{if(it)burst({id:it.id,r:it.r,n:it.n,clip:it.clip})});for(const t in q.ammo)if(!soft&&q.ammo[t]>0)burst({id:'ammo',ammo:t,n:q.ammo[t]});if(G.rules.build&&!G.rules.infinite)for(const k in MATS){const n=matCount(q,k);if(n>=10)burst({id:'wood',mat:k,n:Math.min(100,Math.round(n*.6/10)*10||10)})}View.dropActor(q);Revive.wipe(q)}}
 function hurtBox(b,n,by,real){if(b&&b.target&&!b.dead){Spawn.struck(b,by,real??n);return}if(!b||b.dead||b.hp>=1e8)return;if(b.fuel){Stops.hit(b,real??n,by);return}if(b.piece){Builds.hurt(b.piece,n,by);return}b.hp-=n;if(b.hp<=0){World.remove(b);View.removeBox(b);Support.lost(b);dropWith(b);Sound.noise(800,.45,.5,{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2})}}
 // Whatever stood on a broken piece of furniture goes with it, so nothing is left hanging.
 function dropWith(b){const w=b.x1-b.x0,d=b.z1-b.z0;if(w>2.5||d>2.5||b.y1-b.y0>2.2)return;

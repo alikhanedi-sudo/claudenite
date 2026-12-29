@@ -75,6 +75,31 @@ Guns.ssg=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,u='#3d4238',l='#
  // short box magazine
  cut(m,'metal',K.dark,[[.098,.014],[.18,.014],[.184,-.064],[.106,-.07]],.032,.005);cut(m,'matte',K.black,[[.102,-.066],[.188,-.06],[.189,-.074],[.104,-.08]],.036,.004);
  return{body:b,mag:m,act:a,travel:.088,pivot:.074,muzzle:.963,fore:[0,0,.3],sight:.137}};
+// The M249: a slab of a receiver, a rail on the feed cover, a ribbed carry handle, a box of belted rounds and a bipod that stays down.
+Guns.lmg=function(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,g='#33373b',g2='#26292c',p='#1c1f21',y=.07;K.grip('matte',p);K.guard(.024,.088,.012);
+ cut(b,'metal',g,[[-.115,.022],[.21,.014],[.225,.026],[.225,.082],[-.115,.082]],.046,.005);cut(b,'metal',g2,[[-.1,.08],[.17,.08],[.2,.086],[.196,.108],[.17,.116],[-.085,.116],[-.1,.106]],.043,.009);K.rail(-.075,.15,.119);
+ for(const e of[-1,1]){for(const[z,q]of[[-.09,.036],[.03,.032],[.1,.034],[.2,.036],[.2,.068]])b.rod('metal',K.bright,[e*.022,q,z],[e*.0258,q,z],.0046,.0038,8);cut(b,'metal',g2,[[-.06,.05],[.15,.044],[.15,.066],[-.06,.07]],.002,.0008,e*.0236);box(b,'matte',K.A,e*.0242,.028,.07,.0016,.005,.1)}
+ // rear sight with its drum
+ box(b,'metal',K.dark,0,.128,-.085,.034,.02,.024,.003);for(const e of[-1,1])box(b,'metal',K.dark,e*.0105,.142,-.085,.005,.022,.014,.001);b.rod('metal',K.bright,[.017,.13,-.085],[.03,.13,-.085],.0088,.0088,10);
+ // feed tray, belt and the box it comes from
+ box(b,'metal',K.black,-.026,.077,.085,.012,.018,.09,.002);cut(m,'matte','#4a4f3a',[[.03,.012],[.165,.012],[.17,.0],[.17,-.108],[.158,-.12],[.036,-.12],[.026,-.108],[.026,.0]],.078,.012,-.006);cut(m,'matte','#3a3f2e',[[.024,-.028],[.172,-.028],[.172,-.044],[.024,-.044]],.083,.004,-.006);box(m,'matte',K.black,-.006,-.07,.172,.02,.036,.006,.002);
+ for(let i=0;i<5;i++){const q=.006+i*.0165,x=-.052+Math.max(0,i-2)*.006;m.rod('metal','#c79a45',[x,q,.056],[x,q,.1],.0062,.0062,8);m.rod('metal','#b5673a',[x,q,.1],[x,q,.118],.0048,.0018,8);box(m,'metal',K.dark,x,q,.07,.0135,.004,.012)}
+ // fore-end with rails on three sides, ribbed heat shield on top
+ cut(b,'matte',p,[[.222,.026],[.236,.018],[.42,.018],[.432,.028],[.432,.066],[.222,.066]],.05,.009);for(const e of[-1,1]){box(b,'metal',K.dark,e*.0262,.044,.33,.006,.02,.17,.001);for(let i=0;i<11;i++)box(b,'metal',K.steel,e*.0298,.044,.253+i*.0154,.003,.022,.0082)}
+ cut(b,'metal',g,[[.215,.066],[.44,.066],[.44,.088],[.428,.1],[.23,.1],[.215,.092]],.04,.011);for(let i=0;i<8;i++)box(b,'matte',K.black,0,.1005,.247+i*.0235,.026,.003,.011);
+ // gas tube, barrel, front sight and flash hider
+ tube(b,K.dark,.42,.53,.0125,.044);tube(b,g,.42,.5,.0165,y,.014);tube(b,K.steel,.5,.8,.0112,y,.0104);cut(b,'metal',K.dark,[[.505,.032],[.54,.032],[.536,.09],[.51,.09]],.026,.005);
+ for(const e of[-1,1])cut(b,'metal',K.dark,[[.513,.088],[.534,.088],[.531,.146],[.517,.146]],.0035,.001,e*.0115);b.rod('metal',K.black,[0,.088,.523],[0,.133,.523],.003,.002,7);
+ tube(b,K.dark,.785,.86,.0155,y,.0145);for(const z of[.803,.823,.843])for(const e of[-1,1])box(b,'metal',K.black,e*.0143,y,z,.003,.008,.013);tube(b,K.black,.859,.863,.0074,y);
+ // ribbed carry handle, folded off to one side so the sights stay clear
+ b.rod('metal',K.dark,[-.016,.092,.232],[-.045,.142,.226],.0065,.0065,8);b.rod('metal',K.dark,[-.045,.142,.226],[-.05,.158,.208],.0065,.0065,8);b.rod('matte',p,[-.05,.158,.212],[-.054,.176,.09],.0115,.0125,10);for(let i=0;i<7;i++){const t=.08+i*.135;b.rod('matte',K.black,[-.05-.004*t,.158+.018*t,.212-.122*t],[-.05-.004*(t+.05),.158+.018*(t+.05),.212-.122*(t+.05)],.0142,.0142,10)}
+ // bipod: two flat legs with a foot each
+ box(b,'metal',K.dark,0,.026,.497,.044,.022,.03,.004);for(const e of[-1,1]){b.rod('metal',K.dark,[e*.018,.022,.497],[e*.066,-.115,.507],.0085,.0072,8);b.rod('metal',K.steel,[e*.064,-.108,.5065],[e*.09,-.186,.512],.0056,.005,8);box(b,'metal',p,e*.093,-.19,.514,.026,.008,.036,.002)}
+ // buffer tube and the collapsing stock
+ tube(b,K.dark,-.235,-.11,.0155,.056);cut(b,'matte',p,[[-.18,.082],[-.18,.034],[-.215,.026],[-.335,-.044],[-.36,-.046],[-.36,.086],[-.2,.09]],.036,.01);cut(b,'matte',K.black,[[-.23,.022],[-.32,-.024],[-.32,.02],[-.24,.034]],.038,.003);cut(b,'matte',K.black,[[-.358,-.05],[-.38,-.044],[-.38,.084],[-.358,.092]],.042,.006);
+ // charging handle
+ box(a,'metal',K.bright,.0245,.062,.05,.004,.01,.06);a.rod('metal',K.dark,[.024,.06,.08],[.05,.056,.082],.0062,.0075,8);
+ return{body:b,mag:m,act:a,travel:.06,muzzle:.863,fore:[0,.006,.33],sight:.142}};
 // ---- borrow the cousin's handling ----
 {const state=Anim.state;Anim.state=function(n,a,d){const s=state.call(this,n,a,d);s.gun=s.id;s.id=kin(s.id);const w=WEAPONS[s.gun],it=n.item?.ref;s.last=!!(w&&w.perShell&&it&&(it.clip+1>=w.mag||a.ammo[w.ammo]<=1));return s};
  const pose=Rig.actions;Rig.actions=function(s,...r){const id=s.gun;if(!id||id===s.id)return pose.call(this,s,...r);const h=HANDLING[s.id];HANDLING[s.id]=HANDLING[id];try{return pose.call(this,s,...r)}finally{HANDLING[s.id]=h}};}

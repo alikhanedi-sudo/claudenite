@@ -5,7 +5,7 @@ const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{}
  el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e},
  toast(t){$('toast').textContent=t;this.toastT=1.8},
  feed(t,mine){this.feedList.push({t,mine,life:5});if(this.feedList.length>4)this.feedList.shift();this.drawFeed()},
- drawFeed(){$('feed').replaceChildren(...this.feedList.map(f=>this.el('div',f.t,f.mine?'mine':'')))},
+ drawFeed(){$('feed').replaceChildren(...this.feedList.map(f=>{const d=this.el('div',typeof f.t==='string'?f.t:'',f.mine?'mine':'');if(typeof f.t!=='string')d.append(f.t);return d}))},
  // ---- hit feedback: a marker on the crosshair and numbers that rise off whoever you hit ----
  pops:[],
  mark(color,life,size){if(!SAVE.hitMarkers)return;const x=$('marker');x.style.color=color;this.markT=this.markMax=life;this.markSize=size},

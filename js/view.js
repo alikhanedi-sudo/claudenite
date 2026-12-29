@@ -165,7 +165,7 @@ const View={
  // The first person view model and its pose are in guns.js.
  addLoot(l){if(!this.ready||!this.scene||!this.lootMeshes||this.lootMeshes.has(l))return;const g=new THREE.Group();g.position.set(l.x,l.y+.45,l.z);
   if(l.id==='ammo')g.ammo=true;else if(l.id==='wood')g.wood=l.mat||'wood';
-  else{const flat=Fast.flat(l.id,l.r||0),m=flat?this.meshes(flat,null,false):this.gun(l.id,l.r||0,false);m.position.z=-.2;m.scale.setScalar(1.15);g.add(m);this.scene.add(g);if(!HEALS[l.id]&&!WEAPONS[l.id]?.thrown)g.glow=RARITY[l.r].c}
+  else{const flat=Fast.flat(l.id,l.r||0),m=flat?this.meshes(flat,null,false):this.gun(l.id,l.r||0,false);m.position.z=-.2;m.scale.setScalar(1.15);g.add(m);this.scene.add(g);if(!HEALS[l.id]&&!WEAPONS[l.id]?.thrown&&l.flat===undefined)g.glow=RARITY[l.r].c}
   this.lootMeshes.set(l,g);Fast.batches().dirty=true},
  removeLoot(l){const g=this.lootMeshes&&this.lootMeshes.get(l);if(g){this.scene.remove(g);this.lootMeshes.delete(l);Fast.batches().dirty=true}},
  removeBox(b){if(b.mesh)this.scene.remove(b.mesh);if(b.inst){const m=new THREE.Matrix4().makeScale(0,0,0);for(const[mesh,n]of b.inst){mesh.setMatrixAt(n,m);if(mesh.isInstancedMesh)Fast.touch(mesh.instanceMatrix,n*16,16)}}},
@@ -204,11 +204,12 @@ const View={
   if(Spawn.on)Spawn.camera(cam);
   // In a crowd only the three nearest people in view get the full model. The extra metre stops two of them trading places back and forth.
   const full=Math.min(q.close,G.actors.filter(a=>a!==you&&a.alive&&!a.removed&&this.sees(a.x,a.z)).map(a=>dist(a,me)*(scoped?Math.min(1,cam.fov/60):1)).sort((a,b)=>a-b)[3]??q.close);
-  G.actors.forEach((a,i)=>{const v=this.actors[i],d=dist(a,me)*(scoped?Math.min(1,cam.fov/60):1);if(a.removed){v.o.visible=false;return}const rides=a.st==='ship'&&G.live;v.o.visible=a.st!=='lobby'&&dist(a,me)<q.view&&(a.alive||v.fall<1.6)&&(a.st!=='ship'||rides);if(!v.o.visible)return;
+  G.actors.forEach((a,i)=>{const v=this.actors[i],d=dist(a,me)*(scoped?Math.min(1,cam.fov/60):1);if(a.removed){v.o.visible=false;return}const rides=a.st==='ship'&&G.live;v.o.visible=a.st!=='lobby'&&dist(a,me)<q.view&&(a.alive||(a.rag?a.rag.t<Ragdoll.LIFE:v.fall<1.6))&&(a.st!=='ship'||rides);if(!v.o.visible)return;
    if(a!==you&&d>6&&!rides&&!this.sees(a.x,a.z)){v.o.visible=false;return}
    if(rides){if(!Plane.stand(v,a,i,dt))v.o.visible=false;else if(a!==you)this.detail(v,1);return}
    v.o.position.set(a.x,a.y+(a.st?0:a.rise||0),a.z);v.o.rotation.y=a.emote&&a.emote.face!==undefined?a.emote.face:a===you?G.yaw:a.yaw;if(a.emote&&G.live)a.emote.t+=dt;v.chute.visible=a.st==='glide'&&a.alive;
    const near=a===you||d<Math.min(q.detail||45,Spawn.on?26:999);v.far.visible=!near;v.root.visible=near;
+   if(!a.alive&&a.rag){Holds.drop(v);Ragdoll.show(this,v,a,near,dt);return}
    if(!a.alive){v.fall+=dt;Holds.drop(v);const k=Math.min(1,v.fall*v.fall*3.5),fallen=near?v.root:v.far;fallen.rotation.x=-1.5*k;fallen.position.y=.16*k;
     if(near){v.j.legs[0].shin.rotation.x=.7*k;v.j.legs[1].leg.rotation.x=-.4*k;v.j.head.rotation.x=-.3*k;for(const[n,m]of v.j.arms.entries())m.upper.rotation.set(-.4*k,0,(n?-1:1)*1.1*k);v.flash.visible=false}return}
    v.root.rotation.x=v.far.rotation.x=0;v.root.position.set(0,0,0);v.far.position.y=0;

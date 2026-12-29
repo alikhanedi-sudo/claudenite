@@ -38,7 +38,7 @@ const Match={
  pickups(dt){const me=G.me;Loose.step(dt);Support.step(dt);
   let gone=false;for(const l of G.loot){if(l.wait>0)l.wait-=dt;if(l.gone){gone=true;continue}if(l.fly||l.wait>0||!me.alive||me.down||me.st||G.car)continue;const d=dist(l,me);/* what you put down stays down until you have walked away from it */if(l.left===me){if(d>4.5)l.left=null;continue}if(d>=(SAVE.magnet?3.2:1.6)||Math.abs(l.y-me.y)>=1.5)continue;
    const stack=WEAPONS[l.id]?.stack||HEALS[l.id]?.stack;
-   const small=l.id==='ammo'||l.id==='wood'&&matCount(me,l.mat||'wood')<MAXMATS&&G.rules.build||stack&&fits(me,l.id);if(small&&SAVE.magnet&&d>1)Loose.pull(l,me,dt);else if(d<1.6&&(small||SAVE.autoPickup&&WEAPONS[l.id]&&!stack&&me.slots.includes(null)))take(me,l)}
+   const small=l.id==='ammo'||l.id==='wood'&&matCount(me,l.mat||'wood')<MAXMATS&&G.rules.build||stack&&fits(me,l.id);if(small&&SAVE.magnet&&d>1)Loose.pull(l,me,dt);else if(d<1.6&&(small||SAVE.autoPickup&&WEAPONS[l.id]&&!stack&&free(me,l.id)))take(me,l)}
   if(gone)G.loot=G.loot.filter(l=>!l.gone)},
  update(dt){
   const me=G.me,s=G.storm,h=G.ship;G.t+=dt;
@@ -76,4 +76,4 @@ const Match={
   let best=null,d=2.4;const shop=Trader.near(me);for(const l of G.loot){if(l.fly)continue;const k=dist(l,me);if(k<d&&Math.abs(l.y-me.y)<1.6&&WEAPONS[l.id]&&!WEAPONS[l.id].stack){d=k;best=l}}
   // A gun right at your feet comes first, otherwise the counter does.
   if(shop<3.4&&(!best||d>1.2))return{icon:'trade',label:'Trade with Vesna',run:()=>Trader.open()};
-  return best?{icon:'pickup',label:'Take '+RARITY[best.r].n+' '+WEAPONS[best.id].n,color:RARITY[best.r].c,hold:SAVE.holdSwap&&!me.slots.includes(null),run:()=>take(me,best)}:null}};
+  return best?{icon:'pickup',label:(G.bomb&&!free(me,best.id)?'Swap for ':'Take ')+(G.bomb?'':RARITY[best.r].n+' ')+WEAPONS[best.id].n,color:RARITY[best.r].c,hold:SAVE.holdSwap&&!free(me,best.id),run:()=>take(me,best)}:null}};

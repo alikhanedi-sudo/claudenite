@@ -50,7 +50,7 @@ const Fast={
  loot(list,spin){const B=this.batches(),c=Math.cos(spin),s=Math.sin(spin);B.box.count=B.band.count=B.wood.count=B.brick.count=B.metal.count=0;
   if(B.dirty){B.dirty=false;B.disc.count=B.beam.count=0;for(const[l,g]of list){const col=g.glow;if(!col||l.fly)continue;const y=l.y+.45,k=g.big||1,i=this.put(B.disc,l.x,y-.4*k,l.z,.5*k,.03*k,.5*k,1,0);if(i<0)break;B.disc.setColorAt(i,B.tint.set(col));this.put(B.beam,l.x,y+.6*k,l.z,.07*k,(1.8+l.r*.3)*k,.07*k,1,0);B.beam.setColorAt(i,B.tint)}
    this.sent(B.disc);this.sent(B.beam);B.disc.instanceColor.needsUpdate=B.beam.instanceColor.needsUpdate=true}
-  for(const[l,g]of list){const on=View.sees(l.x,l.z);g.visible=on;if(!on)continue;const hang=l.hang===undefined?.45:l.hang;if(l.hang!==undefined){g.position.set(l.x,l.y+hang,l.z);g.rotation.x=l.fly?l.rx:0;g.rotation.z=l.fly?l.rz:0}
+  for(const[l,g]of list){const on=View.sees(l.x,l.z);g.visible=on;if(!on)continue;if(l.flat!==undefined){g.position.set(l.x,l.y+(l.fly?.1:.035),l.z);g.rotation.set(l.fly?l.rx:0,l.flat,l.fly?l.rz:Math.PI/2);continue}const hang=l.hang===undefined?.45:l.hang;if(l.hang!==undefined){g.position.set(l.x,l.y+hang,l.z);g.rotation.x=l.fly?l.rx:0;g.rotation.z=l.fly?l.rz:0}
    if(g.wood){const y=l.y+hang;for(const[q,h]of[[-.14,-.06],[.14,-.06],[0,.07]])this.put(B[g.wood],l.x+c*q,y+h,l.z-s*q,.2,.1,.86,c,s)}else if(g.ammo){const y=l.y+hang;this.put(B.box,l.x,y,l.z,.45,.28,.3,c,s);this.put(B.band,l.x,y+.04,l.z,.47,.06,.32,c,s)}else g.rotation.y=spin}
   if(B.box.count||B.box.visible){this.sent(B.box);this.sent(B.band)}for(const m of[B.wood,B.brick,B.metal])if(m.count||m.visible)this.sent(m)},
  // ---- hands: one model per hold and glove, shared by everyone who wears that glove ----
