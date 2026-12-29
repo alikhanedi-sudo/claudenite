@@ -3,6 +3,8 @@
 Object.assign(World,{
  cold(x,z){return snowAt(x,z)>.5},
  put(k,x,z,o={}){const y=o.y??this.height(x,z),s=o.s||1;const it={k,x,y,z,ry:o.ry||0,sx:o.sx||s,sy:o.sy||s,sz:o.sz||s,owner:o.owner};
+  // No two crates, barrels or pots quite alike: a little size and turn from where each stands. Looks only, the same every time; hitboxes stay.
+  if(/^(barrel|crate|d-pot|d-bin)/.test(k)){const n=q=>{const v=Math.sin(x*12.9898+z*78.233+y*37.7+q)*43758.5453;return(v-Math.floor(v))*2-1},w=1+n(1)*.07;it.sx*=w;it.sz*=w;it.sy*=1+n(2)*.08;it.ry+=n(3)*.14}
   // Invisible blocks default to stone; one under a prop takes the prop's material instead.
   if(o.owner&&o.owner.mat==='rock'&&!/rock/.test(k))o.owner.mat=/bench/.test(k)?'wood':'metal';this.deco.push(it);return it},
  solid(x,y,z,w,h,d,opt){return this.add(x,y,z,w,h,d,'rock',Object.assign({hidden:true,hp:1e9},opt))},
