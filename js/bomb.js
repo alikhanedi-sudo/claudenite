@@ -199,9 +199,14 @@ const Buy={on:false,
  const lock=PC.lock;PC.lock=function(){if(!Buy.on)lock.call(this)};
  const home=App.home;App.home=function(){Buy.close();$('arena').classList.remove('bomb');home.call(this)};
  const play=App.play;App.play=function(){Buy.close();$('arena').classList.remove('bomb');play.call(this)};
- // One hand is enough for a knife; the other stays ready by the chest.
- {const tool=Rig.TOOL,knife={one:true,view:[[-.225,-.115,.37,-.9,.6,0,0,0],[-.3,-.05,.33,-1.35,-.1,.4,-.3,-.4],[-.12,-.1,.47,-.5,.75,.5,.3,.15],[.02,-.2,.42,-.1,1.25,.7,.6,.4]],body:[[-.2,.17,.29,-.95,.5,0,0,0],[-.34,.36,.12,-1.5,-.2,.4,-.4,-.5],[-.13,.3,.42,-.4,.6,.5,.3,.15],[.05,.1,.36,.2,1.1,.7,.7,.5]]};Object.defineProperty(Rig,'TOOL',{get:()=>on()&&App.running?knife:tool});
-  const hold=Grip.hold;let grip;Grip.hold=function(id){const H=hold.call(this,id);return id==='pickaxe'&&Rig.TOOL.one?grip||(grip={...H,R:{...H.R,c:H.L.c}}):H}}
+ // The knife has moves of its own (see Rig.TOOL for what the numbers mean): one hand, the other up in front of the chest. Two cuts take turns:
+ // from high on the right down across to the left, palm up, then back from the left to the right, palm down. The edge always leads.
+ {const tool=Rig.TOOL,knife={one:true,guard:[.13,.27,.27],beat:{body:[0,.06,.14,.2,.46],hands:[0,.07,.15,.21,.5],tool:[0,.085,.16,.225,.54]},
+   view:[[-.19,-.16,.4,-.7,.55,.5,0,0],[-.27,-.06,.36,-.95,-.35,1.05,-.1,-.4],[-.1,-.12,.47,-.5,.5,1.3,.12,.15],[.1,-.165,.44,-.25,1.05,1.3,.2,.45]],
+   view2:[[-.19,-.16,.4,-.7,.55,.5,0,0],[.08,-.18,.38,-.4,1.1,-.9,.05,.4],[-.05,-.14,.5,-.55,.75,-.75,.1,0],[-.25,-.12,.46,-.75,-.1,-.8,0,-.4]],
+   body:[[-.2,.16,.3,-.7,.45,.25,0,0],[-.42,.36,.12,-.9,-.6,1.05,-.15,-.65],[-.12,.28,.44,-.2,.2,1.35,.2,.2],[.14,.12,.34,.05,.95,1.5,.3,.7]],
+   body2:[[-.2,.16,.3,-.7,.45,.25,0,0],[.1,.24,.27,-.3,1.1,-1.05,.1,.6],[-.1,.27,.45,-.2,.5,-1.35,.15,0],[-.46,.34,.26,-.3,-.5,-1.5,0,-.6]]};Object.defineProperty(Rig,'TOOL',{get:()=>on()&&App.running?knife:tool});
+  const hold=Grip.hold;Grip.hold=function(id){return hold.call(this,id==='pickaxe'&&Rig.TOOL.one?'knife':id)}}
  addEventListener('keydown',e=>{if(!on()||!App.running||e.repeat)return;const k=e.key.toLowerCase();if(Buy.on&&(k==='escape'||k===SAVE.keys.creative||k===SAVE.keys.use)){Buy.close();e.stopImmediatePropagation();e.preventDefault()}else if(!Buy.on&&k===SAVE.keys.creative&&!App.paused())Buy.open()},true);
  // The knife is the pickaxe slot with another model. It is not for sale.
  PICKAXES['pickaxe-knife']={n:'Combat knife',npc:true,about:'Issued in Bomb Defusal.'};

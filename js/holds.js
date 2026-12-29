@@ -15,7 +15,7 @@ const Holds={
     out.push({left,key:left?'fist':'knob',h,at,q,turn:0,w,arm:arm(w)});continue}
    if(left&&!s.own)for(const[i,v]of Rig.at(O,rot,[0,0,this.PULL[s.id]||0]).entries())shift[i]+=v;
    const at=V.add(pos,shift);let turn=0,w,a;for(let i=own.roll?0:2;i<3;i++){w=V.add(at,Rig.at(O,rot,Grip.wrist(own,turn)));a=arm(w);if(own.roll&&i<2)turn=Grip.follow(a.fore.map(v=>-v),rot)}
-   out.push({left,key:(left?'L':'R')+id,h:own,at,q:gun,turn,w,arm:a})}
+   out.push({left,key:(left?'L':'R')+(H.key||id),h:own,at,q:gun,turn,w,arm:a})}
   return P},
  // An empty hand hangs straight from its forearm, thumb up.
  loose(out,left,a){const h=Grip.FREE[left?0:1],m=this.m,y=this.v.set(...a.fore),z=this.z.set(0,1,.25).addScaledVector(y,-(y.y+y.z*.25)).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(m.makeBasis(this.x.crossVectors(y,z),y,z)),o=this.x.set(...Grip.wrist(h)).applyQuaternion(q);

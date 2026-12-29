@@ -31,7 +31,7 @@
     t.rod('metal','#5f7f7a',[s*.068,.1,-.205],[s*.068,.4,-.205],.058,.058,14);t.ball('metal','#5f7f7a',s*.068,.4,-.205,.058,.045,.058,{rows:5,seg:14});t.ball('metal','#4b6662',s*.068,.1,-.205,.058,.03,.058,{rows:4,seg:14});t.rod('metal',B,[s*.068,.44,-.205],[s*.068,.475,-.205],.016,.016,8);for(const y of[.17,.33])t.rod('metal',B,[s*.068,y,-.205],[s*.068,y+.02,-.205],.061,.061,14)}
    t.cbox('matte',L,0,.25,-.148,.2,.26,.03,{c:.01});let p=[-.068,.47,-.205];for(let i=1;i<=9;i++){const k=i/9,q=[-.068-Math.sin(k*2.4)*.085,.47+Math.sin(k*3.14)*.05,-.205+k*.2];t.rod('matte',i%2?'#2a2827':'#3d3a38',p,q,.0125,.0125,7);p=q}
    K.pouch(t,-.1,.13,.145,.085,.085,.05,L);K.pouch(t,.1,.13,.145,.085,.085,.05,L);t.rod('metal',B,[.105,.235,.146],[.105,.235,.162],.027,.027,14);t.ball('matte','#f1ead6',.105,.235,.162,.022,.022,.003,{rows:3,seg:12});t.rod('matte','#c23b2a',[.105,.235,.166],[.116,.247,.166],.002,.002,4);
-   K.elbows(J,L);K.bracer(J,L,B)}});
+   K.elbows(J,L);K.bracer(J,L,B);K.tail(J,'#b5512e',{side:-1})}});
  Object.assign(EMOTES,{salute:{n:'Sharp Salute',pose:1.1,price:100},shrug:{n:'No Idea',pose:.7,price:100},pushup:{n:'Push-ups',pose:.3,price:200},disco:{n:'Mirrorball',pose:.02,price:200},twist:{n:'The Twist',pose:.25,price:150},sprinkler:{n:'Sprinkler',pose:.45,price:150},backslide:{n:'Backslide',pose:.28,price:300},shred:{n:'Rock Out',pose:.2,price:250},flex:{n:'Show-off',pose:.8,price:100},
   kazak:{n:'Mountain Dance',pose:.33,price:300}});
  // A pose may bring a prop. It lives beside the hands, in the upper body's space, with its length laid along a direction.

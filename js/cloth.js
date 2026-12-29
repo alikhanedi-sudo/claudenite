@@ -1,11 +1,13 @@
 'use strict';
-// Loose things sway: coat tails, capes, plumes, ponytails and tails hang on springs of their own and answer to how the wearer moves.
+// Loose things sway: coat tails, capes, scarves, plumes, ponytails and tails hang on springs of their own and answer to how the wearer moves.
 // Looks only: what can be hit never changes. The models mark their loose parts with Geo.mark; Bend skins them to the bones made here.
 const Cloth={
  // A bone: where it turns, measured in the part it hangs from. run/fall/side/turn: how far moving that way pushes it. x: how far it may
  // swing [forward, back]. k: stiffness. A bone after the first hangs from the one before it when chain is set.
  KINDS:{
   cape:{from:'chest',at:[0,.1,0],chain:true,bones:[{p:[0,.45,-.19],run:.038,fall:.05,side:.03,turn:.045,x:[-.04,1.2],k:95},{p:[0,.2,-.215],run:.02,fall:.02,side:.02,turn:.03,x:[-.2,.6],k:70},{p:[0,-.07,-.245],run:.016,fall:.02,side:.02,turn:.03,x:[-.25,.6],k:55}]},
+  // the loose end of a scarf, down the front: the chest is in the way, so it lifts forward
+  scarf:{from:'chest',at:[0,.1,0],chain:true,bones:[{p:[0,.44,.15],run:.012,fall:-.09,side:.05,turn:.06,x:[-.9,.02],k:80,flap:.2},{p:[0,.34,.19],run:.012,fall:-.09,side:.04,turn:.06,x:[-.9,.05],k:55,flap:.3}]},
   coat:{from:'hips',at:[0,0,0],bones:[{p:[0,.05,-.12],run:.042,fall:.05,side:.02,turn:.03,x:[-.03,1],k:85},{p:[.13,.05,.05],run:.012,fall:0,side:.015,turn:.02,x:[-.45,.05],k:85,out:1},{p:[-.13,.05,.05],run:.012,fall:0,side:.015,turn:.02,x:[-.45,.05],k:85,out:-1}]},
   tail:{from:'hips',at:[0,0,0],chain:true,bones:[{p:[0,.01,-.13],run:.012,fall:.05,side:0,turn:0,x:[-.3,.8],k:90,twist:.07,wag:.2},{p:[.03,-.085,-.29],run:.012,fall:.05,side:0,turn:0,x:[-.4,.8],k:60,twist:.09,wag:.3}]},
   plume:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.345,0],run:-.045,fall:-.04,side:-.05,turn:0,x:[-.6,.35],k:130,twist:.05}]},
@@ -20,6 +22,7 @@ const Cloth={
  // How much each bone pulls on a point of a loose part.
  pull(part,x,y,z,w,s){const b=this.slot[part];
   if(part==='cape'){const d=s((.47-y)/.12),p=s((.32-y)/.24),q=s((.06-y)/.26);w[3]=1-d;w[b]=d*(1-p);w[b+1]=d*p*(1-q);w[b+2]=d*p*q}
+  else if(part==='scarf'){const d=s((.455-y)/.06),p=s((.375-y)/.1);w[3]=1-d;w[b]=d*(1-p);w[b+1]=d*p}
   else if(part==='coat'){const d=s((.06-y)/.17),back=s((.04-z)/.13),L=s((x+.05)/.1),leg=.7*s(-y/.15)*s(Math.abs(x)/.09)*(1-.6*d*back),c=d*(1-leg);w[0]=(1-leg)*(1-d);w[Bend.LEG[x<0?1:0]]=leg;w[b]=c*back;w[b+1]=c*(1-back)*L;w[b+2]=c*(1-back)*(1-L)}
   else if(part==='tail'){const d=s((-z-.12)/.07),q=s((-z-.23)/.13);w[0]=1-d;w[b]=d*(1-q);w[b+1]=d*q}
   else{const d=part==='plume'?Math.max(s((y-.34)/.1),s((-z-.06)/.1)):s((.26-y)/.17);w[this.slot.skull]=1-d;w[b]=d}},
@@ -32,13 +35,13 @@ const Cloth={
   const was=L.at;L.at=[x,y,z,face,look];if(!was||Math.hypot(x-was[0],y-was[1],z-was[2])>60*dt+.6){L.vel=[0,0,0];return}
   const near=1-Math.exp(-16*dt),dx=(x-was[0])/dt,dy=(y-was[1])/dt,dz=(z-was[2])/dt,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),V=L.vel;V[0]+=(dx*c-dz*s-V[0])*near;V[1]+=(dy-V[1])*near;V[2]+=(dx*s+dz*c-V[2])*near;L.spin+=(clamp(wrap(face-was[3])/dt,-9,9)-L.spin)*near;L.nod+=(clamp(wrap(look-was[4])/dt,-9,9)-L.nod)*near;
   const speed=Math.min(1,Math.hypot(...V)/9),back=Math.max(0,j.legs[0].leg.rotation.x,j.legs[1].leg.rotation.x),steps=Math.ceil(Math.min(dt,.12)/.025),e=Math.min(dt,.12)/steps;
-  for(const b of L.list){const{q,kind,n}=b,lean=j.hips.rotation.x+(kind==='cape'?j.torso.rotation.x+j.mid.rotation.x+j.chest.rotation.x:0),C=Math.cos(lean),S=Math.sin(lean),up=V[1]*C+V[2]*S,ahead=V[2]*C-V[1]*S,drop=Math.max(0,-up),wave=Math.sin(L.t*13-n*1.15),turn=L.spin+(kind==='pony'||kind==='plume'?L.nod:0);
+  for(const b of L.list){const{q,kind,n}=b,lean=j.hips.rotation.x+(kind==='cape'||kind==='scarf'?j.torso.rotation.x+j.mid.rotation.x+j.chest.rotation.x:0),C=Math.cos(lean),S=Math.sin(lean),up=V[1]*C+V[2]*S,ahead=V[2]*C-V[1]*S,drop=Math.max(0,-up),wave=Math.sin(L.t*13-n*1.15),turn=L.spin+(kind==='pony'||kind==='plume'?L.nod:0);
    // Air pushes it back, gravity keeps it hanging, and it flutters more the faster you go.
-   const top=q.p[1]>.05||kind==='tail',goal=[clamp(ahead*q.run+drop*q.fall-Math.max(0,up)*q.fall*.35-(q.run>0&&top?S*.35:0)+wave*(.012+.075*speed),q.x[0],q.x[1]),(q.twist?-turn*q.twist:0)+(q.wag?Math.sin(L.t*(3+speed*7)-n*.8)*q.wag*(.35+speed*.65):0),clamp(-V[0]*q.side+turn*q.turn+(q.out||0)*(.1*speed+drop*.05+wave*.05*speed),-.6,.6)];
+   const top=q.p[1]>.05||kind==='tail',goal=[clamp(ahead*q.run+drop*q.fall-Math.max(0,up)*q.fall*.35-(q.run>0&&top?S*(q.flap?.8:.35):0)-(q.flap||0)*speed*(1+wave)+wave*(.012+.075*speed),q.x[0],q.x[1]),(q.twist?-turn*q.twist:0)+(q.wag?Math.sin(L.t*(3+speed*7)-n*.8)*q.wag*(.35+speed*.65):0),clamp(-V[0]*q.side+turn*q.turn+(q.out||0)*(.1*speed+drop*.05+wave*.05*speed),-.6,.6)];
    // Legs push the cloth out from inside.
    const floor=kind==='coat'&&!q.out?back*.7:kind==='cape'&&b.n===1?back*.3:q.x[0];if(kind==='coat'||kind==='cape')goal[0]=Math.max(goal[0],floor);
    const damp=.75*Math.sqrt(q.k);for(let i=0;i<steps;i++)for(let a=0;a<3;a++){b.v[a]+=((goal[a]-b.a[a])*q.k-b.v[a]*damp)*e;b.a[a]+=b.v[a]*e}
-   if(b.a[0]<q.x[0]){b.a[0]=q.x[0];b.v[0]=Math.max(0,b.v[0])}b.g.rotation.set(b.a[0],b.a[1],b.a[2])}}
+   if(b.a[0]<q.x[0]){b.a[0]=q.x[0];b.v[0]=Math.max(0,b.v[0])}else if(b.a[0]>q.x[1]){b.a[0]=q.x[1];b.v[0]=Math.min(0,b.v[0])}b.g.rotation.set(b.a[0],b.a[1],b.a[2])}}
 };
 // Everything drawn inside make() is a loose part of that kind.
 Geo.prototype.mark=function(kind,make){const was={};for(const s in this.g)was[s]=this.g[s].p.length;make();for(const s in this.g){const a=was[s]||0,z=this.g[s].p.length;if(z>a)(this.loose||(this.loose=[])).push({kind,s,a,z})}return this};

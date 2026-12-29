@@ -40,8 +40,9 @@ const Rotation={
  tier:it=>it.wins?5:!it.price||it.common?0:it.price<=150?1:it.price<=(it.pose?250:300)?2:it.price<=(it.pose?400:450)?3:4,
  today(){const day=DAY();if(this.day===day)return this.now;this.day=day;const rnd=seeded('shop'+day),fits=shuffled(Object.keys(OUTFITS).filter(id=>OUTFITS[id].price),rnd),moves=shuffled(Object.keys(EMOTES).filter(id=>EMOTES[id].price),rnd),picks=shuffled(Object.keys(PICKAXES).filter(id=>PICKAXES[id].price),rnd);
   const best=fits.findIndex(id=>OUTFITS[id].price>=450),lead=fits.splice(Math.max(0,best),1)[0];
-  // New arrivals get a week in the window.
-  const fresh=Object.keys(OUTFITS).find(id=>OUTFITS[id].until&&day<=OUTFITS[id].until);const news=Object.keys(OUTFITS).filter(id=>OUTFITS[id].until&&day<=OUTFITS[id].until&&id!==lead);if(news.length){const rest=fits.filter(id=>!news.includes(id));fits.length=0;fits.push(...news,...rest)}
+  // New arrivals stay in the window until their date, the newest first.
+  const late=Object.keys(OUTFITS).filter(id=>day<=OUTFITS[id].until).sort((a,b)=>OUTFITS[a].until<OUTFITS[b].until?1:OUTFITS[a].until>OUTFITS[b].until?-1:0),fresh=late[0],news=late.filter(id=>id!==lead);
+  if(news.length){const rest=fits.filter(id=>!news.includes(id));fits.length=0;fits.push(...news,...rest)}
   return this.now={featured:[lead,fits[0]].sort((a,b)=>(b===fresh)-(a===fresh)).map(id=>['outfit',id]),daily:[...fits.slice(1,7).map(id=>['outfit',id]),...picks.slice(0,2).map(id=>['pickaxe',id]),...moves.slice(0,3).map(id=>['emote',id])]}}};
 // ---- your party: AI teammates who drop with you, stay close and never shoot you ----
 const CREW={nova:{n:'Nova',o:'nightglow'},brick:{n:'Brick',o:'ironknight'},juno:{n:'Juno',o:'lynx'},moss:{n:'Moss',o:'timberjack'},flake:{n:'Flake',o:'frostsage'},pip:{n:'Pip',o:'penguin'}};

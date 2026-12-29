@@ -32,7 +32,7 @@ const Anim={
   if(n.looking){n.lookT+=dt;const id=n.item?.id;if(fired||aiming||n.key!==key||n.down||a.reload||a.swing>0||a.sprinting||a.use||a.task||a.st||a.down||a.emote||!WEAPONS[id]||n.lookT>ACTION.lookOf(kin(id)).at(-1)[0])n.looking=false}else if(n.look<.002)n.look=0;
   n.look=D(n.look||0,n.looking?1:0,n.looking?30:16,dt);
   // Each new swing restarts the clock, carrying on from wherever the last one had got to.
-  if(a.swing>n.swung+.05){const was={hit:(n.t-n.swingAt)/Rig.SWEEP,bite:n.bite},on=was.hit>0&&was.hit<1,V=on&&Rig.carry('view',was,n.fromV),B=on&&Rig.carry('body',was,n.fromB);n.fromV=V||null;n.fromB=B||null;n.swingAt=n.t}n.bite=!!a.bite;n.swung=a.swing;
+  if(a.swing>n.swung+.05){const was={hit:(n.t-n.swingAt)/Rig.SWEEP,bite:n.bite,cut:n.cut},on=was.hit>0&&was.hit<1,V=on&&Rig.carry('view',was,n.fromV),B=on&&Rig.carry('body',was,n.fromB);n.fromV=V||null;n.fromB=B||null;n.cut=n.cut||n.t-n.swingAt>1?'':2;/* a second move, if the tool has one, takes turns with the first */n.swingAt=n.t}n.bite=!!a.bite;n.swung=a.swing;
   const id=n.item?n.item.id:'pickaxe',h=handling(id),w=WEAPONS[id],own=n.key===key;
   // Movement, in the body's own axes: moveF ahead, moveS to its left.
   const c=Math.cos(a.yaw),s=Math.sin(a.yaw),grounded=!a.st&&a.air<.08;
@@ -61,6 +61,6 @@ const Anim={
  // Everything a pose needs, as plain numbers.
  state(n,a,d){const id=n.item?n.item.id:'pickaxe',k=(n.t-n.throwAt)/.42,hit=(n.t-n.swingAt)/Rig.SWEEP;
   return{ko:n.ko>.01?n.ko:0,push:n.push||0,bank:n.bank||0,zip:n.zip||0,grade:n.grade||0,t:n.t,phase:n.phase,speed:n.speed,moveF:n.moveF,moveS:n.moveS,sprint:n.sprint,crouch:n.crouch,slide:n.slide,air:n.air,vy:n.vy,land:n.land,aim:n.aim,down:n.down,recoil:n.recoil,shots:n.shots,
-   reload:n.reload,reloadW:n.reloadW,cycle:n.cycle,use:n.use,heal:!!HEALS[id],toss:k>0&&k<1?k:0,hit:id==='pickaxe'&&hit>=0&&hit<1?Math.max(hit,1e-4):0,bite:n.bite,look:n.look||0,lookT:n.lookT||0,fromV:n.fromV,fromB:n.fromB,st:a.st==='dive'||a.st==='glide'?a.st:null,
+   reload:n.reload,reloadW:n.reloadW,cycle:n.cycle,use:n.use,heal:!!HEALS[id],toss:k>0&&k<1?k:0,hit:id==='pickaxe'&&hit>=0&&hit<1?Math.max(hit,1e-4):0,bite:n.bite,cut:n.cut,look:n.look||0,lookT:n.lookT||0,fromV:n.fromV,fromB:n.fromB,st:a.st==='dive'||a.st==='glide'?a.st:null,
    id,sight:d?.sight||0,fore:d?.fore||[0,0,.2],back:d?.back||0}}
 };

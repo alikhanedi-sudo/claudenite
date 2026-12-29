@@ -24,9 +24,9 @@ const Rig={
  flow(T,v,k,start=0,still=T.length-1){const last=T.length-1,slope=n=>{if(!n)return start;if(n>=still)return 0;const a=T[n]-T[n-1],b=T[n+1]-T[n];return((v(n)-v(n-1))/a*b+(v(n+1)-v(n))/b*a)/(a+b)};
   if(k>=T[last])return v(last);let i=1;while(k>T[i])i++;const h=T[i]-T[i-1],u=(k-T[i-1])/h,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*v(i-1)+(u3-2*u2+u)*h*slope(i-1)+(3*u2-2*u3)*v(i)+(u3-u2)*h*slope(i)},
  // One smooth curve through the poses, carrying on at the pose and speed the last swing left off at (see carry). A blow that lands on something stops there.
- curve(name,s,from){const[rest,wind,blow,far]=this.TOOL[name],k=s.hit*this.SWEEP;if(!(k>0))return rest;
+ curve(name,s,from){const T=this.TOOL,[rest,wind,blow,far]=T[name+(s.cut||'')]||T[name],k=s.hit*this.SWEEP;if(!(k>0))return rest;
   const P=[from||rest,wind,blow,s.bite?blow.map((v,j)=>v+(far[j]-v)*.12):far,rest];
-  return rest.map((_,j)=>this.flow(this.BEAT[j<3?'hands':j<6?'tool':'body'],n=>P[n][j],k,from?from[j+8]:0,s.bite?2:4))},
+  return rest.map((_,j)=>this.flow((T.beat||this.BEAT)[j<3?'hands':j<6?'tool':'body'],n=>P[n][j],k,from?from[j+8]:0,s.bite?2:4))},
  // Where a swing is and how fast it is moving, for the next one to carry on from.
  carry(name,s,from){const h=.006,a=this.curve(name,s,from),b=this.curve(name,{...s,hit:Math.max(1e-4,s.hit-h)},from);return[...a,...a.map((v,i)=>(v-b[i])/h/this.SWEEP)]},
 
@@ -90,8 +90,10 @@ const Rig={
   if(run>0&&s.id!=='pickaxe'){const to=s.id==='pistol'?[[-.24,.2,.22],[-1,0,0]]:s.id==='launcher'?[[-.24,.42,.3],[-.35,.2,0]]:[[-.13,.17,.25],[.35,.75,0]];pos=V.mix(pos,to[0],run);rot=V.mix(rot,to[1],run)}
   const m=clamp(s.speed/6,0,1.25)*(1-s.air);
   pos[0]+=Math.sin(s.phase)*.02*m*(1+s.sprint);pos[1]+=Math.sin(s.t*1.8)*.006*(1-clamp(m,0,1))+Math.abs(Math.cos(s.phase))*.025*m-s.land*.05;
+  // A knife leaves the arms free to swing with the steps.
+  if(s.id==='pickaxe'&&this.TOOL.one){const k=clamp(s.speed/4,0,1)*(1-s.air)*(1-s.slide)*(1-phaseOf(s.hit,0,.12)*(1-phaseOf(s.hit,.7,1)));pos[0]-=.05*k;pos[1]-=.06*k;pos[2]-=(.12+Math.sin(s.phase)*.2)*k}
   if(s.st){pos=[-.3,.02,.1];rot=[1.1,0,0];two=false}
-  const S=this.SHOULDER,h={right:this.at(pos,rot,[0,-.04,-.02]),left:two?this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]]):[.3+Math.sin(s.phase)*.04*m,-.08,.06+Math.sin(s.phase)*.22*m]};
+  const S=this.SHOULDER,hang=[.3+Math.sin(s.phase)*.04*m,-.08,.06+Math.sin(s.phase)*.22*m],guard=s.id==='pickaxe'&&!s.st&&this.TOOL.guard,free=guard?V.mix(guard,hang,clamp(m,0,1)):hang,h={right:this.at(pos,rot,[0,-.04,-.02]),left:two?this.at(pos,rot,[s.fore[0]+.015,s.fore[1]-.02,s.fore[2]]):free};
   if(s.id==='pickaxe'&&!s.st){const[p,w]=this.curve('body',s,s.fromB).slice(6),wind=Math.max(0,-p),drive=Math.max(0,p),planted=1-clamp(s.speed/3,0,1);
    // The swing starts at the feet and travels up: weight shifts, hips turn, then the back, chest and shoulders follow.
    P.hips.rot[1]+=w*.28;P.hips.x=(P.hips.x||0)+w*.05;P.hips.y-=drive*.07+wind*.02;

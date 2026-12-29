@@ -12,7 +12,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 - AI/teams: bots, nav, teams, progress (party, quests), revive (downed, revive), online (Deathrun parties), p2p (parties and friends outside Claude; peerjs.js is the vendored library), relay (encrypted messages over public MQTT services when browsers cannot connect directly, and friend requests that wait for someone offline)
 - Bomb Defusal maps: bombmaps.js (`Bomb.MAPS`: one letter plan per map, a letter is 4.5 m; a new map needs a row there and img/<id>.jpg), bombart.js (paving, wall and floor marks, props, radar)
 - Grenades: nades.js (smoke volume shader, flash, fire, how bots throw). Damage by body part, kevlar and distance: `Bomb.wound`, `armour`, `fade`, `far` in bomb.js; only scoped guns can aim there
-- Bomb Defusal: bomb.js holds the rest (rules, prices, bot jobs, HUD, shop) and wraps the normal game only while `G.bomb` is set; uniforms are at the end of roster.js (`npc:true`)
+- Bomb Defusal: bomb.js holds the rest (rules, prices, bot jobs, HUD, shop) and wraps the normal game only while `G.bomb` is set; uniforms are at the end of roster.js (also sold in the shop)
 - Guns: guns, alts, arsenal, carbine, smith, action (moving parts, hand positions), sfx, zoom, cross (crosshair)
 - Skin styles: styles.js. A new skin needs a row in `Styles.ROWS` with the hex colours its model uses; a worn style is the outfit id "skin~choices", so read outfits from other players with `Styles.fit`
 - Characters: models, operators, roster, sculpt, tailor, joints, bend, finish, cloth, cosmetics (also the update log)
@@ -52,7 +52,7 @@ architect (Opus): only for design across many systems or a problem Sonnet failed
 - First person has no separate arms or scene: `Body.pose` (fpbody.js) takes the gun's place in front of the eyes from `Rig.view`, builds the real skeleton up to it, and `Holds.solve` puts the hands on. An arm out of reach is not stretched far: the shoulders lean in, then the gun comes closer.
 - First person weapon motion is drawing only and goes in viewmotion.js, on its springs: never into aim, bullets or input.
 - Recoil is `Recoil` in combat.js: spray patterns (SPRAY) bend the shot (`aimDir`), the camera shows part of it, the gun all of it (`gunUp`, `gunSide`); it never touches G.pitch or G.yaw.
-- Pickaxe swing: four poses per view in `Rig.TOOL` (rig.js), right hand up the handle; the hit lands `Rig.STRIKE` seconds after the press (`strike` in combat.js). The knife has its own poses in bomb.js.
+- Pickaxe swing: four poses per view in `Rig.TOOL` (rig.js), right hand up the handle; the hit lands `Rig.STRIKE` seconds after the press (`strike` in combat.js). The knife has its own poses, timing (`beat`) and second cut (`view2`, `body2`, taking turns) in bomb.js, and its own grip (`HOLDS.knife`, edge away from the wrist).
 - Bodies in Bomb Defusal: `Ragdoll` (ragdoll.js), 13 points and sticks, looks only; `Bomb.update` steps it, View poses it. Loot with `flat` lies on the ground instead of hovering. `Bomb.slot` decides where a picked up item goes.
 - Inspecting (Bomb Defusal only, `App.inspect`): poses are `ACTION.look` in action.js, the clock and what ends it are in `Anim.step`.
 - Party codes made inside Claude start with C, others never do, so a wrong one can be explained.
