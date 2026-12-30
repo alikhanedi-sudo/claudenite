@@ -7,7 +7,7 @@ const Teams={
  // Picking a size fills the empty places with AI teammates, or sends the last ones home.
  set(n){const p=Party.list();while(p.length>n-1)p.pop();const free=Object.keys(CREW).filter(id=>!p.includes(id));while(p.length<n-1)p.push(free.splice(Math.random()*free.length|0,1)[0]);SAVE.party=p;store()},
  // How many play: as close to 40 as whole teams allow.
- players(n){return 40-40%n},
+ players(n){return 60-60%n},
  form(){const n=G.squad=Party.modes.includes(G.mode)?this.size():1;G.crews=[];if(n<2)return;const others=G.actors.filter(a=>a!==G.me&&!a.mate);
   for(let i=0;i<others.length;i+=n){const crew=others.slice(i,i+n),lead=crew[0];G.crews.push(crew);crew.forEach((a,k)=>{a.team=2+i/n;a.crew=crew;a.place=k;if(k){a.bot.jumpAt=Math.min(.94,lead.bot.jumpAt+k*.004);a.bot.land={x:lead.bot.land.x+Math.cos(k*2.1)*9,z:lead.bot.land.z+Math.sin(k*2.1)*9}}})}},
  // Teams, other than yours, that still have somebody standing.

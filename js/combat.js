@@ -54,7 +54,7 @@ function moveActor(a,wx,wz,want,dt){
  else if(G.bomb)want={...want,sprint:false};
  const me=a===G.me,rule=G.rules,src=me&&!rule.noClimb;/* your own feet follow Source; Deathrun and the bots keep theirs */
  if(a.zip){if(rule.fly||a.st)a.zip=null;else{Zip.ride(a,want,dt);return}}
- if(me&&G.car){Creative.drive(wx,wz,want,dt);return}
+ if(me&&G.car){Cars.drive(wx,wz,want,dt);return}
  if(me&&rule.fly){const s=rule.flySpeed*(want.sprint?2:1),len=Math.hypot(wx,wz),k=len>1?1/len:1;a.vx=wx*k*s;a.vz=wz*k*s;a.vy=0;a.x=clamp(a.x+a.vx*dt,-LIMIT,LIMIT);a.z=clamp(a.z+a.vz*dt,-LIMIT,LIMIT);a.y=clamp(a.y+((want.up?1:0)-(want.crouch?1:0))*s*dt,World.height(a.x,a.z),160);a.sprinting=false;a.crouch=false;return}
  if(a.mantle){const m=a.mantle;m.t+=dt/.35;const k=Math.min(1,m.t);a.y=m.y0+(m.y1-m.y0)*Math.min(1,k*1.6);a.x=m.x0+(m.x1-m.x0)*smooth((k-.4)/.6);a.z=m.z0+(m.z1-m.z0)*smooth((k-.4)/.6);if(k>=1){a.mantle=null;a.vy=0;if(m.keep){a.vx=m.keep[0];a.vz=m.keep[1]}}return}
  const len=Math.hypot(wx,wz),ground=World.ground(a.x,a.y,a.z,.45),grounded=a.y<=ground+.08&&a.vy<=0,wet=a.y<WATER-.2;
@@ -114,7 +114,7 @@ function damage(q,amount,by,head,raw){
   // Everything they carried bursts out in a ring, or in Bomb Defusal just drops from their hands.
   let k=0;const soft=!!G.bomb,burst=o=>{const w=k++*2.4+q.x,v=soft?R(.5,1.3):R(2,3.6);Loose.toss(spawnLoot(q.x,q.y+1,q.z,o,true),Math.cos(w)*v+(soft?q.vx*.6:0),soft?R(.4,1.4):R(3.6,5.6),Math.sin(w)*v+(soft?q.vz*.6:0),0)};
   q.slots.slice(1).forEach(it=>{if(it)burst({id:it.id,r:it.r,n:it.n,clip:it.clip})});for(const t in q.ammo)if(!soft&&q.ammo[t]>0)burst({id:'ammo',ammo:t,n:q.ammo[t]});if(G.rules.build&&!G.rules.infinite)for(const k in MATS){const n=matCount(q,k);if(n>=10)burst({id:'wood',mat:k,n:Math.min(100,Math.round(n*.6/10)*10||10)})}View.dropActor(q);Revive.wipe(q)}}
-function hurtBox(b,n,by,real){if(b&&b.target&&!b.dead){Spawn.struck(b,by,real??n);return}if(!b||b.dead||b.hp>=1e8)return;if(b.fuel){Stops.hit(b,real??n,by);return}if(b.piece){Builds.hurt(b.piece,n,by);return}b.hp-=n;if(b.hp<=0){World.remove(b);View.removeBox(b);Support.lost(b);dropWith(b);Sound.noise(800,.45,.5,{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2})}}
+function hurtBox(b,n,by,real){if(b&&b.target&&!b.dead){Spawn.struck(b,by,real??n);return}if(b&&b.car){Cars.hurt(b.car,real??n,by);return}if(!b||b.dead||b.hp>=1e8)return;if(b.fuel){Stops.hit(b,real??n,by);return}if(b.piece){Builds.hurt(b.piece,n,by);return}b.hp-=n;if(b.hp<=0){World.remove(b);View.removeBox(b);Support.lost(b);dropWith(b);Sound.noise(800,.45,.5,{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2})}}
 // Whatever stood on a broken piece of furniture goes with it, so nothing is left hanging.
 function dropWith(b){const w=b.x1-b.x0,d=b.z1-b.z0;if(w>2.5||d>2.5||b.y1-b.y0>2.2)return;
  for(const o of[...World.near((b.x0+b.x1)/2,(b.z0+b.z1)/2,1.5)]){const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2;

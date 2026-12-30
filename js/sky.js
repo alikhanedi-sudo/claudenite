@@ -72,8 +72,8 @@ void main(){vec2 q=(u-.5)/.49;float r=length(q);if(r>1.01){gl_FragColor=vec4(0.)
  set(time){const c=v=>new THREE.Color(v),n=Air.now,o=this.base={hor:c(time[0]),sun:c(time[1]),I:time[2],amb:time[3],zen:c(time[6])};o.mid=n==='day'?c('#2478df'):o.zen.clone().lerp(o.hor,.4);const g=o.sun.clone().lerp(c('#ffffff'),.35);
   // what the storm makes of it: slate, still tinted by the hour
   o.S={hor:c('#87929e').lerp(o.hor,.30),zen:c('#26313f').lerp(o.zen,.14),mid:c('#4c5966').lerp(o.mid,.2),sun:g.multiplyScalar(.86)};if(n==='night'){o.S.hor.multiplyScalar(.35);o.S.zen.multiplyScalar(.3);o.S.mid.multiplyScalar(.32)}else if(n==='dusk'){o.S.hor.multiplyScalar(.7);o.S.zen.multiplyScalar(.75);o.S.mid.multiplyScalar(.72)}
-  this.now={hor:o.hor.clone(),zen:o.zen.clone(),mid:o.mid.clone(),sun:o.sun.clone()};this.stage=this.want=this.target()},
- mesh(time){this.set(time);if(this.able)this.start(time);const N=this.now,m=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{hor:{value:N.hor},zen:{value:N.zen},mid:{value:N.mid},sunC:{value:N.sun},sunD:{value:new THREE.Vector3(time[4],time[5],20).normalize()},n:{value:Air.noise()},t:Air.time,peaks:{value:World.mode==='bomb'?0:1},A:{value:null},B:{value:null},f:{value:0},s:{value:0},vol:{value:this.able?1:0},flash:{value:new THREE.Vector4()},hazeTone:{value:Air.tone}},
+  this.now={hor:o.hor.clone(),zen:o.zen.clone(),mid:o.mid.clone(),sun:o.sun.clone()};this.stage=this.want=this.target();this.red=0},
+ mesh(time){this.set(time);if(this.able)this.start(time);const N=this.now,m=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{hor:{value:N.hor},zen:{value:N.zen},mid:{value:N.mid},sunC:{value:N.sun},sunD:{value:new THREE.Vector3(time[4],time[5],20).normalize()},n:{value:Air.noise()},t:Air.time,peaks:{value:World.mode==='bomb'?0:1},A:{value:null},B:{value:null},f:{value:0},s:{value:0},vol:{value:this.able?1:0},flash:{value:new THREE.Vector4()},hazeTone:{value:Air.tone},stormRed:{value:Air.red}},
   vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
   fragmentShader:`varying vec3 d;uniform vec3 hor,mid,zen,sunC,sunD;uniform sampler2D n,A,B;uniform float t,peaks,f,s,vol;uniform vec4 flash,hazeTone;
 `+Air.GRADE+this.MAP+`void main(){vec3 v=normalize(d);float up=max(v.y,0.),q=max(dot(v,sunD),0.);
@@ -117,6 +117,9 @@ void main(){vec2 q=(u-.5)/.49;float r=length(q);if(r>1.01){gl_FragColor=vec4(0.)
  // ---- every picture ----
  frame(dt,cam){const b=this.base,N=this.now,V=View;if(!b||V.sky!==this.dome)return;this.want=this.target();this.stage+=clamp(this.want-this.stage,-dt*.06,dt*.022);const s=this.stage,k=smooth(clamp((s-.08)/.86,0,1)),S=b.S;
   for(const c of['hor','zen','mid','sun'])N[c].copy(b[c]).lerp(S[c],k*(c==='sun'?.6:1));
+  // the red storm reddens the sun: a slight cast over the island from the first circle, a little more as it closes
+  const storm=(G.mode==='br'||G.mode==='zero')&&G.phase!=='lobby'&&G.storm?.i>=0?.55+.45*s:0,red=this.red=(this.red||0)+clamp(storm-(this.red||0),-dt*.2,dt*.08);
+  N.sun.g*=1-.25*red;N.sun.b*=1-.35*red;Air.red[0]=red;
   const F=this.bolt(dt),w=F.w*.5;V.scene.background.copy(N.hor);V.scene.fog.color.copy(N.hor);V.sun.color.copy(N.sun);V.sun.intensity=b.I*(1-.62*k);V.hemi.intensity=b.amb*(1-.04*k)+w*.5;
   const off=Air.air[3]/(Air.thick||1);Air.air[3]=(Air.thick||0)*off*(1+1.7*k);Air.sun[3]=(Air.KIND[Air.now]?.[1]||.4)*(1-.7*k)*(Land.wide?1:0);const t=Air.TONE[Air.now]||Air.TONE.day;if(Air.tone[0]>0){Air.tone[0]=t[0]-.10*k;Air.tone[1]=t[1]+.05*k;Air.tone[2]=t[2]*(1-k)-.55*k}
   const h=N.hor,z=N.sun;Air.air[0]=Math.min(1,(z.r*.75+h.r*.25)*1.08);Air.air[1]=Math.min(1,(z.g*.75+h.g*.25)*1.02);Air.air[2]=z.b*.75+h.b*.25;

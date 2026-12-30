@@ -8,8 +8,8 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
  paused(){return['catalog','bag','paused','page','results'].some(i=>!$(i).hidden)},
  release(){$('emotes').hidden=true;this.keepOn=false;this.move=this.look=null;this.fire=this.jumpHeld=this.holding=false;this.keys={};$('stick').hidden=true},
  close(){for(const i of['catalog','bag','bigmap','paused','page'])$(i).hidden=true;this.rebind=null},
- finish(){Sound.hum(false);this.release();this.close();$('spectate').hidden=true;document.exitPointerLock?.()},
- home(){Online.home();Stances.pick();Saver.settle();this.release();for(const i of this.sheets)$(i).hidden=true;$('shop').hidden=true;$('arena').classList.remove('spectating','building','deathrun','explore');this.running=false;Sound.hum(false);Storm.level=Storm.beat=0;$('stormfx').style.opacity=0;
+ finish(){Cars.rev=0;Sound.engine(0);Sound.hum(false);this.release();this.close();$('spectate').hidden=true;document.exitPointerLock?.()},
+ home(){Online.home();Stances.pick();Saver.settle();this.release();for(const i of this.sheets)$(i).hidden=true;$('shop').hidden=true;$('arena').classList.remove('spectating','building','deathrun','explore');this.running=false;Cars.rev=0;Sound.engine(0);Sound.hum(false);Storm.level=Storm.beat=0;$('stormfx').style.opacity=0;
   $('arena').classList.add('menu');this.scene();Lobby.go('play');document.exitPointerLock?.()},
  scene(){View.q=null;Match.create(true);Object.assign(G.me,{x:0,y:140,z:0});UI.reset()},
  play(){Saver.settle();Sound.start();const mode=Online.race?'deathrun':SAVE.mode;Match.create(false,mode);UI.reset();this.release();for(const i of this.sheets)$(i).hidden=true;$('card').hidden=$('shop').hidden=true;$('arena').classList.remove('menu','spectating','deathrun','explore');this.crouchOn=this.sprintOn=false;

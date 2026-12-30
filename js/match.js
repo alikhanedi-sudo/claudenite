@@ -13,7 +13,7 @@ const Match={
    ship:{x:-dx*SHIP_R,z:-dz*SHIP_R,dx,dz,d:0},storm:{x:0,z:0,r:STORM0,nx:0,nz:0,nr:STORM0,i:-1,t:0,shrinking:false,fx:0,fz:0,fr:STORM0},drops:[],tick:0};
   Recoil.clear();G.me=makeActor('You',SAVE.skin,null);G.me.outfit=Styles.of(SAVE.outfit);G.actors.push(G.me);
   if(demo){View.build();return}
-  View.ready=false;for(let i=0;i<(alone?0:Teams.players(Party.modes.includes(mode)?Teams.size():1)-1);i++){const a=makeActor(NAMES[i%NAMES.length]+(i>=NAMES.length?' II':''),[0x8a4b3a,0x56704a,0x6a5a8c,0x8c7a3a,0x3f6f7a,0x7a4a64][i%6],true);Bots.setup(a,i);G.actors.push(a)}
+  View.ready=false;for(let i=0;i<(alone?0:Teams.players(Party.modes.includes(mode)?Teams.size():1)-1);i++){const a=makeActor(NAMES[i%NAMES.length]+(i>=NAMES.length?' '+'I'.repeat(1+(i/NAMES.length|0)):''),[0x8a4b3a,0x56704a,0x6a5a8c,0x8c7a3a,0x3f6f7a,0x7a4a64][i%6],true);Bots.setup(a,i);G.actors.push(a)}
   // Everyone picks a place this flight passes, and a moment to jump that gets them there. So what they tell you in the plane is true.
   if(!alone)for(const a of G.actors)if(a.bot){const b=a.bot;for(let t=0;t<60&&Math.abs(b.land.x*dz-b.land.z*dx)>150;t++){const p=pick([...POIS,...World.homes.map(c=>({x:c[0],z:c[1]}))]);b.land={x:p.x+R(-20,20),z:p.z+R(-20,20)}}b.jumpAt=clamp((b.land.x*dx+b.land.z*dz+SHIP_R-60)/(SHIP_R*2-160)+R(-.02,.02),.03,.95)}
   if(!alone)for(const s of World.spots){if(s.tier>0||Math.random()<.75)lootGun(s.x,s.y,s.z,s.tier);if(Math.random()<.7)lootHeal(s.x-1,s.y,s.z-.6)}
@@ -39,7 +39,7 @@ const Match={
  sandbox(dt){const me=G.me;
   for(const a of G.actors){if(a.bot&&!a.alive){a.gone=(a.gone||0)+dt;continue}if(a.bot){if(a.bot.passive){moveActor(a,0,0,{},dt)}else Bots.update(a,dt)}tickActor(a,dt)}
   if(!me.alive){me.alive=true;me.hp=100;say('Respawned')}
-  Supply.step(dt);tickShots(dt);this.pickups(dt)},
+  Supply.step(dt);Cars.step(dt);tickShots(dt);this.pickups(dt)},
  pickups(dt){const me=G.me;Loose.step(dt);Support.step(dt);
   let gone=false;for(const l of G.loot){if(l.wait>0)l.wait-=dt;if(l.gone){gone=true;continue}if(l.fly||l.wait>0||!me.alive||me.down||me.st||G.car)continue;const d=dist(l,me);/* what you put down stays down until you have walked away from it */if(l.left===me){if(d>4.5)l.left=null;continue}if(d>=(SAVE.magnet?3.2:1.6)||Math.abs(l.y-me.y)>=1.5)continue;
    const stack=WEAPONS[l.id]?.stack||HEALS[l.id]?.stack;
@@ -57,9 +57,10 @@ const Match={
   for(const a of G.actors)if(a.st==='ship'){a.x=h.x;a.z=h.z;a.y=SHIP_Y;if(a.bot?this.ready(a,dt):Plane.boot(dt))this.leap(a)}
   // storm
   if(me.st!=='ship'||!me.alive){s.t-=dt;if(s.t<=0){if(!s.shrinking){s.shrinking=true;s.t=PHASES[s.i][1];s.fx=s.x;s.fz=s.z;s.fr=s.r;say('The storm is moving')}else{s.x=s.nx;s.z=s.nz;s.r=s.nr;this.nextPhase()}}
-   if(s.shrinking){const k=1-clamp(s.t/PHASES[s.i][1],0,1);s.x=s.fx+(s.nx-s.fx)*k;s.z=s.fz+(s.nz-s.fz)*k;s.r=s.fr+(s.nr-s.fr)*k}}
-  G.tick+=dt;if(G.tick>=1){G.tick=0;const dmg=[1,2,4,6,8,10][Math.max(0,s.i)];for(const a of G.actors)if(a.alive&&!a.st&&Math.hypot(a.x-s.x,a.z-s.z)>s.r){damage(a,dmg,null,false,true);if(a===G.me){UI.hurtT=0;Storm.tick(dmg)}}}
-  Supply.step(dt);
+   if(s.shrinking){const k=1-clamp(s.t/PHASES[s.i][1],0,1);s.x=s.fx+(s.nx-s.fx)*k;s.z=s.fz+(s.nz-s.fz)*k;s.r=s.fr+(s.nr-s.fr)*k}
+   Storm.roam(dt)}
+  G.tick+=dt;if(G.tick>=1){G.tick=0;const dmg=[1,2,4,6,8,10][Math.max(0,s.i)];for(const a of G.actors)if(a.alive&&!a.st&&Storm.caught(a.x,a.z)){const hit=Math.hypot(a.x-s.x,a.z-s.z)>s.r?dmg:Math.max(3,dmg);damage(a,hit,null,false,true);if(a===G.me){UI.hurtT=0;Storm.tick(hit)}}}
+  Supply.step(dt);Cars.step(dt);
   for(const a of G.actors){if(!a.alive)continue;
    if(a.bot){if(a.st==='dive'||a.st==='glide')this.fly(a,a.bot.land.x-a.x,a.bot.land.z-a.z,dt),a.yaw=Math.atan2(a.bot.land.x-a.x,a.bot.land.z-a.z);else if(!a.st)Bots.update(a,dt)}
    tickActor(a,dt)}
@@ -76,9 +77,9 @@ const Match={
   SAVE.history.unshift({mode:G.mode,team:G.squad||1,place,kos:G.me.kos,time:Math.round(G.t),date:Date.now()});SAVE.history.length=Math.min(SAVE.history.length,15);store()},
  // What the use button would do right now.
  usable(){const me=G.me;if(me.st||me.down||!me.alive||G.phase==='lobby'&&(!Spawn.on||G.takeoff))return null;
-  if(G.car)return{icon:'car',label:'Exit buggy',run:()=>Creative.exit()};
+  if(G.car)return{icon:'car',label:'Get out',run:()=>Cars.exit()};
   const down=Revive.near(me);if(down)return{icon:'pickup',label:'Revive '+down.name+(Revive.bandage(me)<0?' (needs a bandage)':''),run:()=>Revive.start(me,down)};
-  const car=G.cars.find(c=>dist(c,me)<3&&Math.abs(c.y-me.y)<2);if(car)return{icon:'car',label:'Drive buggy',run:()=>Creative.enter(car)};let c=World.chests.find(c=>!c.open&&dist(c,me)<(c.supply?2.9:2.4)&&Math.abs(c.y-me.y)<1.6);if(c)return{icon:'chest',label:'Open '+(c.supply?'supply drop':'chest'),run:()=>openChest(me,c)};
+  const car=Cars.near(me);if(car)return{icon:'car',label:'Drive',run:()=>Cars.enter(car)};let c=World.chests.find(c=>!c.open&&dist(c,me)<(c.supply?2.9:2.4)&&Math.abs(c.y-me.y)<1.6);if(c)return{icon:'chest',label:'Open '+(c.supply?'supply drop':'chest'),run:()=>openChest(me,c)};
   let best=null,d=2.4;const shop=Trader.near(me);for(const l of G.loot){if(l.fly)continue;const k=dist(l,me);if(k<d&&Math.abs(l.y-me.y)<1.6&&WEAPONS[l.id]&&!WEAPONS[l.id].stack){d=k;best=l}}
   // A gun right at your feet comes first, otherwise the counter does.
   if(shop<3.4&&(!best||d>1.2))return{icon:'trade',label:'Trade with Vesna',run:()=>Trader.open()};

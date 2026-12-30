@@ -26,6 +26,10 @@ const Land={
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=i*STEP-SIZE-mx,dz=j*STEP-SIZE-mz,t=dx*c+dz*s,lat=Math.abs(dx*s-dz*c);if(t<0||t>far||lat>15)continue;const q=line[Math.min(line.length-1,Math.round((far-t)/2))],k=j*N+i,h=W.heights[k];if(h>q&&roadDist(dx+mx,dz+mz)>9)W.heights[k]=mix(q,h,smooth((lat-6.5)/8))}
    // summits are worn round
    for(let pass=0;pass<2;pass++){const old=W.heights.slice();for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(i*STEP-SIZE-mx,j*STEP-SIZE-mz);if(d>R2*.34)continue;const k=j*N+i;W.heights[k]=mix((old[k-1]+old[k+1]+old[k-N]+old[k+N]+old[k]*2)/6,old[k],smooth((d/R2-.16)/.18))}}}},
+ // ---- shape: rough ground ----
+ // Humps and hollows across the open country between places: cover on foot, jumps in a car. Roads, towns and water stay as they were.
+ rough(W){for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const x=i*STEP-SIZE,z=j*STEP-SIZE;let free=smooth((roadDist(x,z)-7)/14)*smooth((waterDist(x,z)-BANK-6)/16)*smooth((coastDist(x,z)-8)/16);for(const p of POIS)free*=smooth((Math.hypot(x-p.x,z-p.z)-p.r-10)/22);
+   if(free>0)W.heights[j*N+i]+=free*(noise(x/27+3,z/27)*5.4+noise(x/14,z/14+8)*1.4+(1-Math.abs(noise(x/44,z/44+5)))*3.2-2.2)}},
  // ---- shape: trails ----
  trails:[],
  wander(x,z,tx,tz,stop){const line=[[x,z]];let a=Math.atan2(tz-z,tx-x),bend=R(-.5,.5);for(let n=0;n<110;n++){const d=Math.hypot(tx-x,tz-z);if(d<5){line.push([tx,tz]);break}bend=clamp(bend+R(-.22,.22),-.75,.75);const to=Math.atan2(tz-z,tx-x),k=Math.min(1,d/40);a=to+bend*k;x+=Math.cos(a)*4;z+=Math.sin(a)*4;if(waterDist(x,z)<BANK+7||coastDist(x,z)<5||POIS.some(p=>p.kind!=='dome'&&Math.hypot(x-p.x,z-p.z)<p.r))break;line.push([x,z]);if(stop&&roadDist(x,z)<ROAD_HALF)break}return line},
@@ -49,7 +53,7 @@ const Land={
   const t=new THREE.DataTexture(o,n,n,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t}
 };
 // ---- shape: hooks ----
-{const works=World.bridgeWorks;World.bridgeWorks=function(){Land.peaks(this);works.call(this)};
+{const works=World.bridgeWorks;World.bridgeWorks=function(){Land.rough(this);Land.peaks(this);works.call(this)};
  const scatter=World.scatter;World.scatter=function(mode){Land.paths(this);scatter.call(this,mode)};
  // Woods are tall, with young trees between the old ones; out in the open they stay smaller.
  World.tree=function(x,z){if(Feel.slope(x,z).s>1.15)return;const f=forestAt(x,z),y=this.height(x,z),cold=snowAt(x,z)>.5,dry=desertAt(x,z)>.5,q=Math.random(),s=dry?R(.85,1.45):q<(f>.2?.2:.3)?R(.36,.6):f>.2?R(.85,1.4):R(.62,1),n=Math.random()*4|0,

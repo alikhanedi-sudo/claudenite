@@ -263,7 +263,7 @@ const View={
   const[sx,sy]=this.sunAt,snap=v=>Math.round(v*8)/8,px=snap(me.x),py=snap(me.y),pz=snap(me.z);this.sun.position.set(px+sx,py+sy,pz+20);this.sun.target.position.set(px,py,pz);
   if(this.sky)this.sky.position.set(cam.position.x,cam.position.y,cam.position.z);if(this.ripple){const t=performance.now()*.000006;this.ripple.offset.set(t%1,(t*.6)%1)}
   this.preview();
-  for(const c of G.cars){let g=this.cars.get(c);if(!g){g=this.meshes(this.shapes('vbuggy',()=>Scenery.make('buggy')),this.scene);this.cars.set(c,g)}g.position.set(c.x,c.y,c.z);g.rotation.y=c.yaw}
+  for(const c of G.cars){let g=this.cars.get(c);if(!g){g=this.meshes(this.shapes('vbuggy',()=>Scenery.make('buggy')),this.scene);this.cars.set(c,g)}g.position.set(c.x,c.y,c.z);g.rotation.order='YXZ';g.rotation.set(c.pitch,c.yaw,c.roll);g.visible=Math.hypot(c.x-this.cam.position.x,c.z-this.cam.position.z)<300}
   for(const[c,g]of this.cars)if(!G.cars.includes(c)){this.scene.remove(g);this.cars.delete(c)}
   Air.frame(dt,cam,me,high);this.ren.render(this.scene,cam);},
  // See-through outline of the piece you are about to place.

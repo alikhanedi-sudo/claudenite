@@ -47,6 +47,7 @@ const Bots={
   let target=null,best=1e9,score=1e9;for(const q of G.actors){if(q===a||!q.alive)continue;const d=dist(a,q);if(d>85)continue;const k=d-(q.hp+q.sh<60?10:0)-(b.target===q?6:0)-(a.crew&&a.crew.some(f=>f!==a&&f.alive&&f.bot.target===q)?15:0);if(k<score&&this.sees(a,q)){score=k;best=d;target=q}}
   if(target){if(b.target!==target){b.react=R(.45,1.1)/b.skill;b.landed=0;b.metAt=G.t}b.target=target;b.seen=2.5;b.lost=0;b.hold=0;b.last={x:target.x,y:target.y,z:target.z,vx:target.vx,vz:target.vz}}
   const s=G.storm,out=G.mode!=='creative'&&Math.hypot(a.x-s.x,a.z-s.z)>s.r-Math.min(8,s.r*.25),mine=a.hp+a.sh,armed=this.bestSlot(a,target?best:30),heal=this.heal(a);
+  if(Storm.roaming(a.x,a.z,9)&&(a.hp<90||!b.target)){const R=s.roam,d=Math.hypot(a.x-R.x,a.z-R.z)||1,k=(R.r+22)/d;b.mode='rotate';b.goal={x:R.x+(a.x-R.x)*k,z:R.z+(a.z-R.z)*k};return}
   if(out&&(a.hp<60||!b.target)){b.mode='rotate';if(!b.goal||Math.hypot(b.goal.x-s.nx,b.goal.z-s.nz)>s.nr){const e=b.style==='camper'?.35:.7;b.goal={x:s.nx+R(-e,e)*s.nr*.8,z:s.nz+R(-e,e)*s.nr*.8}}return}
   if(b.mode==='cover'&&b.stay>G.t&&b.cover&&(!b.target||best>4)){if(heal>0&&mine<90&&Math.hypot(b.cover.x-a.x,b.cover.z-a.z)<1.4)equip(a,heal);return}
   if((a.hp<55||(a.sh<25&&!b.target))&&heal>0&&(!b.target||mine<48)){

@@ -119,7 +119,7 @@ const STRIP=[['dive',.4],['build',.4],['plant',.2],['run',.3],['creative',.5]];
 const sStrips=t=>{fill(INK);STRIP.forEach(([n,o],i)=>{const k=at(t,.05+i*.09,.45,'expo'),grow=i===0?at(t,1.62,.38,'io'):0,x=i*W/5-60,w=W/5+8,sl=170;save(()=>{g.translate(0,(1-k)*(i%2?1:-1)*H*1.1);poly([[lerp(x+sl,-400,grow),0],[lerp(x+w+sl,W+400,grow),0],[lerp(x+w-sl*.35,W+400,grow),H],[lerp(x-sl*.35,-400,grow),H]]);g.clip();plate(n,t+o,{zoom:1.05,x:lerp((i-2)*W/5+60,0,grow)*(1-grow)})});if(!grow&&i)save(()=>{g.translate(0,(1-k)*(i%2?1:-1)*H*1.1);poly([[x+sl-7,0],[x+sl+7,0],[x-sl*.35+7,H],[x-sl*.35-7,H]],'#fff')})});
  const o=1-at(t,1.55,.25);if(o>0){fill('#120d2b66');title('5 ways to play',960,610,230,{each:pop(t,.45,.022),scale:o,rot:-.05})}};
 const lower=(name,sub,t,{c='w',out=1e9}={})=>{floorShade();title(name,90,930-at(t,out,.2,'in')*-400,170,{align:'l',look:c,each:drop(t,.06,.02,-340)});tag(sub,96,956,46,t,.38,{bg:GOLD,ink:INK,out})};
-const sBR=t=>{plate('dive',2+t);lower('Battle Royale','40 players on one island',t,{c:'w'});};
+const sBR=t=>{plate('dive',2+t);lower('Battle Royale','60 players on one island',t,{c:'w'});};
 const sBuild=t=>{plate('build',.35+t,{zoom:1.01+t*.01});floorShade();title('Build',90,930,190,{align:'l',each:pop(t,.02,.03)});tag('wood, brick, metal',96,960,46,t,.25,{bg:GOLD,ink:INK})};
 const sStorm=t=>{plate('storm',.4+t);floorShade(.6);title('Outrun the storm',90,930,170,{align:'l',each:pop(t,.02,.02)});tag('towns, deserts and snow inside a closing ring',96,956,46,t,.25,{bg:VIO})};
 const sZero=t=>{plate('spray',.35+t,{last:179});lower('Zero Build','no walls, just aim',t)};

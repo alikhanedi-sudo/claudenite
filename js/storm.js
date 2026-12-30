@@ -3,7 +3,7 @@
 // Everything is computed in the shaders. Nothing here loads an image or allocates while playing.
 const Storm={
  HEIGHT:190,LOW:-6,SPAN:70,wall:null,ring:null,key:'',time:0,
- PALETTE:{purple:{deep:[.10,.02,.27],mid:[.43,.16,.90],hot:[.86,.62,1]},blue:{deep:[0,.08,.27],mid:[.04,.42,.95],hot:[.60,.88,1]}},
+ PALETTE:{red:{deep:[.25,.01,.02],mid:[.90,.11,.08],hot:[1,.58,.46]},blue:{deep:[0,.08,.27],mid:[.04,.42,.95],hot:[.60,.88,1]}},
  // ---- energy wall ----
  WALL_V:`
 varying vec3 vWorld;
@@ -54,7 +54,7 @@ void main(){
  float sky = clamp( up / uHeight, 0.0, 1.0 );
  float fade = 1.0 - smoothstep( 0.12, 1.0, sky );
  vec3 color = mix( uDeep, uMid, clamp( 0.25 + energy * 0.75, 0.0, 1.0 ) ) + uHot * ( max( energy - 0.55, 0.0 ) * 0.55 + halo * 0.45 );
- color = mix( color, vec3( 1.0, 0.96, 1.0 ), clamp( core, 0.0, 1.0 ) );
+ color = mix( color, vec3( 1.0, 0.94, 0.90 ), clamp( core, 0.0, 1.0 ) );
  float alpha = clamp( 0.50 + energy * 0.30 + halo * 0.35, 0.0, 0.94 ) * fade * fade;
  gl_FragColor = vec4( color, max( alpha, clamp( core, 0.0, 1.0 ) ) );
 }`,
@@ -89,7 +89,7 @@ void main(){
  vec3 color = uColor;
  gl_FragColor = vec4( color, dash * glow * ( 1.0 - smoothstep( 90.0, 240.0, vFar ) ) );
 }`,
- colours(){return this.PALETTE[SAVE.colorblind==='off'?'purple':'blue']},
+ colours(){return this.PALETTE[SAVE.colorblind==='off'?'red':'blue']},
  // The terrain heights as a small texture: one byte per 5 m square is plenty for a glowing line.
  heights(){const H=World.heights,d=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++){d[i*4]=d[i*4+1]=d[i*4+2]=clamp(Math.round((H[i]-this.LOW)/this.SPAN*255),0,255);d[i*4+3]=255}
   const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t},
@@ -99,7 +99,7 @@ void main(){
   // One ring of quads, just tall enough for the fade; it is stretched to the storm's radius each frame.
   const g=new THREE.CylinderGeometry(1,1,top+40-low,lite?72:128,1,true),m=new THREE.ShaderMaterial({defines:lite?{LITE:1}:{},vertexShader:this.WALL_V,fragmentShader:this.WALL_F,transparent:true,depthWrite:false,side:THREE.DoubleSide,
    uniforms:{uTime:{value:0},uSize:{value:SIZE},uCells:{value:N},uLow:{value:this.LOW},uSpan:{value:this.SPAN},uSea:{value:WATER},uHeight:{value:this.HEIGHT},uDeep:{value:new THREE.Vector3(...c.deep)},uMid:{value:new THREE.Vector3(...c.mid)},uHot:{value:new THREE.Vector3(...c.hot)},uGround:{value:this.heights()}}});
-  this.wall=new THREE.Mesh(g,m);this.wall.position.y=(top+40+low)/2;this.wall.renderOrder=3;this.wall.frustumCulled=false;scene.add(this.wall);
+  this.wall=new THREE.Mesh(g,m);this.eye=new THREE.Mesh(g,m);for(const w of[this.wall,this.eye]){w.position.y=(top+40+low)/2;w.renderOrder=3;w.frustumCulled=false;scene.add(w)}this.eye.visible=false;
   this.ring=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({vertexShader:this.RING_V,fragmentShader:this.RING_F,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0},uDashes:{value:1},uMid:{value:new THREE.Vector3()},uColor:{value:new THREE.Vector3(...(SAVE.colorblind==='off'?[.80,.93,1]:[1,.95,.62]))}}}));
   this.ring.frustumCulled=false;this.ring.renderOrder=2;this.ring.visible=false;scene.add(this.ring);this.key='';return this.wall},
  // Lay the ring over the hills. Runs once each time a new safe zone is chosen.
@@ -110,13 +110,23 @@ void main(){
    quad(A[0],A[1],B[1],B[0],0,1);quad(A[2],lift(A[2]),lift(B[2]),B[2],1.001,2);A=B}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos.subarray(0,p),3));g.setAttribute('aRing',new THREE.BufferAttribute(info.subarray(0,q),2));this.ring.geometry.dispose();this.ring.geometry=g;
   this.ring.material.uniforms.uDashes.value=Math.max(8,Math.round(r*6.283/5));const mid=this.ring.material.uniforms.uMid.value;mid.x=x;mid.z=z},
- frame(dt){const s=G.storm,w=this.wall;if(!w)return;this.time=(this.time+Math.min(dt,.1))%3600;w.material.uniforms.uTime.value=this.ring.material.uniforms.uTime.value=this.time;
+ frame(dt){const s=G.storm,w=this.wall;if(!w)return;const e=this.eye,R=s.roam;e.visible=!!R;if(R){e.position.x=R.x;e.position.z=R.z;e.scale.set(R.r,1,R.r)}this.time=(this.time+Math.min(dt,.1))%3600;w.material.uniforms.uTime.value=this.ring.material.uniforms.uTime.value=this.time;
   w.position.x=s.x;w.position.z=s.z;w.scale.set(s.r,1,s.r);w.visible=s.r<STORM0-10&&s.r>0;
   const show=G.live&&G.mode!=='creative'&&G.phase==='play'&&!World.flat&&s.nr<STORM0-10&&s.nr<s.r-1&&s.nr>0;this.ring.visible=show;
   if(show){const k=s.nx.toFixed(1)+s.nz.toFixed(1)+s.nr;if(k!==this.key){this.key=k;this.drape(s.nx,s.nz,s.nr)}}},
+ // ---- the roaming storm ----
+ // A second, round storm that circles inside the safe zone, a little faster than anyone can sprint (9.2 m/s). Step aside or drive off.
+ SPEED:10,
+ roam(dt){const s=G.storm,me=G.me,full=Math.min(30,s.r*.3);if(!(s.i>0||s.t<45)||full<8){s.roam=null;return}
+  const orbit=clamp(s.r*.55,40,260);
+  if(!s.roam){s.roam={a:Math.atan2(me.z-s.z,me.x-s.x)+Math.PI,age:0,x:0,z:0,r:0};say('A red storm is circling the island')}
+  const R=s.roam;R.age+=dt;R.a+=this.SPEED*dt/orbit;R.r=full*Math.min(1,R.age/6);R.x=s.x+Math.cos(R.a)*orbit;R.z=s.z+Math.sin(R.a)*orbit},
+ roaming:(x,z,margin=0)=>!!G.storm.roam&&Math.hypot(x-G.storm.roam.x,z-G.storm.roam.z)<G.storm.roam.r+margin,
+ // Caught by either one: outside the safe zone, or inside the roaming storm.
+ caught(x,z){const s=G.storm;return Math.hypot(x-s.x,z-s.z)>s.r||this.roaming(x,z)},
  // ---- being caught in it ----
  beat:0,level:0,shown:-1,
- hurting(){const me=G.me,s=G.storm;return G.mode!=='creative'&&G.phase==='play'&&me.alive&&!me.st&&!App.paused()&&Math.hypot(me.x-s.x,me.z-s.z)>s.r},
+ hurting(){const me=G.me;return G.mode!=='creative'&&G.phase==='play'&&me.alive&&!me.st&&!App.paused()&&this.caught(me.x,me.z)},
  // Called by the match on the very tick that deals the damage: the picture and the hum swell together.
  tick(dmg){this.beat=1;Sound.humPulse(Math.min(1,.55+dmg*.05))},
  vignette(dt){const on=this.hurting();this.level+=((on?1:0)-this.level)*Math.min(1,dt*5);this.beat=Math.max(0,this.beat-dt*1.15);

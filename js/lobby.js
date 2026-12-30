@@ -2,7 +2,7 @@
 // The lobby: your character on a lit stage, the menus around it, and everything they lead to.
 // It has its own small 3D scene, so nothing of the island is loaded until you press Play.
 const ART={br:'img/br.jpg',zero:'img/zero.jpg',deathrun:'img/deathrun.jpg',bomb:'img/bomb.jpg',creative:'img/creative.jpg',explore:'img/explore.jpg',rally:'img/rally.jpg'};
-const TAGS={br:'40 players · building',zero:'40 players · no building',deathrun:'Solo parkour',bomb:'6 against 6 · rounds',creative:'Your own sandbox',explore:'Just you and the island',rally:'Endless race · coins'};
+const TAGS={br:'60 players · building',zero:'60 players · no building',deathrun:'Solo parkour',bomb:'6 against 6 · rounds',creative:'Your own sandbox',explore:'Just you and the island',rally:'Endless race · coins'};
 const TIPS=['Pull the red lever in the plane to take off early.','Ask the people on the plane where they will land. They tell the truth.','Vesna in Dobra Voda takes one token for every elimination in your last match.','Stay on the plane too long and the pilot will help you off.','Sprint into low cover to vault it without jumping.','Pinch or scroll the big map to zoom in.','Crouch while sprinting to slide.','AI teammates drop where you drop. Give them a second to land.','The shop changes every day at midnight.','Weapons on Spawn Island are for practice only.'];
 const Lobby={
  tab:'play',scene:null,mates:[],turn:0,idle:0,t:0,dance:9,cam:null,queue:[],shown:{},

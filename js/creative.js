@@ -16,13 +16,7 @@ const Creative={sel:'crate',rarity:2,
  bot(passive){if(G.actors.filter(a=>a.bot&&a.alive).length>=15)return say('Bot limit reached (15)');const p=this.front(10),a=makeActor(passive?'Target':'Bot',passive?0xd9573f:0x6a5a8c,true);Bots.setup(a,G.actors.length);a.bot.passive=passive;Object.assign(a,{x:p.x,z:p.z,y:World.ground(p.x,G.me.y+2,p.z,.5),st:null,yaw:G.yaw+Math.PI});
   if(!passive){a.slots[1]={id:pick(['pistol','smg','rifle']),r:1,clip:14};a.ammo={light:200,medium:200,shells:20,heavy:10,rockets:0}}G.actors.push(a);View.addActor(a)},
  clearBots(){for(const a of G.actors)if(a.bot){a.alive=false;a.removed=true}say('Bots removed')},
- car(){if(G.cars.length>=4)return say('Buggy limit reached (4)');const p=this.front(4);G.cars.push({x:p.x,z:p.z,y:World.ground(p.x,G.me.y+1,p.z,.5),yaw:G.yaw,v:0})},
- enter(c){G.car=c;G.piece=null;G.aim=false;G.rules.fly=false;say('Stick to drive and steer')},
- exit(){const c=G.car;G.car=null;const me=G.me;me.x=c.x-Math.cos(c.yaw)*2;me.z=c.z+Math.sin(c.yaw)*2;me.y=World.ground(me.x,c.y+1,me.z,1);me.vx=me.vz=me.vy=0},
- drive(wx,wz,want,dt){const c=G.car,me=G.me,s=Math.sin(G.yaw),cs=Math.cos(G.yaw),gas=wx*s+wz*cs,steer=-wx*cs+wz*s;
-  c.v+=(clamp(gas,-.5,1)*(want.sprint?24:17)-c.v)*Math.min(1,dt*2);const turn=-clamp(steer,-1,1)*dt*2*clamp(c.v/6,-1,1);c.yaw+=turn;G.yaw+=turn;
-  const nx=clamp(c.x+Math.sin(c.yaw)*c.v*dt,-LIMIT,LIMIT),nz=clamp(c.z+Math.cos(c.yaw)*c.v*dt,-LIMIT,LIMIT);if(World.blocker(nx,c.y,nz,1.5,.6))c.v*=-.3;else{c.x=nx;c.z=nz}c.y=World.ground(c.x,c.y+.3,c.z,.6);
-  Object.assign(me,{x:c.x,z:c.z,y:c.y+.2,vx:0,vy:0,vz:0,crouch:true,sprinting:false})},
+ car(){if(G.cars.length>=4)return say('Buggy limit reached (4)');const p=this.front(4);Cars.add(p.x,p.z,G.yaw,G.me.y+1)},
  // ---- saved maps ----
  slot:n=>'claudenite-map-'+n,
  save(n){const data={at:Date.now(),map:SAVE.creativeMap,rules:G.rules,grid:BCELL,placed:G.placed.map(({type,x,y,z,rot})=>({type,x,y,z,rot})),builds:G.builds.map(({type,fx,fz,x,y,z,shape,skirt,m})=>({type,fx,fz,x,y,z,shape,skirt,m}))};
@@ -36,7 +30,7 @@ const Creative={sel:'crate',rarity:2,
   const row=(label,...items)=>{const d=el('div','','row');if(label)d.append(el('span',label,'lab'));d.append(...items);out.push(d)};
   const btn=(t,fn,on,close)=>{const b=el('button',t);if(on!==undefined)b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();if(close)App.close();else this.panel()};return b};
   const set=(label,key,list)=>row(label,...list.map(([t,v])=>btn(t,()=>{r[key]=v;if(key==='time')View.setTime(v)},r[key]===v)));
-  row('Player',btn('Fly',()=>{r.fly=!r.fly;if(G.car)this.exit()},r.fly),btn('Invincible',()=>r.god=!r.god,r.god),btn('Infinite ammo and wood',()=>r.infinite=!r.infinite,r.infinite),btn('Builds need support',()=>r.fall=!r.fall,!!r.fall));
+  row('Player',btn('Fly',()=>{r.fly=!r.fly;if(G.car)Cars.exit()},r.fly),btn('Invincible',()=>r.god=!r.god,r.god),btn('Infinite ammo and wood',()=>r.infinite=!r.infinite,r.infinite),btn('Builds need support',()=>r.fall=!r.fall,!!r.fall));
   set('Fly speed','flySpeed',[['Slow',7],['Normal',14],['Fast',30]]);set('Run speed','speed',[['0.5×',.5],['1×',1],['2×',2]]);set('Air control','air',[['Low',.4],['Normal',1],['Surf',4]]);set('Gravity','gravity',[['Moon',.3],['Normal',1],['Heavy',1.8]]);set('Time','time',[['Day','day'],['Golden hour','golden'],['Sunset','sunset'],['Dusk','dusk'],['Night','night']]);set('Sky','sky',[['Clear',0],['Towers',.45],['Massive',.75],['Storm',1]]);
   row('Health',...[1,50,100].map(v=>btn(String(v),()=>G.me.hp=v,G.me.hp===v)),btn('Full shield',()=>G.me.sh=100));
   row('Rarity',...RARITY.map((x,i)=>btn(x.n,()=>this.rarity=i,this.rarity===i)));

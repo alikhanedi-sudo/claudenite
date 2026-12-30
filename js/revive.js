@@ -6,7 +6,7 @@ const Revive={
  // Somebody must still be on their feet to help. Online players are left as they were.
  can(a){return!a.down&&!a.st&&!a.net&&!Online.on&&!!a.team&&G.actors.some(q=>this.standing(q,a))},
  knock(a,by){Object.assign(a,{down:true,downBy:by&&by!==a?by:null,hp:100,sh:0,os:0,sel:0,reload:0,use:0,slide:0,crouch:false,emote:null,zip:null,mantle:null,revive:null});
-  if(a===G.me){G.aim=false;G.piece=null;if(G.car)Creative.exit();say('You are down. A teammate with a bandage can revive you')}
+  if(a===G.me){G.aim=false;G.piece=null;if(G.car)Cars.exit();say('You are down. A teammate with a bandage can revive you')}
   UI.feed((a.downBy?a.downBy.name:'The storm')+' knocked down '+a.name,by===G.me||a===G.me)},
  // Once nobody in a team is standing, everyone lying in it is out.
  wipe(dead){if(!dead.team||G.actors.some(q=>this.standing(q,dead)))return;for(const q of G.actors)if(q.alive&&q.down&&Party.friends(q,dead))damage(q,999,q.downBy,false,true)},

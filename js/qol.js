@@ -62,7 +62,7 @@ const Guide={
   [3,()=>'Ammo and materials fly to you as you walk past. Hold an item in the bar to drop it, or drag it to swap.',k=>'Ammo and materials fly to you as you walk past. '+k('last')+' goes back to your last item, '+k('drop')+' drops it.',()=>false,10],
   [3,()=>'Someone shooting? Tap '+(SAVE.compact?'the HAMMER':'WALL')+', then FIRE. Swing the pickaxe for more wood.',k=>'Someone shooting? Press '+k('wall')+', then click. Swing the pickaxe for more wood.',(g,s)=>{s.n??=G.builds.length;return G.builds.some(p=>Math.hypot(p.x-G.me.x,p.z-G.me.z)<6)},26,()=>G.rules.build],
   [3,()=>'Tap the pin button to mark what you are looking at.',k=>'Press '+k('ping')+' or the middle mouse button to mark what you are looking at.',()=>!!Ping.at,14],
-  [3,()=>'The purple storm closes in. Stay inside the white ring on the map.',()=>'The purple storm closes in. Stay inside the white ring on the map.',()=>false,9],
+  [3,()=>'The red storm closes in. Stay inside the white ring on the map.',()=>'The red storm closes in. Stay inside the white ring on the map.',()=>false,9],
   [3,()=>'Hurt? Pick bandages or a shield in the bar and press FIRE.',()=>'Hurt? Pick bandages or a shield and click to use them.',()=>false,9],
   [3,()=>'That is everything. Good luck out there!',()=>'That is everything. Good luck out there!',()=>false,5]],
  // The other modes. A line shows only while its moment is on: the fourth entry says when it is learned, the last when it applies.

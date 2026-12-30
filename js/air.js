@@ -3,7 +3,7 @@
 const Air={
  // Shared by every material by reference, so one write reaches them all. sun: direction and glow. air: glow colour and how thick the haze is.
  // tone: colour strength, depth of the curve, warmth, and mist at height.
- sun:new Float32Array(4),air:new Float32Array(4),tone:new Float32Array(4),time:{value:0},
+ sun:new Float32Array(4),air:new Float32Array(4),tone:new Float32Array(4),red:new Float32Array(1),time:{value:0},
  // How thick, and how strongly it glows round the sun, at each time of day; then the strength of light shafts and which things drift: leaves, motes, fireflies.
  KIND:{day:[.0014,.35,.25,[.5,.5,0]],golden:[.0040,1,1,[.55,1,0]],sunset:[.0034,.85,.7,[.6,.8,0]],dusk:[.0036,.4,.25,[.35,.2,1]],night:[.0030,.2,.12,[.2,.1,1]]},
  now:'day',
@@ -13,7 +13,8 @@ const Air={
  // ---- haze: fog that lies low, thins with height and lights up towards the sun, worked out exactly along each line of sight ----
  OLD:null,
  // The colour grade: richer colours, a gentle film curve, cool shadows against warm light. It is the last step of each surface, so it needs no extra pass over the screen.
- GRADE:`vec3 graded( vec3 c ){ if( hazeTone.x <= 0.0 ) return c; c = clamp( c, 0.0, 1.0 ); float l = dot( c, vec3( 0.299, 0.587, 0.114 ) );
+ GRADE:`uniform float stormRed[1];
+vec3 graded( vec3 c ){ c *= mix( vec3( 1.0 ), vec3( 1.06, 0.85, 0.77 ), stormRed[0] ); if( hazeTone.x <= 0.0 ) return c; c = clamp( c, 0.0, 1.0 ); float l = dot( c, vec3( 0.299, 0.587, 0.114 ) );
  c = mix( vec3( l ), c, hazeTone.x ); c = mix( c, c * c * ( 3.0 - 2.0 * c ), hazeTone.y );
  return clamp( c + mix( vec3( -0.012, 0.002, 0.026 ), vec3( 0.030, 0.012, -0.022 ), l ) * ( 0.6 + hazeTone.z ), 0.0, 1.0 ); }
 `,
@@ -43,10 +44,10 @@ const Air={
  }
 #endif`;
   C.fog_fragment='#ifdef USE_FOG\n gl_FragColor.rgb = hazeOver( gl_FragColor.rgb );\n#endif';
-  for(const k in THREE.ShaderLib)if(THREE.ShaderLib[k].uniforms?.fogColor)Object.assign(THREE.ShaderLib[k].uniforms,{hazeSun:{value:this.sun},hazeAir:{value:this.air},hazeTone:{value:this.tone}})},
+  for(const k in THREE.ShaderLib)if(THREE.ShaderLib[k].uniforms?.fogColor)Object.assign(THREE.ShaderLib[k].uniforms,{hazeSun:{value:this.sun},hazeAir:{value:this.air},hazeTone:{value:this.tone},stormRed:{value:this.red}})},
  plain(){if(this.OLD){const C=THREE.ShaderChunk,o=this.OLD;C.fog_vertex=o.v;C.fog_pars_vertex=o.vp;C.fog_fragment=o.f;C.fog_pars_fragment=o.fp;this.OLD=null}},
  // Sets everything above for a time of day.
- set(time){const n=this.now=this.name(time),[thick,glow]=this.KIND[n]||this.KIND.day,c=new THREE.Color(time[1]),h=new THREE.Color(time[0]),l=Math.hypot(time[4],time[5],20),on=Land.wide&&Land.level>0;
+ set(time){this.red[0]=0;const n=this.now=this.name(time),[thick,glow]=this.KIND[n]||this.KIND.day,c=new THREE.Color(time[1]),h=new THREE.Color(time[0]),l=Math.hypot(time[4],time[5],20),on=Land.wide&&Land.level>0;
   this.thick=on?thick:0;this.sun.set([time[4]/l,time[5]/l,20/l,on?glow:0]);c.lerp(h,.25);this.air.set([Math.min(1,c.r*1.08),Math.min(1,c.g*1.02),c.b,this.thick]);this.tone.set(on?this.TONE[n]||this.TONE.day:[0,0,0,0]);this.mist=this.tone[3]},
  // ---- one soft tiling texture for clouds, waves and distant peaks: billows, two slopes of ripples, sharp ridges ----
  tex:null,
@@ -124,7 +125,7 @@ float landTop( vec2 w ){ vec2 f = clamp( ( w + 500.0 ) / 5.0, 0.0, 199.999 ), i 
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));Nature.land=this.near=true;let m;try{m=Art.groundMaterial(View.lit({vertexColors:true,roughness:.96}))}finally{Nature.land=this.near=false}
   const o=this.plot=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=1;o.receiveShadow=true;o.userData.own=true;o.half=n*s/2;o.snap=Land.level===3?5:15;View.scene.add(o)},
  // ---- water: ripples, shallows, foam on the shore, the sun's track, and on High a true mirror of what stands around it ----
- water(old,time){const[horizon,sunC,,,sx,sy,zenith]=time,c=v=>({value:new THREE.Color(v)}),u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog]);Object.assign(u,{hazeSun:{value:this.sun},hazeAir:{value:this.air},hazeTone:{value:this.tone},hor:c(horizon),zen:c(zenith),sunC:c(sunC),sunD:{value:new THREE.Vector3(sx,sy,20).normalize()},n:{value:this.noise()},deep:{value:this.T.deep},t:this.time,mirror:{value:null},onM:{value:0},mat:{value:new THREE.Matrix4()}});
+ water(old,time){const[horizon,sunC,,,sx,sy,zenith]=time,c=v=>({value:new THREE.Color(v)}),u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog]);Object.assign(u,{hazeSun:{value:this.sun},hazeAir:{value:this.air},hazeTone:{value:this.tone},stormRed:{value:this.red},hor:c(horizon),zen:c(zenith),sunC:c(sunC),sunD:{value:new THREE.Vector3(sx,sy,20).normalize()},n:{value:this.noise()},deep:{value:this.T.deep},t:this.time,mirror:{value:null},onM:{value:0},mat:{value:new THREE.Matrix4()}});
   old.material=new THREE.ShaderMaterial({uniforms:u,fog:true,transparent:true,vertexShader:`varying vec3 w;varying vec4 q;uniform mat4 mat;
 #include <fog_pars_vertex>
 void main(){vec4 a=modelMatrix*vec4(position,1.);w=a.xyz;q=mat*a;vec4 mvPosition=viewMatrix*a;gl_Position=projectionMatrix*mvPosition;
@@ -215,7 +216,7 @@ void main(){u=position.xy;vec3 d=normalize(sunD+vec3(0.,.35,0.)),f=at.xyz+d*posi
  // ---- thin cloud hanging on the mountains ----
  clouds(){this.wisps=null;const each=[0,0,4,8][Land.level];if(!each||!Land.island)return;const list=[];for(const[x,z,r]of Land.PEAKS){const top=World.height(x,z);if(top<24)continue;for(let i=0;i<each;i++){const a=i/each*6.28+R(-.4,.4),d=r*R(.25,.8);list.push(x+Math.cos(a)*d,Math.max(top*R(.5,.92),World.height(x+Math.cos(a)*d,z+Math.sin(a)*d)+3),z+Math.sin(a)*d,R(9,19))}}const n=list.length/4;if(!n)return;
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('at',new THREE.InstancedBufferAttribute(new Float32Array(list),4));g.instanceCount=n;
-  const m=this.wisps=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:this.time,n:{value:this.noise()},hor:{value:new THREE.Color()},hazeSun:{value:this.sun},hazeAir:{value:this.air},hazeTone:{value:this.tone}},vertexShader:`attribute vec4 at;uniform float t;varying vec2 u,o;varying float a;varying vec3 w;
+  const m=this.wisps=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:this.time,n:{value:this.noise()},hor:{value:new THREE.Color()},hazeSun:{value:this.sun},hazeAir:{value:this.air},hazeTone:{value:this.tone},stormRed:{value:this.red}},vertexShader:`attribute vec4 at;uniform float t;varying vec2 u,o;varying float a;varying vec3 w;
 void main(){u=position.xy;o=at.xz*.013;vec3 c=at.xyz+vec3(sin(t*.05+at.x)*5.,sin(t*.07+at.z)*1.2,cos(t*.045+at.z)*5.);float d=distance(c,cameraPosition);a=smoothstep(4.,22.,d)*smoothstep(330.,220.,d);vec4 m=viewMatrix*vec4(c,1.);m.xy+=position.xy*at.w*vec2(1.7,.62);w=c-cameraPosition;gl_Position=a<=0.?vec4(2.,2.,2.,1.):projectionMatrix*m;}`,fragmentShader:`varying vec2 u,o;varying float a;varying vec3 w;uniform float t;uniform sampler2D n;uniform vec3 hor;uniform vec4 hazeSun,hazeAir,hazeTone;
 `+this.GRADE+`void main(){float r=1.-dot(u,u);if(r<=0.)discard;float q=texture2D(n,u*vec2(.21,.1)+o+t*.004).r*.65+texture2D(n,u*vec2(.55,.3)-o-t*.007).r*.35;float d=smoothstep(.36,.74,q)*r*r*a;if(d<.01)discard;float s=pow(max(dot(normalize(w),hazeSun.xyz),0.),4.)*hazeSun.w;gl_FragColor=vec4(graded(mix(hor*1.04+.05,hazeAir.rgb,min(1.,s+.15))),d*.62);}`}));m.frustumCulled=false;m.renderOrder=4;m.userData.own=true;View.scene.add(m)},
  // ---- not drawing what the land hides ----

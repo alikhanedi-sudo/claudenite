@@ -1,6 +1,6 @@
 'use strict';
 // HUD, inventory, maps, lobby and result screens.
-const MODES={br:['Battle Royale','Drop in, loot, build and outlast 39 bots.'],zero:['Zero Build','No building. A recharging overshield and more cover.'],deathrun:['Deathrun','Run, jump and do not touch the lava.'],bomb:['Bomb Defusal','Military against Separatists. Plant or defuse, and watch your money.'],creative:['Creative','Fly, spawn, build and save your own maps.'],explore:['Exploration','Only nature. No towns, no rivals, nothing in your hands.'],rally:['Golden Rally','An endless snowy rally with three cars and police on the highway. Every kilometre pays coins.']};
+const MODES={br:['Battle Royale','Drop in, loot, build and outlast 59 bots.'],zero:['Zero Build','No building. A recharging overshield and more cover.'],deathrun:['Deathrun','Run, jump and do not touch the lava.'],bomb:['Bomb Defusal','Military against Separatists. Plant or defuse, and watch your money.'],creative:['Creative','Fly, spawn, build and save your own maps.'],explore:['Exploration','Only nature. No towns, no rivals, nothing in your hands.'],rally:['Golden Rally','An endless snowy rally with three cars and police on the highway. Every kilometre pays coins.']};
 const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{},blips:[],
  el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e},
  toast(t){$('toast').textContent=t;this.toastT=1.8},
@@ -53,7 +53,7 @@ const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{}
   g.fillStyle='#2f7390';g.fillRect(0,0,n,n);g.drawImage(this.base(),X(-SIZE),Z(-SIZE),SIZE*2*k,SIZE*2*k);
   if(G.bomb)Bomb.radar(g,X,Z,k,full);if(k>1.3&&!World.flat)MapZoom.detail(g,X,Z,k,n);
   const ring=(x,z,r,color,w)=>{g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.arc(X(x),Z(z),Math.max(0,r*k),0,7);g.stroke()};
-  if(s.r<STORM0-10)ring(s.x,s.z,s.r,SAVE.colorblind==='off'?'#a259ff':'#0a84ff',full?5:4);if(s.nr<STORM0-10){g.setLineDash(full?[16,11]:[8,6]);ring(s.nx,s.nz,s.nr,'#fff',full?4:2.5);g.setLineDash([])}
+  if(s.r<STORM0-10)ring(s.x,s.z,s.r,SAVE.colorblind==='off'?'#ff3b30':'#0a84ff',full?5:4);if(s.roam){g.fillStyle=SAVE.colorblind==='off'?'#ff3b3066':'#0a84ff66';g.beginPath();g.arc(X(s.roam.x),Z(s.roam.z),s.roam.r*k,0,7);g.fill()}if(s.nr<STORM0-10){g.setLineDash(full?[16,11]:[8,6]);ring(s.nx,s.nz,s.nr,'#fff',full?4:2.5);g.setLineDash([])}
   if(full&&!World.flat){g.textAlign='center';g.font='800 '+Math.round(23+Math.min(5,MapZoom.z*1.5))+'px system-ui';g.lineWidth=6;const used=[];for(const p of POIS){const px=X(p.x),pz=Z(p.z);if(px<-20||px>n+20||pz<0||pz>n+10)continue;const half=g.measureText(p.n).width/2+4,x=clamp(px,half,n-half);let y=pz;for(const[a,b,w]of used)if(Math.abs(y-b)<24&&Math.abs(x-a)<w+half)y=b+(y<b?-25:25);used.push([x,y,half]);g.strokeStyle='#000a';g.strokeText(p.n,x,y);g.fillStyle='#fff';g.fillText(p.n,x,y)}}
   Zip.chart(g,X,Z,full);
   if(!G.run)for(const a of G.actors)if(a.mate&&a.alive&&a.st!=='ship'){g.fillStyle='#5fe07a';g.strokeStyle='#0b1a10';g.lineWidth=2;g.beginPath();g.arc(clamp(X(a.x),6,n-6),clamp(Z(a.z),6,n-6),full?8:6,0,7);g.fill();g.stroke()}
@@ -69,7 +69,7 @@ const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{}
  hud(dt){const me=G.me,it=held(me),w=spec(me),s=G.storm,creative=G.mode==='creative';
   $('speedo').hidden=!SAVE.speedo;if(SAVE.speedo)$('speedo').textContent=Math.hypot(me.vx,me.vz).toFixed(1)+' m/s';
   this.toastT-=dt;if(this.toastT<=0)$('toast').textContent='';
-  this.pulse(dt);Storm.vignette(dt);Party.hud();Quests.tick(dt);
+  this.pulse(dt);Storm.vignette(dt);Cars.hud();Party.hud();Quests.tick(dt);
   this.hurtT-=dt;$('hurt').style.opacity=Math.max(0,this.hurtT)*(SAVE.lowFlash?.3:1);const by=this.hurtFrom,show=by&&this.hurtT>0;$('arrow').style.display=show?'block':'none';
   if(show)$('arrow').style.transform='rotate('+((G.yaw-Math.atan2(by.x-me.x,by.z-me.z))*180/Math.PI)+'deg)';
   for(const b of this.blips){b.t-=dt;if(b.t<=0)b.e.remove?.()}this.blips=this.blips.filter(b=>b.t>0);
