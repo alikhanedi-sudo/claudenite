@@ -15,14 +15,10 @@ const Bomb={
  HEAVY:{smg:.94,rifle:.9,shotgun:.9,sniper:.86,launcher:.86},
  heft(a){return this.HEAVY[kin(a.slots[a.sel]?.id)]||1},
  pace(a){return this.PACE*this.heft(a)},
- // Automatic guns and shotguns hit softer here than in other modes. Pistols and snipers hit as hard as ever.
- SOFT:{rifle:.78,fal:.8,shotgun:.8,doublebarrel:.92,ssg:54/70},
- // Set by hand: what one bullet (or pellet) takes up close, through kevlar to the chest and through a helmet to the head. 0 leaves it as above.
- HITS:{lmg:[17,34],m4:[25,96],smg:[13,26],uzi:[10,26],rifle:[0,111],shotgun:[0,13]},
  // What a hit is worth by where it lands. A bolt sniper shot in the foot leaves you exactly 20 health.
  PART:{foot:.8,leg:.85,arm:.9,pelvis:1,belly:1.2,chest:1.3,head:2},
  // Kevlar covers everything but the legs, and the head only with a helmet. This much of a hit still gets through; half of the rest wears it out.
- PIERCE:{pistol:.55,deagle:.9,smg:.62,shotgun:.55,rifle:.76,sniper:.97,knife:.85,blast:.6},
+ PIERCE:{knife:.85,blast:.6},
  GEAR:{vest:['Kevlar',600,'Protects body and arms'],full:['Kevlar + helmet',1000,'Protects the head too'],kit:['Defuse kit',400,'Defuses in 5 s, not 10']},
  SIDES:{mil:{n:'Military',c:'#6fb1ff',wear:['mil1','mil2','mil3'],names:['Falcon','Bishop','Atlas','Hawk','Ranger Six','Mason']},sep:{n:'Separatists',c:'#ffb04a',wear:['sep1','sep2','sep3'],names:['Volk','Taras','Miro','Dasha','Koval','Zoran']}},
  other:s=>s==='mil'?'sep':'mil',
@@ -100,13 +96,11 @@ const Bomb={
   if(t.kind==='plant'){Object.assign(c,{by:null,set:true,x:a.x+Math.sin(a.yaw)*.5,z:a.z+Math.cos(a.yaw)*.5,y:a.y,at:this.letter(a.x,a.z)});b.phase='planted';b.t=this.FUSE;UI.toast('The bomb is planted at '+c.at);UI.toastT=3.5;Sound.tone(880,.3,.2);for(const q of G.actors)if(q.bot){q.bot.hold=0;q.bot.goal=null;q.bot.think=R(.1,.6)}}
   else{c.gone=true;this.finish('mil','bomb defused',this.PAY.bomb)}},
  // ---- where a bullet landed ----
- wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';let k=this.PART[part]*(this.SOFT[id]??1)*(id==='sniper'?100/WEAPONS.sniper.dmg:1);const t=this.HITS[id],head=part==='head';if(t&&(head||t[0])){const full=WEAPONS[id].dmg*(this.PIERCE[id]??this.PIERCE[classOf(id)]);k=head?t[1]/full:this.PART[part]/this.PART.chest*t[0]/full}return{part,head,k}},
- // The further away, the weaker the hit (what is left after every 10 m) and the wider the shots.
- FADE:{pistol:.9,usps:.96,smg:.88,shotgun:.74,doublebarrel:.62,rifle:.965,sniper:.99},
- fade(id,d){return Math.pow(this.FADE[id]??this.FADE[classOf(id)]??.95,d/10)},
- far(o,aim,w,aiming){const d=Math.min(w.range,World.ray(o.x,o.y,o.z,aim.x,aim.y,aim.z,120).t);return Math.max(0,d-8)*.00022*(w.scope&&aiming?.05:w.pellets?.5:w.far??1)},
+ wound(q,p,id){const h=tall(q),f=(p.y-q.y)/h,off=Math.hypot(p.x-q.x,p.z-q.z),part=p.y-q.y>h-.35?'head':off>.27&&f>.45?'arm':f>.62?'chest':f>.53?'belly':f>.46?'pelvis':f>.08?'leg':'foot';let k=this.PART[part]*(WEAPONS[id]?.soft??1)*(id==='sniper'?100/WEAPONS.sniper.dmg:1);const t=WEAPONS[id]?.hits,head=part==='head';if(t&&(head||t[0])){const full=WEAPONS[id].dmg*(WEAPONS[id].kevlar??WEAPONS[classOf(id)].kevlar);k=head?t[1]/full:this.PART[part]/this.PART.chest*t[0]/full}return{part,head,k}},
+ // The further away, the weaker the hit: what is left after every 10 m.
+ fade(id,d){return Math.pow(WEAPONS[id]?.fade??WEAPONS[classOf(id)]?.fade??.95,d/10)},
  // What gets through the kevlar.
- armour(q,n,by,part){if(!(q.sh>0)||part==='leg'||part==='foot'||part==='head'&&!q.helmet)return n;const id=held(by)?.id,k=this.PIERCE[this.blast||!part&&id!=='pickaxe'?'blast':id==='pickaxe'?'knife':id]??this.PIERCE[classOf(id)]??.75,out=n*k;q.sh=Math.max(0,q.sh-(n-out)*.5);if(q.sh<1){q.sh=0;q.helmet=false}return out},
+ armour(q,n,by,part){if(!(q.sh>0)||part==='leg'||part==='foot'||part==='head'&&!q.helmet)return n;const id=held(by)?.id,k=this.blast||!part&&id!=='pickaxe'?this.PIERCE.blast:id==='pickaxe'?this.PIERCE.knife:WEAPONS[id]?.kevlar??WEAPONS[classOf(id)]?.kevlar??.75,out=n*k;q.sh=Math.max(0,q.sh-(n-out)*.5);if(q.sh<1){q.sh=0;q.helmet=false}return out},
  // ---- kills pay by weapon ----
  killed(q,by,head){this.feed(q,by&&by!==q?by:null,head);if(!by||by===q||this.side(by)===this.side(q))return;const id=held(by)?.id,k=this.blast?'launcher':id==='pickaxe'?'knife':classOf(id),n=this.KILL[k]??200;this.pay(by,n);if(by===G.me)UI.feed('+$'+n+' for a '+(k==='launcher'?'grenade':k)+' kill',true)},
  // ---- shopping ----
@@ -201,7 +195,7 @@ const Buy={on:false,
 {const on=()=>!!(G&&G.bomb),busy=a=>on()&&(G.bomb.phase==='buy'||!!a.task);
  const move=moveActor;moveActor=function(a,wx,wz,o,dt){if(on()){if(a.task&&a===G.me&&(Math.hypot(wx,wz)>.3||o.jump))a.task=null;if(busy(a)){a.vx=a.vz=0;return move(a,0,0,{crouch:!!a.task},dt)}}return move(a,wx,wz,o,dt)};
  const fire=attack;attack=function(a,aim){if(on()&&(busy(a)||a===G.me&&Buy.on))return;return fire(a,aim)};
- const hit=damage;damage=function(q,n,by,head,raw,part){if(!on())return hit(q,n,by,head,raw);if(G.bomb.phase==='buy')return;
+ const hit=damage;damage=function(q,n,by,head,raw,part,through){if(!on())return hit(q,n,by,head,raw,part,through);if(G.bomb.phase==='buy')return;
   // The knife: a slash hurts, one in the back finishes it.
   if(by&&by!==q&&!Bomb.blast&&held(by)?.id==='pickaxe'){const d=Math.atan2(q.x-by.x,q.z-by.z)-q.yaw;n=Math.cos(d)>.35?180:45}
   if(!raw)n=Bomb.armour(q,n,by,part);const was=q.alive;hit(q,n,by,head,true);if(was&&!q.alive){Bomb.killed(q,by,head);Ragdoll.add(q,by&&by!==q?by:G.bomb.c4,part,Bomb.blast||!by?6:undefined)}};

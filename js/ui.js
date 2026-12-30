@@ -74,9 +74,12 @@ const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{}
   if(show)$('arrow').style.transform='rotate('+((G.yaw-Math.atan2(by.x-me.x,by.z-me.z))*180/Math.PI)+'deg)';
   for(const b of this.blips){b.t-=dt;if(b.t<=0)b.e.remove?.()}this.blips=this.blips.filter(b=>b.t>0);
   for(const f of this.feedList)f.life-=dt;if(this.feedList.length&&this.feedList[0].life<=0){this.feedList.shift();this.drawFeed()}
-  const gun=w&&w.spread!==undefined,spread=gun?coneOf(me,w,G.aim)+(G.bomb?Bomb.far({x:me.x,y:me.y+eye(me),z:me.z},dirOf(G.yaw,G.pitch),w,G.aim):0):.008;
+  const gun=w&&w.spread!==undefined,spread=gun?Gunplay.cone(me,w,G.aim):.008;
+  // How many pixels an angle is on screen, so the crosshair is exactly as wide as the shots and sits where the spray has climbed to.
+  const lens=View.ren.domElement.clientHeight/2/Math.tan(View.cam.fov*Math.PI/360)*View.cam.zoom,px=v=>Math.tan(v)*lens;
   // by default: quadrants for shotguns and a tiny cross for the rest. Snipers except the bolt action get none.
-  const cross=$('cross'),cls=gun?classOf(it.id):'',bare=cls==='sniper'&&it.id!=='sniper';Cross.draw(cross,cls==='shotgun',spread,gun?w.spread:.008);
+  const cross=$('cross'),cls=gun?classOf(it.id):'',bare=cls==='sniper'&&it.id!=='sniper';Cross.draw(cross,cls==='shotgun',px(spread),px(gun?w.spread:.008));
+  cross.style.translate=px((me.kickX||0)-Recoil.side).toFixed(1)+'px '+px(me.kick-Recoil.up).toFixed(1)+'px';
   const scoped=Scope.on(me);$('scope').hidden=!scoped;Zoom.show(scoped);cross.style.display=scoped||bare?'none':'';
   // reload and healing progress
   const rv=me.revive,total=rv?Revive.TIME:me.reload?w.reload*RARITY[it.r].rel:me.use?w.time:0,left=rv?rv.left:me.reload||me.use;$('progress').hidden=!total;if(total){$('pfill').style.width=clamp(100-left/total*100,0,100)+'%';$('plabel').textContent=(rv?'Reviving '+rv.t.name+' ':me.reload?'Reloading ':'Using ')+left.toFixed(1)+'s'}

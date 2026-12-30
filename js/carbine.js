@@ -1,6 +1,6 @@
 'use strict';
 // The lever-action carbine: strong single shots, loaded one round at a time, with the hand riding the lever between them.
-WEAPONS.leveraction={n:'Lever carbine',kin:'shotgun',cls:'rifle',lever:true,ammo:'medium',dmg:62,rate:.62,mag:8,reload:.44,perShell:true,scope:true,spread:.016,adsSpread:.001,bloom:.012,range:220,falloff:[45,190],head:2,len:1.05,recoil:[[.042,.005],[.044,-.006]],snd:[1300,.28,.5]};
+WEAPONS.leveraction={n:'Lever carbine',kin:'shotgun',cls:'rifle',lever:true,ammo:'medium',perShell:true,scope:true,len:1.05,snd:[1300,.28,.5]};
 HANDLING.leveraction={...HANDLING.shotgun,cycle:'lever',draw:.26,ads:.17,z:.12,up:.24,settle:9,sway:1};ACTION.port.leveraction=[-.045,.03,.07];
 View.BORE.leveraction=.078;Foley.LOUD.leveraction=.85;Foley.CYCLE.leveraction=[[.06,'lever.open'],[.46,'lever.close']];
 const Lever={Y:.016,Z:.078,turn:k=>-k*.98,

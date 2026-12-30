@@ -1,17 +1,14 @@
 'use strict';
 // A second gun for every class. Each shares its cousin's grips and reload, but shoots, sounds and looks different.
 Object.assign(WEAPONS,{
- deagle:{n:'Deagle',kin:'pistol',cls:'pistol',ammo:'medium',dmg:50,rate:.38,mag:7,reload:1.7,spread:.009,bloom:.022,range:95,falloff:[12,75],head:2.1,len:.45,recoil:[[.062,.008],[.066,-.01]],snd:[1500,.22,.5]},
- uzi:{n:'Uzi',kin:'smg',cls:'smg',ammo:'light',dmg:12,rate:.055,auto:true,mag:40,reload:1.9,spread:.038,bloom:.005,range:50,falloff:[6,32],head:1.5,len:.5,move:.35,recoil:[[.009,.012],[.01,-.013],[.008,.01],[.009,-.009]],snd:[3000,.08,.26]},
- fal:{n:'FAL',kin:'rifle',cls:'rifle',ammo:'medium',dmg:46,rate:.24,mag:20,reload:2.5,spread:.005,bloom:.016,range:170,falloff:[28,150],head:1.8,len:1.1,recoil:[[.03,.004],[.032,-.006],[.03,.007]],snd:[1600,.22,.46]},
- doublebarrel:{n:'Double barrel',kin:'shotgun',cls:'shotgun',brk:true,ammo:'shells',dmg:13,pellets:12,rate:1,mag:2,reload:.62,perShell:true,spread:.062,bloom:0,range:28,falloff:[5,20],head:1.45,len:.9,recoil:[[.1,.012],[.1,-.014]],snd:[800,.4,.6]},
- svd:{n:'SVD',kin:'rifle',cls:'sniper',ammo:'heavy',dmg:52,rate:.42,mag:10,reload:2.7,spread:.04,adsSpread:.0012,bloom:.006,range:300,falloff:[45,230],head:2.2,len:1.3,scope:true,recoil:[[.045,.006],[.047,-.007]],snd:[1100,.4,.5]},
- m79:{n:'Grenade launcher',kin:'shotgun',cls:'launcher',brk:true,lob:true,ammo:'rockets',dmg:78,splash:5,speed:36,rate:.6,mag:1,reload:2.1,perShell:true,spread:.01,bloom:0,range:140,head:1,len:.8,recoil:[[.06,.01]],snd:[420,.25,.5]}});
+ deagle:{n:'Deagle',kin:'pistol',cls:'pistol',ammo:'medium',len:.45,snd:[1500,.22,.5]},
+ uzi:{n:'Uzi',kin:'smg',cls:'smg',ammo:'light',auto:true,len:.5,snd:[3000,.08,.26]},
+ fal:{n:'FAL',kin:'rifle',cls:'rifle',ammo:'medium',len:1.1,snd:[1600,.22,.46]},
+ doublebarrel:{n:'Double barrel',kin:'shotgun',cls:'shotgun',brk:true,ammo:'shells',perShell:true,len:.9,snd:[800,.4,.6]},
+ svd:{n:'SVD',kin:'rifle',cls:'sniper',ammo:'heavy',len:1.3,scope:true,snd:[1100,.4,.5]},
+ m79:{n:'Grenade launcher',kin:'shotgun',cls:'launcher',brk:true,lob:true,ammo:'rockets',perShell:true,len:.8,snd:[420,.25,.5]}});
 const ALTS={pistol:'deagle',smg:'uzi',rifle:'fal',shotgun:'doublebarrel',sniper:'svd',launcher:'m79'};
 const classOf=id=>WEAPONS[id]?.cls||kin(id);
-// Damage fades with distance: full up to the first number, then steadily down to 30% at the second. Only the two bolt snipers keep all of it.
-for(const[id,f]of Object.entries({pistol:[10,58],smg:[8,42],rifle:[20,120],shotgun:[4,24],m4:[24,130],sniper:[1e4,2e4],heavysniper:[1e4,2e4]}))WEAPONS[id].falloff=f;
-const fadeOf=(w,d)=>w.falloff?1-.7*clamp((d-w.falloff[0])/(w.falloff[1]-w.falloff[0]),0,1):1;
 for(const id of Object.values(ALTS)){const k=WEAPONS[id].kin;for(const t of['grab','knob','travel'])if(ACTION[t][k])ACTION[t][id]=ACTION[t][k]}
 // the Uzi kept its shape, so it keeps the old hand positions; the Deagle's grip is its own
 Object.assign(ACTION.grab,{uzi:[0,-.12,.132],deagle:[0,-.118,-.012]});ACTION.knob.uzi=[.038,.114,.27];

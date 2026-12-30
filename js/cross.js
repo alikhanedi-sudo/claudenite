@@ -4,12 +4,12 @@ const Cross={
  MODES:{n:'default',s:'static',d:'dynamic'},SHAPES:{a:'auto',c:'cross',t:'t',o:'circle',p:'dot'},
  // the numbers in a code, in order, with the range each may take
  NUMS:[['crossLen',2,20],['crossGap',0,20],['crossThick',1,6],['crossDot',0,1],['crossEdge',0,1],['crossAlpha',20,100]],
- // live is the cone the next shot really has, base is the gun's own. "Default" mode only lets the shotgun ring breathe.
- draw(el,shotgun,live,base){const s=SAVE,shape=s.crossShape==='auto'?(shotgun?'ring':'cross'):s.crossShape,dyn=s.crossMode==='dynamic'||s.crossMode!=='static'&&shape==='ring',
-   t=s.crossThick,len=s.crossLen,grow=dyn?Math.round(live*260):0,gap=s.crossGap+grow,rects=[],o=Math.floor(t/2);let r=0,dash='';
+ // live is how many pixels the next shot may really stray, base the gun's own. Only "static" holds still.
+ draw(el,shotgun,live,base){const s=SAVE,shape=s.crossShape==='auto'?(shotgun?'ring':'cross'):s.crossShape,dyn=s.crossMode!=='static',
+   t=s.crossThick,len=s.crossLen,grow=dyn?Math.round(live):0,gap=s.crossGap+Math.max(2,grow),rects=[],o=Math.floor(t/2);let r=0,dash='';
   if(shape==='cross'||shape==='t'){rects.push([-gap-len,-o,len,t],[gap,-o,len,t],[-o,gap,t,len]);if(shape==='cross')rects.push([-o,-gap-len,t,len])}
   else if(shape==='circle')r=len+gap;
-  else if(shape==='ring'){r=9+s.crossGap+(dyn?grow:Math.round(base*260));const c=2*Math.PI*r;dash=` stroke-dasharray="${c*50/360} ${c*40/360}" transform="rotate(-70)"`}
+  else if(shape==='ring'){r=s.crossGap+Math.max(9,dyn?grow:Math.round(base));const c=2*Math.PI*r;dash=` stroke-dasharray="${c*50/360} ${c*40/360}" transform="rotate(-70)"`}
   if(shape==='dot'||s.crossDot){const d=shape==='dot'?Math.max(4,t*2+1):t;rects.push([-Math.floor(d/2),-Math.floor(d/2),d,d])}
   const half=Math.max(r,gap+len,8)+t+3,key=[shape,t,r,half,s.crossEdge,rects].join();
   el.style.color=s.crossColor;el.style.opacity=s.crossAlpha/100;if(el.drawn===key)return;el.drawn=key;
@@ -21,7 +21,7 @@ const Cross={
   if(p.length!==this.NUMS.length+4||p[0].toUpperCase()!=='CN1'||!Object.hasOwn(this.MODES,p[1])||!Object.hasOwn(this.SHAPES,p[2])||!/^[0-9a-f]{6}$/.test(colour)||!n.every((v,i)=>/^\d{1,3}$/.test(v)&&+v>=this.NUMS[i][1]&&+v<=this.NUMS[i][2]))return false;
   SAVE.crossMode=this.MODES[p[1]];SAVE.crossShape=this.SHAPES[p[2]];this.NUMS.forEach(([k],i)=>SAVE[k]=typeof DEFAULTS[k]==='boolean'?n[i]==='1':+n[i]);SAVE.crossColor='#'+colour;return true},
  // ---- the Settings tab: preview, own colour and the code ----
- preview(panel,el){const row=el('div','','crossview'),views=[['Still',false,.007],['Running and firing',false,.06],['Shotgun',true,.052]].map(([name,shotgun,live])=>{const box=el('figure'),x=el('div');box.append(x,el('figcaption',name));row.append(box);return()=>this.draw(x,shotgun,live,shotgun?.052:.007)});
+ preview(panel,el){const row=el('div','','crossview'),views=[['Still',false,2],['Running and firing',false,16],['Shotgun',true,20]].map(([name,shotgun,live])=>{const box=el('figure'),x=el('div');box.append(x,el('figcaption',name));row.append(box);return()=>this.draw(x,shotgun,live,shotgun?20:.007)});
   const paint=()=>views.forEach(f=>f());paint();panel.append(row);panel.addEventListener('input',paint)},
  colour(panel,el,page){const d=el('div','','set'),i=el('input');i.type='color';i.value=SAVE.crossColor;i.setAttribute('aria-label','Own crosshair color');i.oninput=()=>SAVE.crossColor=i.value;i.onchange=()=>{page.changed('crossColor');page.open()};d.append(el('span','Own color','lab'),i);panel.append(d)},
  share(panel,el,page){const mine=el('input','','code'),theirs=el('input','','code'),msg=el('p','','note'),row=el('div','','row'),press=(label,fn)=>{const b=el('button',label);b.onclick=fn;row.append(b)};msg.setAttribute('aria-live','polite');

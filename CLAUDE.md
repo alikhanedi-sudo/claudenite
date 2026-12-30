@@ -9,6 +9,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 ## Map (js/)
 - Core: data, save, combat (actors, movement, damage, loot, build), match, main (input, loop), ui, settings
 - World: world, mapdata, island, places, spawn, scenery, nature, doors, stops, zipline, storm, supply, plane
+- gunplay: every gun's numbers (`GUNS`: damage, rate, spread, recoil, recovery, falloff, penetration) and the maths of a shot (`Gunplay.cone/aimed/shot/fade`; wallbangs only in Bomb Defusal, through wood and glass). Change numbers only there; the crosshair draws `Gunplay.cone` in real pixels
 - cars (civilian cars parked along roads in Battle Royale and Zero Build, and in Creative; 60 km/h): a car is one World box marked `car`, so it blocks and takes hits; `Cars.step` moves it, `Cars.draw` shows it. Bots do not drive
 - cardata (generated: hatch, sedan, suv made in Blender by dev/blender/cars.py, which also sets each seat; edit that, not the data): PBR, drawn with their own reflection map and sRGB output (`Cars.material`), a merged light version past 35 m
 - storm: red. Besides the closing circle, a round one circles inside it (`Storm.roam`, 10 m/s); ask `Storm.caught(x,z)`, not the distance. `Air.red` reddens the whole world while it is up (set in sky.js)
@@ -68,7 +69,7 @@ architect (Opus): only for design across many systems or a problem Sonnet failed
 - A new gun needs a hand pose in Grip.HOLDS (guns.js) and a row in FEEL (viewmotion.js); without them it borrows its `kin`'s.
 - First person has no separate arms or scene: `Body.pose` (fpbody.js) takes the gun's place in front of the eyes from `Rig.view`, builds the real skeleton up to it, and `Holds.solve` puts the hands on. An arm out of reach is not stretched far: the shoulders lean in, then the gun comes closer.
 - First person weapon motion is drawing only and goes in viewmotion.js, on its springs: never into aim, bullets or input.
-- Recoil is `Recoil` in combat.js: spray patterns (SPRAY) bend the shot (`aimDir`), the camera shows part of it, the gun all of it (`gunUp`, `gunSide`); it never touches G.pitch or G.yaw.
+- Recoil is `Recoil` in combat.js: spray patterns (`spray`/`recoil` in gunplay.js) bend the shot (`aimDir`), the camera shows part of it, the gun all of it (`gunUp`, `gunSide`); it never touches G.pitch or G.yaw.
 - Pickaxe swing: four poses per view in `Rig.TOOL` (rig.js), right hand up the handle; the hit lands `Rig.STRIKE` seconds after the press (`strike` in combat.js). The knife has its own poses, timing (`beat`) and second cut (`view2`, `body2`, taking turns) in bomb.js, and its own grip (`HOLDS.knife`, edge away from the wrist).
 - Bodies in Bomb Defusal: `Ragdoll` (ragdoll.js), 13 points and sticks, looks only; `Bomb.update` steps it, View poses it. Loot with `flat` lies on the ground instead of hovering. `Bomb.slot` decides where a picked up item goes.
 - Inspecting (Bomb Defusal only, `App.inspect`): poses are `ACTION.look` in action.js, the clock and what ends it are in `Anim.step`.

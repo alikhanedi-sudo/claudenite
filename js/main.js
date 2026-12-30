@@ -95,7 +95,9 @@ const App={move:null,look:null,fire:false,pressed:false,jumpQ:false,jumpHeld:fal
   // Auto shoot: after a short beat on target, pull the trigger. Never for rockets, grenades or the pickaxe.
   const w=spec(me);this.lockT=SAVE.auto&&!PC.on&&this.onTarget?(this.lockT||0)+dt:0;const auto=this.lockT>.15;if(auto)this.pressed=true;
   const firing=pressingFire||auto;
-  if(firing&&w&&!me.st&&!Builds.aimed()&&(w.auto||w.melee||this.pressed)){attack(me,this.aimDir());this.pressed=false}},
+  if((firing||this.pressed)&&w&&!me.st&&!Builds.aimed()&&(w.auto||w.melee||this.pressed))attack(me,this.aimDir());
+  // A tap a moment before the gun is ready still counts.
+  if(!(me.cd>0&&me.cd<=.1))this.pressed=false},
  // Bullets leave the eye and go where the crosshair points, plus wherever the spray has climbed to (see Recoil).
  aimDir(){const me=G.me,d=dirOf(G.yaw+Recoil.side,clamp(G.pitch+Recoil.up,-1.3,1.3)),c=View.cam.position,o={x:me.x,y:me.y+eye(me),z:me.z};
   const skip=Math.max(0,(o.x-c.x)*d.x+(o.y-c.y)*d.y+(o.z-c.z)*d.z),s={x:c.x+d.x*skip,y:c.y+d.y*skip,z:c.z+d.z*skip},h=trace(s,d,300,me),t={x:s.x+d.x*h.t-o.x,y:s.y+d.y*h.t-o.y,z:s.z+d.z*h.t-o.z},l=Math.hypot(t.x,t.y,t.z)||1;
