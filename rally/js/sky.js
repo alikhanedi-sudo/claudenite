@@ -61,11 +61,14 @@ void main(){vec2 q=(u-.5)/.49;float r=length(q);if(r>1.01){gl_FragColor=vec4(0.)
  paint(all){const M=this.maps,S=M[0].width;if(!this.job){this.aim();this.job={i:0,n:all?16:this.slices()}}const n=this.job.n;const r=this.ren,sh=r.shadowMap.enabled;r.shadowMap.enabled=false;
   do{const k=this.job.i++,y0=Math.floor(S*k/n),y1=Math.floor(S*(k+1)/n);M[2].scissor.set(0,y0,S,y1-y0);this.draw(this.cloud,M[2])}while(all&&this.job.i<n);r.shadowMap.enabled=sh;
   if(this.job.i>=n){const[a,b,c]=M;this.maps=[b,c,a];this.job=null;this.melt=0;if(all&&this.fresh){this.fresh=false;this.paint(true)}}},
- HOURS:{hor:'#f6c08e',mid:'#86a6d4',zen:'#2f62b0',sun:'#ffc486'},STORM:{hor:'#a98f80',mid:'#5a6472',zen:'#2b3644',sun:'#f2b684'},
- init(ren,n2,dir,quality){this.ren=ren;this.n2=n2;this.time=2600;this.sunD=dir;this.quality=quality;const c=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,new THREE.Color(v)]));this.A=c(this.HOURS);this.B=c(this.STORM);this.hor=this.A.hor.clone();this.mid=this.A.mid.clone();this.zen=this.A.zen.clone();this.sunC=this.A.sun.clone();this.tint();
-  const m=this.dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{hor:{value:this.hor},zen:{value:this.zen},mid:{value:this.mid},sunC:{value:this.sunC},sunD:{value:dir},n:{value:n2},t:{value:0},hdr:{value:1},ground:{value:0},peaks:{value:1},A:{value:null},B:{value:null},f:{value:0},s:{value:0},vol:{value:1},flash:{value:new THREE.Vector4()},hazeTone:{value:new THREE.Vector4()}},
+ // The hours a day runs through, in order. power: how strong the sun (or the moon) is; day: how light it is; expo: how far the eye opens.
+ HOURS:[{id:'golden',hor:'#f6c08e',mid:'#86a6d4',zen:'#2f62b0',sun:'#ffc486',power:1,day:1,expo:1},{id:'sunset',hor:'#ff7d4e',mid:'#a8628c',zen:'#2c3672',sun:'#ff8440',power:.7,day:.75,expo:1},
+  {id:'blue',hor:'#6f86c2',mid:'#33508e',zen:'#0f1f52',sun:'#8aa4e6',power:.24,day:.34,expo:1.05},{id:'night',hor:'#141f3c',mid:'#090f26',zen:'#02040f',sun:'#8098c8',power:.1,day:.1,expo:1.15},
+  {id:'dawn',hor:'#f6b4aa',mid:'#96a2ce',zen:'#3a5a9c',sun:'#ffbe9c',power:.65,day:.8,expo:.88},{id:'day',hor:'#cfe3f4',mid:'#7fb0e4',zen:'#245fc4',sun:'#fff1da',power:.95,day:1,expo:.8}],STORM:{hor:'#a98f80',mid:'#5a6472',zen:'#2b3644',sun:'#f2b684'},
+ init(ren,n2,dir,quality){this.ren=ren;this.n2=n2;this.time=2600;this.sunD=dir;this.quality=quality;const c=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,new THREE.Color(v)]));this.C=this.HOURS.map(h=>c({hor:h.hor,mid:h.mid,zen:h.zen,sun:h.sun}));this.B=c(this.STORM);this.hor=new THREE.Color();this.mid=new THREE.Color();this.zen=new THREE.Color();this.sunC=new THREE.Color();this.hour=0;this.tint();
+  const m=this.dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{hor:{value:this.hor},zen:{value:this.zen},mid:{value:this.mid},sunC:{value:this.sunC},sunD:{value:dir},n:{value:n2},t:{value:0},hdr:{value:1},ground:{value:0},peaks:{value:1},A:{value:null},B:{value:null},f:{value:0},s:{value:0},vol:{value:1},day:{value:1},flash:{value:new THREE.Vector4()},hazeTone:{value:new THREE.Vector4()}},
    vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w*.99999;}',
-   fragmentShader:`varying vec3 d;uniform vec3 hor,mid,zen,sunC,sunD;uniform sampler2D n,A,B;uniform float hdr,ground,t,peaks,f,s,vol;uniform vec4 flash,hazeTone;
+   fragmentShader:`varying vec3 d;uniform vec3 hor,mid,zen,sunC,sunD;uniform sampler2D n,A,B;uniform float hdr,ground,t,peaks,f,s,vol,day;uniform vec4 flash,hazeTone;
 `+this.MAP+`void main(){vec3 v=normalize(d);float up=max(v.y,0.),q=max(dot(v,sunD),0.);
  vec3 c=mix(mix(hor,mid,smoothstep(0.,.36,up)),zen,smoothstep(.16,.92,up));
  // light scattered round the sun, wide and warm near the horizon
@@ -73,21 +76,25 @@ void main(){vec2 q=(u-.5)/.49;float r=length(q);if(r>1.01){gl_FragColor=vec4(0.)
  // high streaks of ice cloud, combed out by the wind
  vec2 p=v.xz/(max(v.y,0.)+.22);p=mat2(.88,.47,-.47,.88)*p;p.y+=(texture2D(n,p*.045).r-.5)*1.1;
  float w=texture2D(n,vec2(p.x*.035+t*.0006,p.y*.21)).r*.55+texture2D(n,vec2(p.x*.09-t*.0008,p.y*.66+.2)).r*.45,g=texture2D(n,p*.028+.6).r;
- c=mix(c,mix(vec3(1.),sunC,.35),smoothstep(.40,.64,w)*smoothstep(.30,.50,g)*smoothstep(.02,.16,v.y)*.8*(1.-smoothstep(.25,.7,s)));
+ c=mix(c,mix(vec3(1.),sunC,.35)*day,smoothstep(.40,.64,w)*smoothstep(.30,.50,g)*smoothstep(.02,.16,v.y)*.8*(1.-smoothstep(.25,.7,s)));
  float disc=smoothstep(.99915,.99965,q)*1.6+pow(q,900.)*1.1+pow(q,140.)*.40;vec4 k=vec4(0.);
  if(vol>.5){vec2 m=onMap(v);vec2 e=texture2D(n,v.xz/(max(v.y,0.)+.3)*.35+t*.002).gb-.5;m+=e*.0055*smoothstep(0.,.2,v.y);k=mix(texture2D(A,m),texture2D(B,m),f);
   // crisp the edges a little; the map itself is soft
   float a=smoothstep(.02,.94,k.a);k.rgb*=a/max(k.a,.001);k.a=a;
   float l=pow(max(dot(v,flash.xyz),0.),3.)*flash.w;k.rgb+=vec3(.78,.84,1.)*l*k.a*(.35+.9*k.a);}
+ // stars come out as the light goes
+ if(day<.45&&v.y>0.){vec3 g=v*170.,id=floor(g);float h=fract(sin(dot(id,vec3(12.99,78.23,37.72)))*43758.55);c+=vec3(.85,.9,1.)*step(.985,h)*smoothstep(.45,.05,length(fract(g)-.5))*smoothstep(.45,.12,day)*smoothstep(0.,.2,v.y)*(.4+.6*fract(h*71.));}
  c+=sunC*disc*(1.-k.a)*(1.-.5*s);c=c*(1.-k.a)+k.rgb;
  if(peaks>.5&&v.y<.2){float az=atan(v.z,v.x)/6.2831853,warm=pow(q,4.)*.3;
   for(int i=0;i<2;i++){float o=float(i),h=texture2D(n,vec2(az*(3.-o)+o*.37,.31+o*.4)).a*.55+texture2D(n,vec2(az*(9.-o*2.),.7+o*.13)).a*.2;h=max(0.,h-.34)*(.34-o*.13)+.004;
    float in_=smoothstep(h+.0016,h-.0016,v.y),snow=smoothstep(.055,.085,v.y+texture2D(n,vec2(az*31.,v.y*9.)).r*.03-.015);
-   vec3 rock=mix(mix(mid*.62,hor,.45-o*.12),mix(hor,vec3(1.),.4),snow*.5*(1.-s*.6));rock=mix(rock,mix(hor,sunC,.6),warm*(1.-s));c=mix(c,mix(hor,rock,smoothstep(-.01,.07,v.y)*(.85-.45*s)+.08),in_);}}
- if(ground>.5)c=mix(c,vec3(.62,.64,.70)*mix(1.,.8,s),smoothstep(0.,-.05,v.y));c=pow(max(c,0.),vec3(2.2))*1.25;if(hdr>.5){float l=dot(c,vec3(.3,.6,.1));c*=1.+1.1*smoothstep(.55,1.5,l);c+=pow(sunC,vec3(2.2))*(smoothstep(.99930,.99970,q)*70.+pow(q,1400.)*7.)*(1.-k.a)*(1.-.8*s)*step(0.,v.y);}gl_FragColor=vec4(ground>.5?min(c,vec3(hdr>.5?24.:3.)):c,1.);
+   vec3 rock=mix(mix(mid*.62,hor,.45-o*.12),mix(hor,vec3(1.),.4*day),snow*.5*(1.-s*.6));rock=mix(rock,mix(hor,sunC,.6),warm*(1.-s));c=mix(c,mix(hor,rock,smoothstep(-.01,.07,v.y)*(.85-.45*s)+.08),in_);}}
+ if(ground>.5)c=mix(c,vec3(.62,.64,.70)*mix(1.,.8,s)*day,smoothstep(0.,-.05,v.y));c=pow(max(c,0.),vec3(2.2))*1.25;if(hdr>.5){float l=dot(c,vec3(.3,.6,.1));c*=1.+1.1*smoothstep(.55,1.5,l);c+=pow(sunC,vec3(2.2))*(smoothstep(.99930,.99970,q)*70.+pow(q,1400.)*7.)*day*day*(1.-k.a)*(1.-.8*s)*step(0.,v.y);}gl_FragColor=vec4(ground>.5?min(c,vec3(hdr>.5?24.:3.)):c,1.);
 #include <encodings_fragment>
 }`}));m.frustumCulled=false;m.renderOrder=-10;return m},
- tint(){const k=smooth(.08,.95,this.stage);for(const[c,n]of[['hor','hor'],['mid','mid'],['zen','zen'],['sunC','sun']])this[c].copy(this.A[n]).lerp(this.B[n],k*(c==='sunC'?.6:1))},
+ tint(){const k=smooth(.08,.95,this.stage),n=this.HOURS.length,h=((this.hour%n)+n)%n,i=Math.floor(h),j=(i+1)%n,f=h-i,A=this.HOURS[i],B=this.HOURS[j];for(const q of['power','day','expo'])this[q]=lerp(A[q],B[q],f);
+  for(const[c,m]of[['hor','hor'],['mid','mid'],['zen','zen'],['sunC','sun']]){const s=this.tmp||(this.tmp=new THREE.Color()),w=c==='sunC'?k*.6:k;this[c].copy(this.C[i][m]).lerp(this.C[j][m],f);s.copy(this.B[m]).multiplyScalar(this.day);this[c].lerp(s,w)}// moonlight is a fraction of sunlight, in the clouds and the haze as much as on the ground
+  this.sunC.multiplyScalar(lerp(.2,1,smooth(.1,.8,this.day)));if(this.dome)this.dome.material.uniforms.day.value=this.day},
  setQuality(q){this.quality=q;this.dome.material.uniforms.vol.value=q?1:0;if(q)this.start()},
  frame(dt){this.time+=dt;this.tint();const u=this.dome.material.uniforms;u.t.value=this.time;u.s.value=this.stage;if(!this.quality)return;this.paint(this.fresh);this.melt=Math.min(1,this.melt+1/this.slices());u.A.value=this.maps[0].texture;u.B.value=this.maps[1].texture;u.f.value=this.melt}
 };

@@ -1,25 +1,40 @@
 'use strict';
 // Infinite road. Track space: s = distance along (-z), u = sideways offset from the centre line.
 const HALF=5.4,WATER=-.085,LEN=32,COUNT=14,TREES=44;
-const roadX=s=>22*Math.sin(s*.0043)+14*Math.sin(s*.011)+7*Math.sin(s*.027+1.3)-6.7;
+// Switchbacks: two stretches of every lap where the road swings from side to side too sharply to steer round at speed; smooth banked
+// walls carry the car through (see twist in height() and drive()). They end on whole swings, so the road joins up.
+const TWIST=[900,4470],TLEN=480,SWING=120,AMP=30;
+const twist=s=>{const q=((s%5400)+5400)%5400;for(const a of TWIST)if(q>a&&q<a+TLEN)return{e:smooth(a,a+50,q)*smooth(a+TLEN,a+TLEN-50,q),p:(q-a)/SWING*Math.PI*2};return null};
+const bend=s=>{const t=twist(s);return t?AMP*t.e*Math.sin(t.p):0};
+const roadX=s=>22*Math.sin(s*.0043)+14*Math.sin(s*.011)+7*Math.sin(s*.027+1.3)-6.7+bend(s);
+// Across the road is measured square to it (u). Where it runs at a slant that is wider along x, k times; the far country is only pushed out.
+let ks=NaN,kv=1;const slant=s=>{if(s!==ks){ks=s;kv=Math.hypot(1,bend(s+.5)-bend(s-.5))}return kv};
+const atX=(u,s)=>roadX(s)+u+(slant(s)-1)*clamp(u,-14,14),atU=(x,s)=>{const d=x-roadX(s),k=slant(s);return Math.abs(d)<14*k?d/k:d-Math.sign(d)*14*(k-1)};
 // A railway crosses the road about every 1.2 km, wherever the road happens to run straightest.
 const LIP=-6.5,jumps={},CYC=5400,WIN=[[540,640],[1610,1760],[3990,4150]];
 // The stage repeats every 5.4 km: woods, a rocky pass, woods, the highway, woods, old concrete, woods.
 const HWY=[1900,3700],hwy=s=>{const c=Math.floor((s-1000)/CYC)*CYC;return[c+HWY[0],c+HWY[1]]};
-let zs=NaN,zv=null;function zone(s){if(s===zs)return zv;const q=((s%CYC)+CYC)%CYC,k=(a,b)=>smooth(a-22,a+22,q)*smooth(b+22,b-22,q),r=k(820,1450),h=k(...HWY),c=k(4400,5020);zs=s;return zv={r,h,c,p:Math.max(h,c)}}
+let zs=NaN,zv=null;function zone(s){if(s===zs)return zv;const q=((s%CYC)+CYC)%CYC,k=(a,b)=>smooth(a-22,a+22,q)*smooth(b+22,b-22,q),r=k(820,1450),h=k(...HWY),c=k(4400,5020);zs=s;zv={r,h,c,p:Math.max(h,c),t:twist(s)?.e||0};zv.r*=1-zv.t;zv.p=Math.max(zv.p,zv.t);return zv}
 function jumpAt(n){if(n<0)return -1e6;if(jumps[n])return jumps[n];const c=Math.floor(n/3)*CYC,[x,y]=WIN[n%3];let b=0,w=1e9;for(let s=c+x;s<c+y;s+=5){let e=0;for(let d=-50;d<=60;d+=10)e+=Math.abs(roadX(s+d+1)-roadX(s+d-1));if(e<w){w=e;b=s}}return jumps[n]=b}
+// Ravines: the road climbs onto a shelf, a ramp throws the car over a river gorge, and it comes down again on the far side.
+const GORGE=[360,5220],SHELF=8,RLIP=-8,gorge=s=>{const c=Math.round(s/CYC-.5)*CYC;let b=-1e6;for(const n of[-CYC,0,CYC])for(const g of GORGE){const r=c+n+g;if(r>0&&Math.abs(r-s)<Math.abs(b-s))b=r}return b};
 const jn={};function jumpNear(s){const k=Math.floor(s/16);if(jn[k])return jn[k];const c=Math.max(0,Math.floor(s/CYC)*3);let b=jumpAt(c);for(let n=Math.max(0,c-1);n<c+4;n++)if(Math.abs(jumpAt(n)-s)<Math.abs(b-s))b=jumpAt(n);return jn[k]=b}
 const rampH=d=>d<LIP?(d<-48?0:4.7*Math.pow((d+48)/(48+LIP),1.7)):d>7?3.7*smooth(66,7,d):0;
 // Displacement: ruts, gravel, snow banks, drifts and frozen lakes are real geometry.
-function height(u,s){const a=Math.abs(u),z=zone(s),p=z.p,b=Math.max(0,a-z.h*3.9),n=vnoise(u*1.7,s*1.7,3),m=vnoise(u*.3,s*.12,7);
+// What the car is coming up to: the train or a gorge, where its ramp ends, and where it may come down.
+const leap=s=>{const j=jumpNear(s),g=gorge(s);return Math.abs(g-s)<Math.abs(j-s)?{J:g,lip:RLIP,land:8.5,gorge:true}:{J:j,lip:LIP,land:7}};
+function height(u,s){let h=ground(u,s);const d=s-gorge(s),ad=Math.abs(d);if(ad>100)return h;const a=Math.abs(u),flat=smooth(100,70,ad);
+ h=lerp(h,.02,flat*smooth(14,7,a))+SHELF*smooth(95,42,ad);if(d<RLIP+.6)h+=1.7*smooth(-30,RLIP,d)**2;
+ return lerp(h,-.9,smooth(8.6,7.4,ad)*smooth(90,60,a))}
+function ground(u,s){const a=Math.abs(u),z=zone(s),p=z.p,b=Math.max(0,a-z.h*3.9),n=vnoise(u*1.7,s*1.7,3),m=vnoise(u*.3,s*.12,7);
  let h=((n-.5)*.05+(vnoise(u*5,s*5,4)-.5)*.018)*(1-p);
  const rut=Math.exp(-(((a-1.35)/.5)**2));h-=rut*(.075+smooth(.55,.72,m)*.11)*(1-p)*(1-z.r*.75);h+=Math.exp(-((u/.6)**2))*.025*(1-p);
  h-=smooth(.66,.8,vnoise(u*.22+9,s*.06,8))*.07*smooth(5,3.5,a)*(1-p);
  if(z.r>0){h+=z.r*((vnoise(u*.9,s*.9,31)-.5)*.17+(vnoise(u*2.7,s*2.7,32)-.5)*.08);h+=z.r*smooth(9.2,13.5,a)*(2.2+vnoise(s*.045,u>0?2:8,33)*7+(vnoise(u*.45,s*.4,34)-.3)*3.2+Math.floor(vnoise(u*.2,s*.16,35)*5)*.7)}
  h+=p*.07*smooth(5.7,5.1,b);
- h+=Math.exp(-(((b-7.1)/1.15)**2))*(.45+vnoise(s*.22,u>0?3:9,12)*.6)*(1-z.r*.7)*(1-z.h*.45);
+ h+=Math.exp(-(((b-7.1)/1.15)**2))*(.45+vnoise(s*.22,u>0?3:9,12)*.6)*(1-z.r*.7)*(1-z.h*.45)*(1-z.t);
  const far=smooth(9,24,b);h+=far*(vnoise(u*.07,s*.035,13)*3.4-.9)+smooth(30,110,a)*vnoise(u*.025,s*.014,14)*15;
- const lake=smooth(.56,.68,vnoise(s*.011,u>0?1.5:6.5,15))*smooth(9.5,13,a)*smooth(42,30,a)*(1-z.r)*(1-z.h),d=s-jumpNear(s),ad=Math.abs(d);if(ad>90)return lerp(h,-.7,lake);
+ const lake=smooth(.56,.68,vnoise(s*.011,u>0?1.5:6.5,15))*smooth(9.5,13,a)*smooth(42,30,a)*(1-z.r)*(1-z.h)*(1-z.t),d=s-jumpNear(s),ad=Math.abs(d);if(z.t>0)h=lerp(h,h*smooth(7,5,a)+6*clamp((a-5.2)/4.6,0,1)**2,z.t*smooth(34,16,a));if(ad>90)return lerp(h,-.7,lake);
  h=lerp(h,-.7,lake*smooth(66,90,ad));h=lerp(h,.02,smooth(10,6.9,ad));return h+rampH(d)*smooth(12.5,8.4,a)}
 const World={chunks:[],
  columns(){const c=[];for(let u=-9;u<9.01;u+=.25)c.push(u);let u=9,d=.6;while(u<125){u+=d;d*=1.22;c.push(Math.min(u,125));c.unshift(-Math.min(u,125))}return c},
@@ -40,19 +55,19 @@ const World={chunks:[],
  // A piece of road is worked out a few rows per picture, so driving never hitches.
  heights(c,rows){const U=this.U,nu=U.length,j=this.job,d=LEN/64;for(;rows>0&&j.r<67;rows--,j.r++){const s=j.i*LEN+(j.r-1)*d,o=j.r*nu;for(let q=0;q<nu;q++)this.H[o+q]=height(U[q],s)}if(j.r>=67){this.job=null;this.build(c,j.i)}},
  build(c,i){const U=this.U,H=this.H,nu=U.length,ns=65,A=c.geo.attributes,P=A.position.array,N=A.normal.array,V=A.uv.array,W=A.snow.array,Q=A.zn.array,K=A.trk.array,s0=i*LEN,ds=LEN/64;
-  for(let r=0;r<ns;r++){const s=s0+r*ds,z=zone(s),cx=roadX(s),dc=roadX(s+.5)-roadX(s-.5),o=(r+1)*nu;
-   for(let q=0;q<nu;q++){const u=U[q],k=r*nu+q,x=cx+u,q0=Math.max(0,q-1),q1=Math.min(nu-1,q+1),hu=(H[o+q1]-H[o+q0])/(U[q1]-U[q0]),hs=(H[o+q+nu]-H[o+q-nu])/(2*ds);
-    P[k*3]=x;P[k*3+1]=H[o+q];P[k*3+2]=-s;const gs=hs-hu*dc,l=Math.hypot(hu,1,gs);N[k*3]=-hu/l;N[k*3+1]=1/l;N[k*3+2]=gs/l;V[k*2]=x*.22;V[k*2+1]=s*.22;const a=Math.abs(u);
-    const b=Math.max(0,a-z.h*3.9),st=1/l;K[k*2]=u;K[k*2+1]=s;Q[k*3]=z.r;Q[k*3+1]=z.p*smooth(5.35,5.15,b);Q[k*3+2]=z.h;
+  for(let r=0;r<ns;r++){const s=s0+r*ds,z=zone(s),k2=slant(s),gd=Math.abs(s-gorge(s)),dc=roadX(s+.5)-roadX(s-.5),o=(r+1)*nu;
+   for(let q=0;q<nu;q++){const u=U[q],k=r*nu+q,x=atX(u,s),q0=Math.max(0,q-1),q1=Math.min(nu-1,q+1),hu=(H[o+q1]-H[o+q0])/(U[q1]-U[q0])/(Math.abs(u)<14?k2:1),hs=(H[o+q+nu]-H[o+q-nu])/(2*ds);
+    P[k*3]=x;P[k*3+1]=H[o+q];P[k*3+2]=-s;const gs=hs-hu*dc,l=Math.hypot(hu,1,gs);N[k*3]=-hu/l;N[k*3+1]=1/l;N[k*3+2]=gs/l;V[k*2]=x*.22;V[k*2+1]=(s+(gd<9.5&&H[o+q]<SHELF-.6?H[o+q]*1.6:0))*.22;const a=Math.abs(u);
+    const b=Math.max(0,a-z.h*3.9),st=1/l;K[k*2]=u;K[k*2+1]=s;Q[k*3]=z.r;Q[k*3+1]=z.p*Math.max(smooth(5.35,5.15,b),z.t*smooth(10,9.6,a));Q[k*3+2]=z.h;
     let w=a>13?1:clamp(smooth(3.9,6.3,b-z.p*.9+(vnoise(u*.8,s*.25,21)-.5)*(2.4-z.p*1.2))+smooth(.62,.8,vnoise(u*.5,s*.11,22))*.55*(1-Math.exp(-(((a-1.35)/.7)**2)))*(1-z.h*.85)*(1-z.r*.5)+Math.exp(-((u/.55)**2))*.45*vnoise(1,s*.3,23)*1.6*(1-z.p)*(1-z.r*.6),0,1);
-    if(z.r>0)w*=1-z.r*clamp((.93-st)*3.2+(a<9?.25:0),0,1);W[k]=w}}
+    if(z.r>0)w*=1-z.r*clamp((.93-st)*3.2+(a<9?.25:0),0,1);if(z.t>0&&a<10)w*=1-z.t;if(gd<9.5&&H[o+q]<SHELF-.6){w*=.15;Q[k*3]=1;Q[k*3+1]=0}W[k]=w}}
   for(const k in A)A[k].needsUpdate=true;c.geo.computeBoundingSphere();c.mesh.visible=true;c.i=i;this.plant(c,i)},
  plant(c,i){const R=rng(i*7919+17),o=new THREE.Object3D(),slot=c.slot;
-  const L=[];for(let t=0;t<TREES;t++){const side=t&1?1:-1,u=side*(11.5+R()*R()*58),s=i*LEN+R()*LEN,h=height(u,s),jd=Math.abs(s-jumpNear(s)),r=R(),zz=zone(s),v=r<.52?0:r<.78?1:2,k=.72+R()*.62;if((zz.r>.3&&(R()<.6||Math.abs(u)<17))||(zz.h>.2&&Math.abs(u)<17)||h<WATER||jd<13||(jd<62&&Math.abs(u)<30))continue;
-   o.position.set(roadX(s)+u,h-.05,-s);o.rotation.set((R()-.5)*.07,R()*6.3,(R()-.5)*.07);o.scale.set(k,k*(.88+R()*.26),k);o.updateMatrix();L.push({s,u,v,m:o.matrix.clone()})}Trees.put(slot,L);
-  for(let t=0;t<10;t++){const side=R()<.5?1:-1,s=i*LEN+R()*LEN,z=zone(s),k=Math.abs(s-jumpNear(s))<62||z.h>.1?0:(.25+R()*R()*1.1)*(1+z.r*1.7),u=side*(8.6+R()*14+z.r*k*1.2);o.position.set(roadX(s)+u,height(u,s),-s);o.rotation.set(R(),R()*6,R());o.scale.set(k*1.3,k*.8,k);o.updateMatrix();this.rocks.setMatrixAt(slot*10+t,o.matrix)}
-  for(let t=0;t<16;t++){const side=t&1?1:-1,s=i*LEN+(t>>1)*4+2,on=zone(s).h>.6?1:0,u=side*9.75;o.position.set(roadX(s)+u,height(u,s)-.03,-s);o.rotation.set(0,-Math.atan(roadX(s+.5)-roadX(s-.5)),0);o.scale.set(on*-side,on,on);o.updateMatrix();this.rails.setMatrixAt(slot*16+t,o.matrix);if(t===4){o.scale.setScalar(on);if(i&1)o.rotation.y+=Math.PI;const q=(i&1?1:-1)*10.3;o.position.x=roadX(s)+q;o.updateMatrix();this.lamps.setMatrixAt(slot,o.matrix);this.heads.setMatrixAt(slot,o.matrix)}}
-  for(let t=0;t<4;t++){const side=t&1?1:-1,u=side*6.2,s=i*LEN+(t>>1)*LEN/2+4;o.position.set(roadX(s)+u,height(u,s),-s);o.rotation.set(0,0,0);o.scale.setScalar(Math.abs(s-jumpNear(s))<9||zone(s).h>.1||zone(s).r>.5?0:1);o.updateMatrix();this.posts.setMatrixAt(slot*4+t,o.matrix)}
+  const L=[];for(let t=0;t<TREES;t++){const side=t&1?1:-1,u=side*(11.5+R()*R()*58),s=i*LEN+R()*LEN,h=height(u,s),jd=Math.abs(s-jumpNear(s)),r=R(),zz=zone(s),v=r<.52?0:r<.78?1:2,k=.72+R()*.62;if((zz.t>.2&&Math.abs(u)<17)||Math.abs(s-gorge(s))<15||(zz.r>.3&&(R()<.6||Math.abs(u)<17))||(zz.h>.2&&Math.abs(u)<17)||h<WATER||jd<13||(jd<62&&Math.abs(u)<30))continue;
+   o.position.set(atX(u,s),h-.05,-s);o.rotation.set((R()-.5)*.07,R()*6.3,(R()-.5)*.07);o.scale.set(k,k*(.88+R()*.26),k);o.updateMatrix();L.push({s,u,v,m:o.matrix.clone()})}Trees.put(slot,L);
+  for(let t=0;t<10;t++){const side=R()<.5?1:-1,s=i*LEN+R()*LEN,z=zone(s),k=Math.abs(s-jumpNear(s))<62||z.h>.1||z.t>.1||Math.abs(s-gorge(s))<30?0:(.25+R()*R()*1.1)*(1+z.r*1.7),u=side*(8.6+R()*14+z.r*k*1.2);o.position.set(atX(u,s),height(u,s),-s);o.rotation.set(R(),R()*6,R());o.scale.set(k*1.3,k*.8,k);o.updateMatrix();this.rocks.setMatrixAt(slot*10+t,o.matrix)}
+  for(let t=0;t<16;t++){const side=t&1?1:-1,s=i*LEN+(t>>1)*4+2,on=zone(s).h>.6?1:0,u=side*9.75;o.position.set(atX(u,s),height(u,s)-.03,-s);o.rotation.set(0,-Math.atan(roadX(s+.5)-roadX(s-.5)),0);o.scale.set(on*-side,on,on);o.updateMatrix();this.rails.setMatrixAt(slot*16+t,o.matrix);if(t===4){o.scale.setScalar(on);if(i&1)o.rotation.y+=Math.PI;const q=(i&1?1:-1)*10.3;o.position.x=atX(q,s);o.updateMatrix();this.lamps.setMatrixAt(slot,o.matrix);this.heads.setMatrixAt(slot,o.matrix)}}
+  for(let t=0;t<4;t++){const side=t&1?1:-1,u=side*6.2,s=i*LEN+(t>>1)*LEN/2+4;o.position.set(atX(u,s),height(u,s),-s);o.rotation.set(0,0,0);o.scale.setScalar(Math.abs(s-jumpNear(s))<9||Math.abs(s-gorge(s))<12||zone(s).h>.1||zone(s).r>.5||zone(s).t>.1?0:1);o.updateMatrix();this.posts.setMatrixAt(slot*4+t,o.matrix)}
   this.rails.instanceMatrix.needsUpdate=this.lamps.instanceMatrix.needsUpdate=this.heads.instanceMatrix.needsUpdate=this.rocks.instanceMatrix.needsUpdate=this.posts.instanceMatrix.needsUpdate=true},
  // merge parts into one vertex-coloured geometry
  merge(parts){const p=[],n=[],c=[];for(const[g,col]of parts){const q=g.index?g.toNonIndexed():g,k=new THREE.Color(col||'#fff').convertSRGBToLinear();p.push(...q.attributes.position.array);n.push(...q.attributes.normal.array);if(!col)c.push(...q.attributes.color.array);else for(let i=0;i<q.attributes.position.count;i++)c.push(k.r,k.g,k.b)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g},
