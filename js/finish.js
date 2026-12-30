@@ -38,7 +38,9 @@ float noise3( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 
 `,`
  {
   float near = 1.0 - smoothstep( 0.0008, 0.0028, length( fwidth( vGunP ) ) ), grain = 0.0, smear = noise3( vGunP * vec3( 45.0, 45.0, 22.0 ) ) - 0.5;
-  if ( vSurf.w > 0.75 ) { float ring = noise3( vec3( vGunP.x * 60.0, vGunP.y * 110.0 + smear * 2.0, vGunP.z * 7.0 ) ); grain = ( ring - 0.5 ) * 0.7 + ( near > 0.0 ? ( noise3( vGunP * vec3( 380.0, 460.0, 24.0 ) ) - 0.5 ) * 0.4 * near : 0.0 ); }
+  if ( vSurf.w > 0.75 ) { vec3 w = vec3( vGunP.x, vGunP.y + smear * 0.012, vGunP.z ); // broad figure, then dark growth lines, then open pores
+   float line = noise3( w * vec3( 150.0, 330.0, 5.0 ) ), pore = noise3( w * vec3( 700.0, 1100.0, 30.0 ) );
+   grain = ( noise3( w * vec3( 50.0, 85.0, 4.0 ) ) - 0.5 ) * 0.34 - smoothstep( 0.5, 0.85, line ) * 0.34 + 0.1 - near * smoothstep( 0.62, 0.9, pore ) * 0.3; }
   else if ( near > 0.0 ) grain = near * ( vSurf.w > 0.25 ? ( noise3( vGunP * 780.0 ) - 0.5 ) * 0.24 : ( noise3( vGunP * vec3( 260.0, 520.0, 9.0 ) ) - 0.5 ) * 0.22 );
   diffuseColor.rgb *= 1.0 + grain + smear * 0.16;
   gunRough = clamp( 1.0 + ( smear + grain ) * 0.6, 0.6, 1.4 );

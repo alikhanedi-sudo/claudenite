@@ -145,6 +145,45 @@ def organic(g, part, mat, pts, half, edge=.016, taper=None, tris=900, holes=()):
     g.add(part, bm, mat, soft=True)
 
 
+def loft(g, part, mat, keys, square=2.6, steps=16, groove=0, lip=.0025, flat=0, sides=30):
+    """Turned wood: sections (z, bottom, top, half width) joined by one smooth skin with rounded ends.
+    square: 2 is an ellipse, more is boxier. groove: a hollow along both sides. flat: how much of the bottom is cut level."""
+    if LOD: sides, steps = 10, max(2, steps // 5)
+    keys = sorted(keys)
+
+    def at(z):
+        i = max(0, min(len(keys) - 2, sum(k[0] <= z for k in keys) - 1))
+        a, b = keys[i], keys[i + 1]; h = b[0] - a[0]; t = (z - a[0]) / h; out = []
+        for k in (1, 2, 3):  # monotone cubic: no bulges between the sections
+            d = (b[k] - a[k]) / h
+            def slope(j):
+                if j in (0, len(keys) - 1): return d
+                l, r = ((keys[j + n][k] - keys[j + n - 1][k]) / (keys[j + n][0] - keys[j + n - 1][0]) for n in (0, 1))
+                return 0 if l * r <= 0 else 2 * l * r / (l + r)
+            u, v = slope(i), slope(i + 1)
+            out.append(a[k] + h * (u * t + (3 * d - 2 * u - v) * t * t + (u + v - 2 * d) * t ** 3))
+        return out
+    z0, z1 = keys[0][0], keys[-1][0]
+    rows = [(z0 + (z1 - z0) * i / steps, 0) for i in range(steps + 1)]
+    if not LOD: rows = [(z0, lip), (z0 + lip * .3, lip * .3)] + [(z0 + lip, 0)] + rows[1:-1] + [(z1 - lip, 0), (z1 - lip * .3, lip * .3), (z1, lip)]
+    bm, rings = bmesh.new(), []
+    for z, less in rows:
+        lo, hi, half = at(z); mid, tall, half = (lo + hi) / 2, (hi - lo) / 2 - less, half - less; ring = []
+        run = max(0, min(1, (z - z0) / .03, (z1 - z) / .03)); run *= run * (3 - 2 * run)
+        for i in range(sides):
+            c, d = math.cos(math.tau * i / sides), math.sin(math.tau * i / sides)
+            x, y = math.copysign(abs(c) ** (2 / square), c), math.copysign(abs(d) ** (2 / square), d)
+            x *= 1 - groove * run * math.exp(-(y / .3) ** 2)
+            ring.append(bm.verts.new((x * half, mid + max(y, flat - 1) * tall, z)))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(sides): bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
+    for ring in (rings[0], rings[-1]):
+        mid = bm.verts.new(sum((v.co for v in ring), Vector()) / sides)
+        for i in range(sides): bm.faces.new((ring[i - 1], ring[i], mid))
+    g.add(part, bm, mat)
+
+
 def ramp(z0, a, z1, b):
     """Thickness going from a at z0 to b at z1."""
     return lambda z, y: a + (b - a) * max(0, min(1, (z - z0) / (z1 - z0)))
@@ -471,13 +510,10 @@ def ssg():
 
 def rifle():
     g = Gun()
-    steel, dark, black, bright, wood, wood2, grip = ('metal', '#37383a'), ('metal', '#27282a'), ('metal', '#141516'), ('metal', '#8d9094'), ('wood', '#4b3222'), ('wood', '#332216'), ('matte', '#1b1c1f')
+    steel, dark, black, bright, wood, grip = ('metal', '#37383a'), ('metal', '#27282a'), ('metal', '#141516'), ('metal', '#8d9094'), ('wood', '#5a3a24'), ('matte', '#1b1c1f')
     # grip and guard
     organic(g, 'body', grip, [(.024, .024), (-.038, .024), (-.036, -.014), (-.048, -.056), (-.068, -.102), (-.064, -.11), (-.02, -.12), (-.012, -.112), (0, -.064), (.014, -.022), (.026, .006)], .0168, .014, None, 800)
-    if not LOD:  # moulded checkering
-        for i in range(9): both(lambda e: box(g, 'body', ('matte', '#141516'), e * .0156, -.02 - i * .0085, -.014 - i * .0035, .0007, .0014, .034, 0, .25))
     seam(g, .0191, -.095, .0795, .124, .0795)
-    seam(g, .0236, .214, .0645, .39, .0645, mat=('metal', '#0b0b0c'))
     line(g, 'body', dark, [(.022, .014), (.03, -.027), (.08, -.033), (.094, -.012), (.096, .016)], .0034)
     prism(g, 'body', dark, [(.053, .016), (.061, .016), (.058, .0), (.05, -.016), (.044, -.018), (.047, -.008), (.052, 0)], .0038, .0012)
     # stamped receiver, ribbed dust cover, lever and pins
@@ -495,15 +531,20 @@ def rifle():
     both(lambda e: box(g, 'body', black, e * .0058, .118, .148, .0046, .0095, .008, .001))
     box(g, 'body', black, 0, .117, .188, .012, .004, .05, .001)
     # butt stock and the two handguards
-    organic(g, 'body', wood, [(-.096, .076), (-.096, .026), (-.15, .012), (-.375, -.082), (-.392, -.074), (-.392, .05), (-.376, .058), (-.2, .07)], .0205, .03, ramp(-.38, 1, -.1, .86), 1300)
-    prism(g, 'body', dark, [(-.388, -.084), (-.404, -.078), (-.404, .05), (-.388, .056)], .02, .004)
-    screws(g, dark, .0185, [(-.31, -.01)], .0085)
-    prism(g, 'body', dark, [(-.092, .084), (-.116, .076), (-.116, .026), (-.092, .022)], .0188, .004)
-    organic(g, 'body', wood, [(.21, .03), (.232, .016), (.37, .02), (.394, .036), (.394, .064), (.21, .064)], .0245, .015, ramp(.21, 1, .39, .94), 700)
-    organic(g, 'body', wood, [(.226, .066), (.368, .066), (.36, .104), (.34, .11), (.244, .112), (.23, .104)], .019, .016, None, 500)
-    both(lambda e: prism(g, 'body', wood2, [(.25, .032), (.36, .034), (.36, .047), (.25, .046)], .0012, .0006, e * .0236))
-    both(lambda e: [box(g, 'body', black, e * .0181, .093, z, .0014, .009, .026, .0004) for z in (.268, .318)])
-    for z0, z1, h in ((.196, .214, .025), (.39, .404, .024)): prism(g, 'body', dark, [(z0, .028), (z1, .028), (z1, .084), (z0, .084)], h, .004)
+    STOCK = [(-.392, -.086, .054, .0208), (-.33, -.0625, .0605, .0206), (-.25, -.029, .0675, .0192), (-.17, .003, .0735, .0174), (-.095, .0235, .0775, .0166)]
+    loft(g, 'body', wood, STOCK, 3.2, 18)
+    loft(g, 'body', steel, [(-.4005, -.0885, .0545, .021), (-.391, -.0865, .055, .0214)], 3.2, 2, lip=.002)  # butt plate, its trap, tang and sling loop
+    prism(g, 'body', dark, [(-.4015, -.045), (-.3995, -.045), (-.3995, -.012), (-.4015, -.012)], .0095, .0006)
+    prism(g, 'body', steel, [(-.17, .071), (-.17, .0745), (-.1, .0805), (-.1, .074)], .0088, .0012)
+    for z, y in ((-.152, .0757), (-.127, .0778)): rod(g, 'body', bright, (0, y - .002, z), (0, y + .0009, z), .0036, sides=12)
+    prism(g, 'body', dark, [(-.318, -.0625), (-.268, -.0405), (-.268, -.0355), (-.318, -.0565)], .008, .001)
+    line(g, 'body', dark, [(-.31, -.058), (-.314, -.074), (-.284, -.0605), (-.279, -.045)], .0019)
+    loft(g, 'body', dark, [(-.112, .0165, .0805, .0186), (-.092, .021, .083, .019)], 5, 2, lip=.0015)
+    loft(g, 'body', wood, [(.208, .021, .0655, .0215), (.25, .0145, .0655, .0243), (.31, .013, .0655, .0247), (.36, .018, .0655, .0235), (.394, .0255, .0655, .0212)], 2.9, 16, .11)
+    loft(g, 'body', wood, [(.2215, .0665, .1115, .0178), (.27, .0665, .1135, .0196), (.33, .0665, .1125, .0192), (.3815, .0665, .1095, .0172)], 2.5, 14, 0, flat=.3)
+    tube(g, 'body', black, .206, .4, .0165, .0635, sides=20)  # the liner seen in the split between the guards
+    for z in (.2155, .3845): loft(g, 'body', dark, [(z - .005, .064, .1135, .0192), (z + .005, .064, .1135, .0192)], 2.5, 2, lip=.001, flat=.3)
+    loft(g, 'body', dark, [(.194, .0185, .0665, .0234), (.212, .0185, .0665, .0234)], 3.4, 2, lip=.0012); loft(g, 'body', dark, [(.388, .0215, .0665, .0232), (.404, .0215, .0665, .0232)], 3.4, 2, lip=.0012)
     # barrel, gas tube and block, cleaning rod, front sight and the slant brake
     tube(g, 'body', dark, .37, .45, .0112, .096, .0104)
     prism(g, 'body', dark, [(.424, .048), (.454, .048), (.476, .104), (.446, .11)], .011, .003)
@@ -728,12 +769,12 @@ def fal():
     box(g, 'act', bright, -.0166, .075, .06, .0014, .017, .08, .0003)
     rod(g, 'act', dark, (-.012, .08, .028), (-.036, .08, .028), .0036, sides=10); rod(g, 'act', dark, (-.034, .08, .028), (-.045, .08, .028), .0064, .0058, 14)
     # wooden stock and handguard with three long slots
-    organic(g, 'body', wood, [(-.092, .092), (-.088, .03), (-.12, .022), (-.19, .002), (-.26, -.032), (-.335, -.066), (-.352, .046), (-.31, .055), (-.2, .057), (-.14, .066), (-.108, .086)], .0215, .03, ramp(-.35, 1, -.12, .84), 1400)
-    prism(g, 'body', ('rubber', '#141516'), [(-.33, -.07), (-.342, -.068), (-.364, .046), (-.35, .052)], .0192, .003, round=.004)
+    loft(g, 'body', wood, [(-.343, -.069, .0475, .021), (-.29, -.047, .0555, .0212), (-.23, -.018, .0585, .0204), (-.17, .0075, .0625, .0185), (-.125, .0215, .0755, .0172), (-.09, .0285, .0905, .0172)], 3, 20)
+    prism(g, 'body', ('rubber', '#141516'), [(-.325, -.0725), (-.346, -.071), (-.364, .046), (-.352, .0525), (-.341, .0515)], .0192, .003, round=.004)
     prism(g, 'body', dark, [(-.268, -.034), (-.284, -.042), (-.284, -.05), (-.268, -.042)], .0035, .001)
     lathe(g, 'body', dark, [(.205, .0205), (.222, .0205), (.224, .0185), (.232, .0185), (.234, .022), (.242, .022)], .0665, sides=22)
-    organic(g, 'body', wood, [(.24, .038), (.26, .036), (.49, .04), (.51, .046), (.512, .068), (.47, .073), (.462, .092), (.44, .095), (.24, .097)], .023, .017, ramp(.24, 1, .5, .9), 900)
-    both(lambda e: [prism(g, 'body', ink, [(z, .074), (z + .003, .071), (z + .023, .071), (z + .026, .074), (z + .023, .078), (z + .003, .078)], .0008, .0004, e * .0214) for z in (.348, .388, .426)])
+    loft(g, 'body', wood, [(.24, .0365, .097, .0222), (.3, .0345, .0965, .0228), (.4, .0355, .0955, .022), (.448, .037, .0935, .021), (.47, .038, .0765, .0202), (.512, .042, .069, .0182)], 3.4, 22)
+    both(lambda e: [prism(g, 'body', ink, [(z, .074), (z + .003, .071), (z + .023, .071), (z + .026, .074), (z + .023, .078), (z + .003, .078)], .0012, .0004, e * x) for z, x in ((.348, .0217), (.388, .0213), (.426, .0207))])
     screws(g, bright, .0218, [(.494, .058)], .0055)
     # barrel, gas tube, front sight, flash hider
     tube(g, 'body', dark, .5, .665, .0098, .064, .0092); tube(g, 'body', dark, .455, .53, .0075, .087)
