@@ -57,7 +57,7 @@ function drive(c,dt,inp,top){const sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);let vf=
  // down in the gorge: fetched back to try again with a run at it
  if(L.gorge&&c.y<2&&Math.abs(e)<9){const s=J-60;c.air=false;c.s=s;c.x=roadX(s);c.z=-s;c.u=0;c.y=height(0,s);c.yaw=Math.atan(roadX(s+.5)-roadX(s-.5));c.vx=Math.sin(c.yaw)*18;c.vz=-Math.cos(c.yaw)*18;c.pm=null;if(c===G.cars[G.pick])toast('INTO THE RIVER')}
  c.sv+=((c.air?.07:0)-c.sus)*190*dt-c.sv*13*dt;c.sus=clamp(c.sus+c.sv*dt,-.1,.09);
- const pt=c.air?Math.atan2(c.vy,vf)*.75:Math.atan2((fl+fr-bl-br)/2,2.56),rl=c.air?0:Math.atan2((fl+bl-fr-br)/2,1.6);c.pitch+=(pt-c.pitch)*q;c.roll+=(rl-c.roll)*q;
+ const pt=c.air?Math.atan2(c.vy,vf)*.75:Math.atan2((fl+fr-bl-br)/2,2.56),rl=c.air?0:Math.atan2((fr+br-fl-bl)/2,1.6);c.pitch+=(pt-c.pitch)*q;c.roll+=(rl-c.roll)*q;
  c.lean=(c.lean||0)+((-c.vl*.012-rate*c.speed*.0022)-(c.lean||0))*(1-Math.exp(-dt*6));c.dive=(c.dive||0)+((inp.gas*.022*(1-vf/top)-inp.brake*.035)-(c.dive||0))*(1-Math.exp(-dt*6));
  c.root.position.set(c.x,c.y,c.z);c.root.rotation.set(c.pitch,-c.yaw,-c.roll*-1,'YXZ');c.body.rotation.set(c.dive,0,clamp(c.lean,-.09,.09));c.body.position.y=.03+c.sus+Math.sin(c.s*2.1)*.006*Math.min(1,c.speed/20);
  c.spin-=vf*dt/.355;c.wheels.forEach(w=>w.rotation.x=c.spin);c.steer.forEach(p=>p.rotation.y=-c.steerV*.42);
