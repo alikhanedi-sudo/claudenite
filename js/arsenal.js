@@ -7,7 +7,7 @@ Object.assign(WEAPONS,{
  // the light bolt rifle: in every mode, and softer in Bomb Defusal's body-part table
  ssg:{n:'SSG 08',kin:'sniper',ammo:'heavy',len:1.35,scope:true,snd:[1100,.45,.5]}});
 for(const t of['grab','knob','travel'])Object.assign(ACTION[t],{m4:ACTION[t].rifle,heavysniper:ACTION[t].sniper});
-Object.assign(ACTION.grab,{heavysniper:[0,-.112,.165],ssg:[0,-.07,.142]});Object.assign(ACTION.knob,{heavysniper:[-.068,.031,-.043],ssg:ACTION.knob.sniper});ACTION.travel.ssg=ACTION.travel.sniper;
+Object.assign(ACTION.grab,{heavysniper:[0,-.112,.165],ssg:[0,-.07,.142]});ACTION.travel.m4=.05;Object.assign(ACTION.knob,{m4:[-.021,.0885,-.056],heavysniper:[-.068,.031,-.043],ssg:ACTION.knob.sniper});ACTION.travel.ssg=ACTION.travel.sniper;
 const kin=id=>WEAPONS[id]?.kin||id;
 HANDLING.m4={...HANDLING.rifle,draw:.24,ads:.15,z:.045,up:.07,settle:19,sway:.85};
 HANDLING.heavysniper={...HANDLING.sniper,draw:.46,ads:.28,z:.19,up:.28,settle:5,sway:1.4};

@@ -6,8 +6,10 @@ The game builds most models in code. These are sculpted or baked in Blender and 
 After changing a gun or pickaxe model, run guns.py, bake.py and encode2.py again: a bake that no longer matches is skipped, not broken.
 
 ## Guns
-`smithy.py` holds the tools, `guns1.py`, `guns2.py`, `guns3.py` one function per gun, `forge.py` builds them all and saves guns-out.npz and guns-palette.json. `encode3.py` packs those into js/gundata.js (full for your own hands, lod for other players and guns on the ground).
-Muzzle, sights, grip and moving parts still come from js/guns.js, so keep a new model on the same points.
+`python arms.py` (needs only `pip install bpy`) builds the pistol, USP-S, Deagle, AWP, SSG, AK, UMP, M4, Uzi, FAL and RPG and writes them into js/gundata.js: full for your own hands, lod for other players and guns on the ground. Machined parts are bevelled outlines; stocks and grips (`organic`) are voxel remeshed, smoothed and decimated.
+The other seven guns live only in js/gundata.js; `gunfix.py` reads and writes it, and lists pieces that touch nothing.
+`python gunblend.py out.blend [out.png]` puts every gun in a Blender file to look at, and renders it.
+Muzzle, sights, grip and moving parts still come from js/guns.js, alts.js and arsenal.js, so keep a new model on the same points.
 
 ## Folds in clothes
 `drape.py` sculpts the folds as strokes (plain Python, no Blender needed), `folds.py` packs them into js/foldata.js, js/wardrobe.js puts them on every `cloth()` with a `drape` option.

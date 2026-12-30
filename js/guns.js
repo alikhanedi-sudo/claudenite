@@ -25,7 +25,7 @@ const Guns={
   for(const s of[-1,1])box(b,'matte',K.A,s*.0148,.0395,.03,.0016,.005,.09);
   // A long magazine you can see when it comes out.
   cut(m,'metal',K.steel,[[-.034,.02],[.006,.02],[-.018,-.114],[-.06,-.106]],.02,.003);cut(m,'matte',K.black,[[-.07,-.108],[-.012,-.121],[-.014,-.132],[-.074,-.119]],.031,.004);for(let i=0;i<3;i++)box(m,'matte','#d9a441',-.0102,-.02-i*.024,-.022-i*.006,.001,.004,.004);
-  return{body:b,mag:m,act:a,travel:.036,muzzle:.184,fore:[.012,-.05,.0],sight:.1035}},
+  return{body:b,mag:m,act:a,travel:.036,muzzle:.195,fore:[.012,-.05,.0],sight:.1035}},
  smg(A){const K=this.kit(A),{b,m,a,cut,box,tube}=K,p='#393e45',p2='#2b2f35',hi='#474d55',k=K.black;K.grip('matte',p2);K.guard(.022,.084,.016);
   // polymer lower and the long flat-sided upper
   cut(b,'matte',p2,[[-.085,.012],[.062,.01],[.08,-.014],[.142,-.012],[.152,.04],[.16,.052],[-.085,.052]],.034,.004);cut(b,'matte',p,[[-.11,.048],[.27,.048],[.285,.056],[.285,.105],[.27,.11],[-.1,.11],[-.11,.1]],.04,.006);
@@ -91,7 +91,7 @@ const Guns={
   cut(m,'metal',K.dark,[[.078,.014],[.17,.014],[.172,-.056],[.084,-.06]],.032,.005);cut(m,'matte',K.black,[[.08,-.056],[.175,-.052],[.176,-.066],[.082,-.07]],.036,.004);
   return{body:b,mag:m,act:a,travel:.088,pivot:.074,muzzle:.95,fore:[0,0,.3],sight:.137}}};
 {const old=Models.weapon;Models.weapon=function(id,accent){return!Guns[id]||id==='kit'?old.call(this,id,accent):Guns[id](accent)}}
-View.BORE={pistol:.07,smg:.07,rifle:.058,shotgun:.077,sniper:.07,launcher:.085};
+View.BORE={pistol:.083,smg:.07,rifle:.058,shotgun:.077,sniper:.07,launcher:.085};
 // ---------------------------------------------------------------- hands
 // A hand is modelled closed around an upright rod: x points from the rod to the palm, y is the way the fingers set off, z runs along the rod with the index finger on top.
 // Then it is turned into place: c = middle of the rod, up = along it, palm = the side the palm is on, r = how thick the thing is.

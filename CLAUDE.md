@@ -25,7 +25,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 - Bomb Defusal: bomb.js holds the rest (rules, prices, bot jobs, HUD, shop) and wraps the normal game only while `G.bomb` is set; uniforms are at the end of roster.js (also sold in the shop)
 - Guns: guns, alts, arsenal, carbine, smith, action (moving parts, hand positions), sfx, zoom, cross (crosshair)
 - Hands: grips (where each hand sits on each gun) + handdata (the shapes, full and `lo`), both written by dev/hands: `guns.py`/`fin.py` bend a jointed hand until it meets the gun's surface, `make.py` sculpts and shrinks it, `encode2.py` packs. Change a gun's grip or fore-end: solve that gun again
-- Made in Blender (dev/blender): forged (loads hands and guns), gundata (all 18 guns), baked (light and shadow on guns and pickaxes, the haft)
+- Made in Blender (dev/blender): forged (loads hands and guns), gundata (all 18 guns; arms.py builds eleven of them, edit that and run it; gunfix.py lists loose pieces; gun surfaces are `Finish.gun` in finish.js: steel, polymer, wood), baked (light and shadow on guns and pickaxes, the haft)
 - Skin styles: styles.js. A new skin needs a row in `Styles.ROWS` with the hex colours its model uses; a worn style is the outfit id "skin~choices", so read outfits from other players with `Styles.fit`
 - Characters: models, operators, roster, folk (Kozak and Nokhcho), sculpt, tailor, joints, bend, finish, cloth, cosmetics (also the update log)
 - Clothes: tailor (cut), wardrobe + foldata (folds, soft straps)

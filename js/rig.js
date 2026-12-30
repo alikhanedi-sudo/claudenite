@@ -34,7 +34,7 @@ const Rig={
 
  // ---- first person, in the camera's own space: +z ahead, -x to the right ----
  view(s){const V=this.v,{id}=s,H=handling(id),a=ease(s.aim),free=1-a*.88,small=id==='pistol',item=id==='grenade'||s.heal,melee=id==='pickaxe';
-  let pos=small?[-.14,-.14,.52]:id==='launcher'?[-.26,-.2,.62]:[-.15,-.155,.6],rot=[0,.07,0],two=true;
+  let pos=small?[-.14,-.14,.52]:id==='launcher'?[-.26,-.2,.62]:[-.15,-.155,.6],rot=[0,small?.36:.07,0],two=true;
   if(melee){const[x,y,z,p,w,r]=this.curve('view',s,s.fromV),calm=s.hit>0?.25:1,t=s.t;
    // Low on the right, head up, with a slow drift as the weight shifts from hand to hand.
    pos=[x+Math.sin(t*.9)*.0035*calm,y+Math.sin(t*1.35+.6)*.004*calm,z];rot=[p+Math.sin(t*1.35)*.012*calm,w+Math.sin(t*.9+.4)*.014*calm,r+Math.sin(t*.7)*.018*calm];two=!this.TOOL.one}

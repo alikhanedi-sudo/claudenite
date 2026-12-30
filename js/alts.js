@@ -11,8 +11,8 @@ const ALTS={pistol:'deagle',smg:'uzi',rifle:'fal',shotgun:'doublebarrel',sniper:
 const classOf=id=>WEAPONS[id]?.cls||kin(id);
 for(const id of Object.values(ALTS)){const k=WEAPONS[id].kin;for(const t of['grab','knob','travel'])if(ACTION[t][k])ACTION[t][id]=ACTION[t][k]}
 // the Uzi kept its shape, so it keeps the old hand positions; the Deagle's grip is its own
-Object.assign(ACTION.grab,{uzi:[0,-.12,.132],deagle:[0,-.118,-.012]});ACTION.knob.uzi=[.038,.114,.27];
-ACTION.grab.uzi=[0,-.15,-.058];ACTION.knob.uzi=[.05,.098,.175];ACTION.port={doublebarrel:[.07,.045,.09],m79:[.075,.045,.09]};
+Object.assign(ACTION.grab,{uzi:[0,-.12,.132],deagle:[0,-.118,-.012]});
+ACTION.grab.uzi=[0,-0.16577,-0.03236];ACTION.knob.uzi=[0,.127,.024];ACTION.knob.fal=[-.042,.08,.028];ACTION.port={doublebarrel:[.07,.045,.09],m79:[.075,.045,.09]};
 Object.assign(HANDLING,{deagle:{...HANDLING.pistol,draw:.24,ads:.15,z:.085,up:.5,settle:10,sway:.85},uzi:{...HANDLING.smg,draw:.17,ads:.11,z:.035,up:.06,settle:24},fal:{...HANDLING.rifle,draw:.3,ads:.2,z:.1,up:.2,settle:11,sway:1.15},
  doublebarrel:{...HANDLING.shotgun,cycle:null,z:.16,up:.42,settle:7},svd:{...HANDLING.rifle,draw:.34,ads:.23,z:.11,up:.17,settle:9,sway:1.2},m79:{...HANDLING.shotgun,cycle:null,draw:.34,z:.13,up:.3,settle:7}});
 Object.assign(View.BORE,{deagle:.06,uzi:.07,fal:.064,doublebarrel:.072,svd:.064,m79:.072});Object.assign(Foley.LOUD,{deagle:.82,uzi:.44,fal:.8,doublebarrel:.95,svd:.88,m79:.7});

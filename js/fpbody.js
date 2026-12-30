@@ -53,8 +53,10 @@ const Body={
   View.pose(v,P,dt)}
 };
 {// Closer to the chest than the drawing of the pose itself: an arm is only so long.
- const near={rifle:-.115,shotgun:-.13,sniper:-.1,smg:-.055,pistol:-.045,launcher:-.14};
- const view=Rig.view;Rig.view=function(s){const P=view.call(this,s),k=(near[s.id]||0)*(1-ease(s.aim)*.6),off=.008*(1-ease(s.aim)),d=[-SAVE.vmX*off,SAVE.vmY*off,k+SAVE.vmZ*off];
+ const near={rifle:-.075,shotgun:-.085,sniper:-.055,smg:-.04,pistol:-.11,launcher:-.14},
+  // At the hip a pistol sits out to the right where its side shows, and a scoped gun lower so the glass does not fill the view.
+  place=s=>WEAPONS[s.gun]?.scope?[0,-.035,.03]:s.id==='pistol'?[-.055,.012,0]:[0,0,0];
+ const view=Rig.view;Rig.view=function(s){const P=view.call(this,s),hip=1-ease(s.aim),k=(near[s.id]||0)*(1-ease(s.aim)*.6),off=.008*hip,q=place(s),d=[q[0]*hip-SAVE.vmX*off,q[1]*hip+SAVE.vmY*off,k+q[2]*hip+SAVE.vmZ*off];
   P.gun.pos=this.v.add(P.gun.pos,d);for(const n of['left','right','restL','restR'])P[n]=this.v.add(P[n],d);return P};
  // Your own head is not drawn, but it still throws a shadow.
  View.ownHead=function(v,fp){if(!!v.ghost===fp)return;v.ghost=fp;const g=skin=>this.mats['ghost'+skin]||(this.mats['ghost'+skin]=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,skinning:skin}));v.j.neck.traverse(m=>{if(m.isMesh){if(fp){m.userData.worn=m.material;m.material=g(!!m.isSkinnedMesh)}else m.material=m.userData.worn}})}}

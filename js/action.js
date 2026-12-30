@@ -14,6 +14,8 @@ const ACTION={
   pistol:[[0,0,0,0,0,0,0],[.45,.03,.04,-.06,-.2,1.1,.15],[1.4,.03,.05,-.06,-.35,.9,-.3],[1.95,.07,.04,-.06,-.2,-1.05,-.35],[2.9,.07,.05,-.06,-.35,-.85,.1],[3.4,0,0,0,0,0,0]],
   knife:[[0,0,0,0,0,0,0],[.45,.08,.07,.02,-.3,0,1.2],[1.4,.08,.08,.02,-.4,.15,1.5],[1.9,.08,.08,.02,-.35,-.1,-1.3],[2.8,.08,.09,.02,-.45,.1,-1.6],[3.3,0,0,0,0,0,0]]},
  lookOf:id=>ACTION.look[id==='pickaxe'?'knife':id==='pistol'?'pistol':'gun'],
+ // charging handles that stay forward while the gun fires
+ still:{m4:1,uzi:1},
  travel:{pistol:.036,smg:.055,rifle:.07,sniper:.088}};
 Rig.actions=function(s,pos,rot,h,two){const V=this.v,H=handling(s.id),id=s.id,at=o=>this.at(pos,rot,o);
  if(s.down>0){const d=ease(s.down),far=s.sprung?.8:1;pos[1]-=d*.34*far;pos[2]-=d*.06;rot[0]+=d*1.05*far;rot[2]+=d*(id==='pistol'?-.5:.35)}
@@ -22,7 +24,7 @@ Rig.actions=function(s,pos,rot,h,two){const V=this.v,H=handling(s.id),id=s.id,at
  if(s.toss){const k=s.toss,wind=Math.sin(Math.min(1,k/.35)*Math.PI/2),fly=phaseOf(k,.3,.55),back=phaseOf(k,.6,1);pos[1]+=wind*.2*(1-back);pos[2]+=(-wind*.22+fly*.5)*(1-back);rot[0]+=(-wind*.8+fly*1.9)*(1-back)}
  let magDrop=0,slide=0,magOut=0,back=0,lift=0,rightOn=0,carry=0,lev=null;const belt=()=>V.add(pos,[.2,-.32,-.08]);
  // Pistol slides and rifle bolts jump with each shot.
- if(ACTION.travel[id]&&id!=='sniper')back=clamp(s.recoil*1.5-.25,0,1);
+ if(ACTION.travel[id]&&id!=='sniper'&&!ACTION.still[s.gun])back=clamp(s.recoil*1.5-.25,0,1);
  if(s.reloadW>0){const w=ease(s.reloadW),p=s.reload,style=H.reload;
   if(style==='shell'){rot[0]-=.12*w;rot[2]+=.6*w;pos[1]+=.02*w;const port=at(ACTION.port[s.gun]||[.03,-.075,.075]),feed=p<.55?V.mix(belt(),port,ease(p/.55)):V.mix(port,s.last?h.left:belt(),phaseOf(p,.62,s.last?.84:1));pos[2]-=Math.max(0,1-Math.abs(p-.6)/.1)*.018*w;h.left=V.mix(h.left,feed,w)}
   else if(style==='rocket'){const env=Math.sin(Math.PI*clamp(p,0,1));rot[0]+=.5*env;rot[2]-=.15*env;pos[1]-=.05*env;const nose=at([0,.085,.68]),hand=p<.2?V.mix(h.left,belt(),ease(p/.2)):p<.5?V.mix(belt(),nose,phaseOf(p,.2,.5)):p<.75?nose:V.mix(nose,h.left,phaseOf(p,.75,.95));magOut=p>.08&&p<.45?1:0;magDrop=p>=.45?(1-phaseOf(p,.45,.7))*-.22:0;h.left=V.mix(h.left,hand,w)}
