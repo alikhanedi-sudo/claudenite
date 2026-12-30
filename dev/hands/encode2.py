@@ -1,16 +1,9 @@
 # Packs the new hands into js/handdata.js beside the ones for tools and things, and writes where each sits (js/grips.js).
-import numpy as np,json,base64,re,pickle
+import numpy as np,json,re,pickle
 from guns import A
+from pack import pack
 sol=pickle.load(open('final.pkl','rb'));M={**pickle.load(open('mr.pkl','rb')),**pickle.load(open('ml.pkl','rb'))}
 src='/home/claude/game92/js/handdata.js';js=open(src).read();same=json.loads(re.search(r'same:(\{.*?\})',js).group(1));old=dict(re.findall(r"  (\w+):'([^']*)'",js))
-def pack(P,N,r,t,F):
-    order=F.ravel();_,first=np.unique(order,return_index=True);seq=order[np.sort(first)];new=np.full(len(P),-1);new[seq]=np.arange(len(seq));P,N,r,t=P[seq],N[seq],r[seq],t[seq];v=bytearray();prev=0
-    for i in new[F].ravel():
-        d=int(i)-prev;prev=int(i);z=(d<<1)^(d>>31)
-        while z>127: v.append(z&127|128);z>>=7
-        v.append(z)
-    assert np.abs(P).max()<.2,np.abs(P).max()
-    return base64.b64encode(np.array([len(P),len(F)],'<u2').tobytes()+np.round(P/.2*32767).astype('<i2').tobytes()+np.round(N*127).astype('i1').tobytes()+(r.astype('u1')<<6|np.clip(np.round(t/1.6*63),0,63).astype('u1')).tobytes()+bytes(v)).decode()
 ids=[k[1:] for k in sol if k[0]=='R'];pose={};H={};S={}
 for k in sol:
     s=sol[k];R,p=s['R'],s['p'];x,y,z=R.T;r=.02;c=p-x*(r+.024)+y*.062;f=lambda v,n=5:[round(float(q),n) for q in v]

@@ -80,7 +80,7 @@ const UI={toastT:0,feedList:[],hurtFrom:null,hurtT:0,mapBase:null,acc:0,icons:{}
   // by default: quadrants for shotguns and a tiny cross for the rest. Snipers except the bolt action get none.
   const cross=$('cross'),cls=gun?classOf(it.id):'',bare=cls==='sniper'&&it.id!=='sniper';Cross.draw(cross,cls==='shotgun',px(spread),px(gun?w.spread:.008));
   cross.style.translate=px((me.kickX||0)-Recoil.side).toFixed(1)+'px '+px(me.kick-Recoil.up).toFixed(1)+'px';
-  const scoped=Scope.on(me);$('scope').hidden=!scoped;Zoom.show(scoped);cross.style.display=scoped||bare?'none':'';
+  const scoped=Scope.on(me);$('scope').hidden=!scoped;Zoom.show(scoped);cross.style.display=scoped||bare||gun&&G.aim&&App.seen()==='first'?'none':'';
   // reload and healing progress
   const rv=me.revive,total=rv?Revive.TIME:me.reload?w.reload*RARITY[it.r].rel:me.use?w.time:0,left=rv?rv.left:me.reload||me.use;$('progress').hidden=!total;if(total){$('pfill').style.width=clamp(100-left/total*100,0,100)+'%';$('plabel').textContent=(rv?'Reviving '+rv.t.name+' ':me.reload?'Reloading ':'Using ')+left.toFixed(1)+'s'}
   this.acc+=dt;if(this.acc<.08)return;this.acc=0;

@@ -75,7 +75,7 @@
   else if(id==='flex'){const p=t%3.6,k=ease(clamp((p-1.7)/.3,0,1))*(1-ease(clamp((p-3.25)/.3,0,1))),m=(a,b)=>a.map((v,i)=>v+(b[i]-v)*k),squeeze=sin(t*13)*.012;
    // both biceps to the front, then a turn side-on for the big chest
    P.hips={y:H-.03-k*.03,x:0,z:0,rot:[0,k*.5,0]};P.torso=[-.04,k*.25,0];P.chest=[-.14+squeeze,k*.2,0];P.head=[-.08,-k*.75,.08*(1-k)];P.shL=P.shR=[.035+squeeze,0];
-   R=m([-.37,.66+squeeze,.06],[.04,.2,.27]);L=m([.37,.66+squeeze,.06],[.14,.19,.25]);pr=m([-1,-.55,0],[-1,-.3,0]);pl=m([1,-.55,0],[1,-.6,-.1]);P.handR=[-.6*(1-k),0,.5*(1-k)];P.handL=[-.6*(1-k),0,-.5*(1-k)];fl=[.15,0,k*.1,0,.2];fr=[-.15,k*.02,-.02,k*.4,-.2]}
+   R=m([-.37,.66+squeeze,.06],[.04,.2,.27]);L=m([.37,.66+squeeze,.06],[.14,.19,.25]);pr=m([-1,-.55,0],[-1,-.3,0]);pl=m([1,-.55,0],[1,-.6,-.1]);P.fistL=P.fistR=true;P.handR=[-.6*(1-k),0,.5*(1-k)];P.handL=[-.6*(1-k),0,-.5*(1-k)];fl=[.15,0,k*.1,0,.2];fr=[-.15,k*.02,-.02,k*.4,-.2]}
   else if(id==='gopak'){// Gopak. 32 beats of .45s, the length of its music: squat kicks, heel digs, side kicks, a turn, split jumps, fast kicks.
    const b=(t/.45)%32,mix=(a,c,k)=>a.map((v,i)=>v+(c[i]-v)*k),part=b<8?0:b<12?1:b<16?2:b<20?3:b<24?4:b<28?5:b<31?6:7,from=[0,8,12,16,20,24,28,31][part],k=ease(clamp((b-from)/.4,0,1));
    const fold=[[.11,.25,.27],[-.11,.31,.25]],hips=[[-.23,.03,.06],[.23,.03,.06]],wide=[[-.78,.46,.06],[.78,.46,.06]],up=[[-.55,.8,.08],[.55,.8,.08]];

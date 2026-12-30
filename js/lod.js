@@ -10,7 +10,7 @@
   v.owner=a;const near=[],mid=[],j=v.j,L=v.look,walk=o=>{if(o===v.hand)return;for(const c of o.children){if(c.geometry)near.push(c);walk(c)}};walk(v.root);if(!v.bot&&a!==G.me){v.near=near;v.level=0;return v}
   const J=this.bodyFar(L.color,L.skin,L.hair,L.style,L.outfit),put=(n,p,y=0)=>{const g=this.meshes(J[n],p);g.position.y=y;for(const m of g.children){m.visible=false;mid.push(m)}};put('hips',j.hips);put('torso',j.mid.inner||j.mid);put('head',j.head,-.045);for(const[i,s]of[[0,'L'],[1,'R']]){put('leg'+s,j.legs[i].leg);put('shin'+s,j.legs[i].shin);put('arm'+s,j.arms[i].upper);put('fore'+s,j.arms[i].fore)}
   // Fingers and feet are too small to be worth a shadow of their own.
-  for(const m of j.arms)for(const g of[m.grip,m.open])for(const c of g.children)c.castShadow=false;v.near=near;v.mid=mid;v.level=0;return v};
+  v.near=near;v.mid=mid;v.level=0;return v};
  // 0 = full model, 1 = light one.
  View.detail=function(v,level){if(v.level===level||!v.mid)return;v.level=level;for(const m of v.near)m.visible=!level;for(const m of v.mid)m.visible=!!level};
  View.hold=function(v){const n=v.anim,id=n.item&&(n.item.id==='pickaxe'?Shop.tool(v.owner):n.item.id),key=id?id+n.item.r:'';if(key===v.key)return;v.key=key;v.model=id;if(v.gun)v.hand.remove(v.gun);v.gun=id?this.gun(id,n.item.r,undefined,v.bot):null;if(v.gun)v.hand.add(v.gun)};

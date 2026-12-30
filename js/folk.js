@@ -29,7 +29,7 @@
    for(const n of['armL','armR'])cuffs(J[n],-.2,.0622,.0648,R,B);for(const n of['foreL','foreR'])cuffs(J[n],-.108,lean()?.0535:.0495,lean()?.0555:.0512,R,B);
    // sharovary: as wide as they come, falling over the boots
    for(const[s,n]of[[1,'L'],[-1,'R']]){J['leg'+n].cloth('matte',P,[[-.47,.112,.124],[-.42,.128,.138],[-.3,.134,.143],[-.16,.128,.136],[-.04,.114,.12],[.04,.084,.09]],{seg:22,sq:2.1,sub:2,folds:[.085,9,s*3],env:y=>clamp((y+.42)*7,0,1),loose:true});
-    J['shin'+n].cloth('matte',P,[[-.3,.084,.09],[-.285,.108,.116],[-.25,.134,.143],[-.17,.142,.151],[-.06,.134,.144],[.03,.122,.13],[.06,.1,.106]],{seg:22,sq:2.1,sub:2,hem:1,t:.013,folds:[.1,9,s*3],env:y=>clamp((-.02-y)*8,0,1),loose:true})}
+    J['shin'+n].mark('wide'+n,()=>J['shin'+n].cloth('matte',P,[[-.3,.084,.09],[-.285,.108,.116],[-.25,.134,.143],[-.17,.142,.151],[-.06,.134,.144],[.03,.122,.13],[.06,.1,.106]],{seg:22,sq:2.1,sub:2,hem:1,t:.013,folds:[.1,9,s*3],env:y=>clamp((-.02-y)*8,0,1),loose:true}))}
    // the sash, wound three times, with its ends hanging at the hip
    for(let i=0;i<3;i++)h.cloth('cloth',[R,shade(R,.88),shade(R,1.1)][i],[[.012+i*.034,.196,.14],[.018+i*.034,.206,.15],[.034+i*.034,.21,.154],[.048+i*.034,.204,.148],[.054+i*.034,.194,.138]],{seg:22,sq:2.4,sub:2,folds:[.018,40,i*2],loose:true});
    h.ball('cloth',shade(R,1.05),.12,.06,.146,.032,.034,.024,{rows:6,seg:10});h.mark('coat',()=>{for(let i=0;i<2;i++){const x=.118+i*.034,e=-.3+i*.055;h.sheet('cloth',i?shade(R,.86):R,7,5,(j,k)=>{const q=j/6;return[x+(k/4-.5)*(.05+q*.022)+q*.018,.055+(e-.055)*q,.164+q*.052-i*.012+Math.sin(k*1.6+q*3)*.004]},{back:shade(R,.6),t:.004});h.sheet('cloth','#f0c14a',2,5,(j,k)=>[x+(k/4-.5)*.074+.018,e+.006-j*.035,.218-i*.012+Math.sin(k*1.6+3)*.004],{back:'#c99a2e',t:.005})}})}});

@@ -1,5 +1,5 @@
 'use strict';
-// Loose things sway: coat tails, capes, scarves, plumes, ponytails and tails hang on springs of their own and answer to how the wearer moves.
+// Loose things sway: coats, jacket hems, sleeves, trouser legs, packs, pouches, cords, capes, scarves, hair and tails hang on springs of their own and answer to how the wearer moves.
 // Looks only: what can be hit never changes. The models mark their loose parts with Geo.mark; Bend skins them to the bones made here.
 const Cloth={
  // A bone: where it turns, measured in the part it hangs from. run/fall/side/turn: how far moving that way pushes it. x: how far it may
@@ -11,7 +11,21 @@ const Cloth={
   coat:{from:'hips',at:[0,0,0],bones:[{p:[0,.05,-.12],run:.042,fall:.05,side:.02,turn:.03,x:[-.03,1],k:85},{p:[.13,.05,.05],run:.012,fall:0,side:.015,turn:.02,x:[-.45,.05],k:85,out:1},{p:[-.13,.05,.05],run:.012,fall:0,side:.015,turn:.02,x:[-.45,.05],k:85,out:-1}]},
   tail:{from:'hips',at:[0,0,0],chain:true,bones:[{p:[0,.01,-.13],run:.012,fall:.05,side:0,turn:0,x:[-.3,.8],k:90,twist:.07,wag:.2},{p:[.03,-.085,-.29],run:.012,fall:.05,side:0,turn:0,x:[-.4,.8],k:60,twist:.09,wag:.3}]},
   plume:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.345,0],run:-.045,fall:-.04,side:-.05,turn:0,x:[-.6,.35],k:130,twist:.05}]},
-  pony:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.25,-.15],run:.06,fall:.07,side:.05,turn:.07,x:[-.05,1.3],k:85}]}},
+  pony:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.25,-.15],run:.06,fall:.07,side:.05,turn:.07,x:[-.05,1.3],k:85}]},
+  // The small things: a weight hangs at `tip` from every bone on a spring of its own and lags behind however that part of the body is flung
+  // about. k: stiffness, max: how far it may stray (metres), out: the side the body is not on, on: the part of the figure it is cut from.
+  locks:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.22,-.02],tip:[0,-.15,-.03],k:60,max:.03}]},
+  hem:{from:'hips',at:[0,0,0],on:'hips',bones:[{p:[0,.09,-.13],tip:[0,-.16,-.01],k:75,max:.05,out:[0,0,-1]},{p:[.13,.09,.05],tip:[0,-.16,0],k:75,max:.042,out:[.6,0,.8]},{p:[-.13,.09,.05],tip:[0,-.16,0],k:75,max:.042,out:[-.6,0,.8]}]},
+  pack:{from:'chest',at:[0,.1,0],on:'torso',bones:[{p:[0,.44,-.14],tip:[0,-.24,-.08],k:130,max:.028,out:[0,0,-1]}]},
+  cord:{from:'chest',at:[0,.1,0],on:'torso',bones:[{p:[0,.48,.11],tip:[0,-.16,.02],k:45,max:.05,out:[0,0,1]}]},
+  sleeveL:{from:'foreL',at:'fore',on:'fore',bones:[{p:[0,-.02,0],tip:[0,-.14,0],k:110,max:.011}]},
+  sleeveR:{from:'foreR',at:'fore',on:'fore',bones:[{p:[0,-.02,0],tip:[0,-.14,0],k:110,max:.011}]},
+  cuffL:{from:'shinL',at:'shin',on:'shin',bones:[{p:[0,-.08,0],tip:[0,-.2,0],k:90,max:.017}]},
+  cuffR:{from:'shinR',at:'shin',on:'shin',bones:[{p:[0,-.08,0],tip:[0,-.2,0],k:90,max:.017}]},
+  wideL:{from:'shinL',at:'shin',on:'shin',bones:[{p:[0,0,0],tip:[0,-.24,0],k:42,max:.045}]},
+  wideR:{from:'shinR',at:'shin',on:'shin',bones:[{p:[0,0,0],tip:[0,-.24,0],k:42,max:.045}]},
+  gearL:{from:'legL',at:'leg',on:'leg',bones:[{p:[.1,-.09,0],tip:[.02,-.17,0],k:140,max:.022,out:[1,0,0]}]},
+  gearR:{from:'legR',at:'leg',on:'leg',bones:[{p:[-.1,-.09,0],tip:[-.02,-.17,0],k:140,max:.022,out:[-1,0,0]}]}},
  first:22,slot:{},
  // Takes the marked shapes out of a part, as [kind, model] pairs, and leaves the rest where it was.
  take(geo,P){if(!geo.loose)return geo;const rest=new Geo();for(const[s,B]of Object.entries(geo.g)){const cuts=geo.loose.filter(q=>q.s===s),R=rest.bucket(s),b=(B.m||[]);let at=0;
@@ -20,17 +34,27 @@ const Cloth={
  // Gives this body's loose kinds their places in the skeleton.
  layout(P){const kinds=Object.keys(this.KINDS).filter(k=>P[k]);let n=this.first;this.slot={};if(kinds.some(k=>this.KINDS[k].crest))this.slot.skull=n++;for(const k of kinds){this.slot[k]=n;n+=this.KINDS[k].bones.length}return kinds},
  // How much each bone pulls on a point of a loose part.
- pull(part,x,y,z,w,s){const b=this.slot[part];
+ pull(part,x,y,z,w,s){const b=this.slot[part],K=this.KINDS[part],i=part.endsWith('R')?1:0;
+  // what is cut from a part keeps that part's own bones and hands a share over to the spring
+  if(K.on){Bend.pull(K.on,i,x,y,z);const hem=part==='hem',d=hem?.92*s((.1-y)/.14):part==='pack'?s((-z-.13)/.05):part==='cord'?s((.49-y)/.12):part.startsWith('sleeve')?.9*s((-y-.03)/.1):part.startsWith('wide')?.95*s((.02-y)/.16)*s((y+.31)/.06):part.startsWith('cuff')?.95*s((-y-.1)/.14):s((Math.abs(x)-.1)/.02);
+   for(let q=0;q<this.first;q++)w[q]*=1-d;if(!hem){w[b]=d;return}const back=s((.04-z)/.13),L=s((x+.05)/.1);w[b]=d*back;w[b+1]=d*(1-back)*L;w[b+2]=d*(1-back)*(1-L);return}
   if(part==='cape'){const d=s((.47-y)/.12),p=s((.32-y)/.24),q=s((.06-y)/.26);w[3]=1-d;w[b]=d*(1-p);w[b+1]=d*p*(1-q);w[b+2]=d*p*q}
   else if(part==='scarf'){const d=s((.455-y)/.06),p=s((.375-y)/.1);w[3]=1-d;w[b]=d*(1-p);w[b+1]=d*p}
   else if(part==='coat'){const d=s((.06-y)/.17),back=s((.04-z)/.13),L=s((x+.05)/.1),leg=.7*s(-y/.15)*s(Math.abs(x)/.09)*(1-.6*d*back),c=d*(1-leg);w[0]=(1-leg)*(1-d);w[Bend.LEG[x<0?1:0]]=leg;w[b]=c*back;w[b+1]=c*(1-back)*L;w[b+2]=c*(1-back)*(1-L)}
   else if(part==='tail'){const d=s((-z-.12)/.07),q=s((-z-.23)/.13);w[0]=1-d;w[b]=d*(1-q);w[b+1]=d*q}
-  else{const d=part==='plume'?Math.max(s((y-.34)/.1),s((-z-.06)/.1)):s((.26-y)/.17);w[this.slot.skull]=1-d;w[b]=d}},
+  else{const d=part==='plume'?Math.max(s((y-.34)/.1),s((-z-.06)/.1)):part==='locks'?s((.21-y)/.1):s((.26-y)/.17);w[this.slot.skull]=1-d;w[b]=d}},
  // The bones themselves, in the order layout gave them.
- bones(j,kinds){const all=[],rest=[],list=[];if(!kinds||!kinds.length)return null;if(kinds.some(k=>this.KINDS[k].crest)){all.push(j.skull);rest.push([0,.62,0])}
-  for(const kind of kinds){const K=this.KINDS[kind],from={chest:j.chest.inner,hips:j.hips,skull:j.skull}[K.from];let up=from,o=[0,0,0];for(const q of K.bones){const g=new THREE.Group();g.position.set(q.p[0]-o[0],q.p[1]-o[1],q.p[2]-o[2]);up.add(g);if(K.chain){up=g;o=q.p}all.push(g);rest.push(q.p.map((v,i)=>v+K.at[i]));list.push({g,q,kind,n:list.length,a:[0,0,0],v:[0,0,0]})}}
-  return{all,rest,list,at:null,yaw:0,nod:0,vel:[0,0,0],spin:0,t:Math.random()*20}},
- step(v,dt){const L=v.loose;if(!L||!dt||v.level||SAVE.potato)return;const j=v.j,o=v.o.position,h=j.hips.position,yaw=v.o.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw),x=o.x+h.x*c+h.z*s,y=o.y+h.y,z=o.z+h.z*c-h.x*s,face=yaw+j.hips.rotation.y+j.chest.rotation.y,look=j.neck.rotation.y+j.head.rotation.y;L.t+=dt;
+ bones(j,kinds){const all=[],rest=[],list=[],hung=[];if(!kinds||!kinds.length)return null;if(kinds.some(k=>this.KINDS[k].crest)){all.push(j.skull);rest.push([0,.62,0])}
+  for(const kind of kinds){const K=this.KINDS[kind],from={chest:j.chest.inner,hips:j.hips,skull:j.skull,foreL:j.arms[0].fore,foreR:j.arms[1].fore,shinL:j.legs[0].shin,shinR:j.legs[1].shin,legL:j.legs[0].leg,legR:j.legs[1].leg}[K.from],at=typeof K.at==='string'?Bend.at(K.at,kind.endsWith('R')?1:0):K.at;let up=from,o=[0,0,0];for(const q of K.bones){const g=new THREE.Group();g.position.set(q.p[0]-o[0],q.p[1]-o[1],q.p[2]-o[2]);up.add(g);if(K.chain){up=g;o=q.p}all.push(g);rest.push(q.p.map((v,i)=>v+at[i]));if(q.tip)hung.push({g,q,at:null,v:new THREE.Vector3(),tip:new THREE.Vector3(...q.tip),way:new THREE.Vector3(...q.tip).normalize(),out:q.out&&new THREE.Vector3(...q.out)});else list.push({g,q,kind,n:list.length,a:[0,0,0],v:[0,0,0]})}}
+  return{all,rest,list,hung,at:null,yaw:0,nod:0,vel:[0,0,0],spin:0,t:Math.random()*20}},
+ // A weight on a spring, out in the world: where it should hang follows the body, the weight itself comes after.
+ hang(L,dt){const g=this.g,d=this.d,m=this.m,t=Math.min(dt,.1),n=Math.ceil(t/.017),e=t/n;for(const b of L.hung){const M=b.g.parent.matrixWorld;g.copy(b.tip).add(b.g.position).applyMatrix4(M);const q=b.at||(b.at=g.clone()),k=b.q.k,c=.55*Math.sqrt(k);
+   // the way the place it hangs from moved since last time is spread over the steps
+   const was=b.was||(b.was=g.clone());if(was.distanceToSquared(g)>1){q.copy(g);b.v.set(0,0,0);was.copy(g)}d.subVectors(g,was).divideScalar(n);for(let i=0;i<n;i++){was.add(d);const w=Math.sin(L.t*2.1+q.x*.7)*.35;b.v.x+=((was.x-q.x)*k-b.v.x*c+w)*e;b.v.y+=((was.y-q.y)*k-b.v.y*c)*e;b.v.z+=((was.z-q.z)*k-b.v.z*c+w*.6)*e;q.addScaledVector(b.v,e)}
+   was.copy(g);d.subVectors(q,g);let l=d.length();if(l>b.q.max){d.multiplyScalar(b.q.max/l);q.addVectors(g,d);b.v.multiplyScalar(.8)}
+   d.applyMatrix3(this.r.setFromMatrix4(m.copy(M).invert()));if(b.out){l=d.dot(b.out);if(l<-.004)d.addScaledVector(b.out,-.004-l)}b.g.quaternion.setFromUnitVectors(b.way,d.add(b.tip).normalize())}},
+ g:new THREE.Vector3(),d:new THREE.Vector3(),m:new THREE.Matrix4(),r:new THREE.Matrix3(),
+ step(v,dt){const L=v.loose;if(!L||!dt||v.level||SAVE.potato)return;const j=v.j,o=v.o.position,h=j.hips.position,yaw=v.o.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw),x=o.x+h.x*c+h.z*s,y=o.y+h.y,z=o.z+h.z*c-h.x*s,face=yaw+j.hips.rotation.y+j.chest.rotation.y,look=j.neck.rotation.y+j.head.rotation.y;L.t+=dt;this.hang(L,dt);
   // How the wearer moves, seen from the body: right, up, forward. A jump in place (a respawn, a new round) is not a movement.
   const was=L.at;L.at=[x,y,z,face,look];if(!was||Math.hypot(x-was[0],y-was[1],z-was[2])>60*dt+.6){L.vel=[0,0,0];return}
   const near=1-Math.exp(-16*dt),dx=(x-was[0])/dt,dy=(y-was[1])/dt,dz=(z-was[2])/dt,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),V=L.vel;V[0]+=(dx*c-dz*s-V[0])*near;V[1]+=(dy-V[1])*near;V[2]+=(dx*s+dz*c-V[2])*near;L.spin+=(clamp(wrap(face-was[3])/dt,-9,9)-L.spin)*near;L.nod+=(clamp(wrap(look-was[4])/dt,-9,9)-L.nod)*near;
@@ -47,5 +71,5 @@ const Cloth={
 };
 // Everything drawn inside make() is a loose part of that kind.
 Geo.prototype.mark=function(kind,make){const was={};for(const s in this.g)was[s]=this.g[s].p.length;make();for(const s in this.g){const a=was[s]||0,z=this.g[s].p.length;if(z>a)(this.loose||(this.loose=[])).push({kind,s,a,z})}return this};
-{const pieces=Joints.pieces;Joints.pieces=function(J,look){const P={},K={...J};for(const n of['hips','torso','head'])K[n]=Cloth.take(J[n],P);return Object.assign(pieces.call(this,K,look),P)};
+{const pieces=Joints.pieces;Joints.pieces=function(J,look){const P={},K={...J};for(const n in J)if(n!=='lids')K[n]=Cloth.take(J[n],P);return Object.assign(pieces.call(this,K,look),P)};
  const pose=View.pose;View.pose=function(v,P,dt){pose.call(this,v,P,dt);Cloth.step(v,dt)}}

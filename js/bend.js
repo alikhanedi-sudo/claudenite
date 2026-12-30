@@ -3,10 +3,10 @@
 // instead of two rounded pieces pushed into each other. Every joint also has a helper that turns half way, which keeps the bend full.
 const Bend={
  // skeleton order; each side: L then R
- HIPS:0,WAIST:1,MID:2,CHEST:3,ARM:[4,8],LEG:[12,17],w:new Float32Array(40),
+ HIPS:0,WAIST:1,MID:2,CHEST:3,ARM:[4,8],LEG:[12,17],w:new Float32Array(64),
  s(v){v=v<0?0:v>1?1:v;return v*v*(3-2*v)},
  // Where each part sits when the figure stands straight with its arms down, measured from the hips.
- at(part,i){if(Cloth.KINDS[part])return Cloth.KINDS[part].at;const S=Rig.SHOULDER,e=i?-1:1;return part==='torso'?[0,.1,0]:part==='arm'?[e*S[0],S[1]+.1,S[2]]:part==='fore'?[e*S[0],S[1]+.1-Rig.UPPER,S[2]]:part==='leg'?[e*.105,-.02,0]:part==='shin'||part==='foot'?[e*.105,-.02-Rig.THIGH,0]:[0,0,0]},
+ at(part,i){const K=Cloth.KINDS[part];if(K){if(typeof K.at!=='string')return K.at;i=part.endsWith('R')?1:0;part=K.at}const S=Rig.SHOULDER,e=i?-1:1;return part==='torso'?[0,.1,0]:part==='arm'?[e*S[0],S[1]+.1,S[2]]:part==='fore'?[e*S[0],S[1]+.1-Rig.UPPER,S[2]]:part==='leg'?[e*.105,-.02,0]:part==='shin'||part==='foot'?[e*.105,-.02-Rig.THIGH,0]:[0,0,0]},
  // How much each bone pulls on a point of that part.
  pull(part,i,x,y,z){const w=this.w,s=this.s,e=i?-1:1;w.fill(0);
   if(Cloth.KINDS[part])return Cloth.pull(part,x,y,z,w,s);
@@ -25,7 +25,7 @@ const Bend={
  // Turns the parts of a body into two skins (arms, and everything else) and leaves glass and hard bits as they are.
  body(P){const j={},kinds=Cloth.layout(P),skin={arms:[],trunk:[],crest:[]},add=(to,part,i,geo,name)=>{for(const[s,g]of Joints.geometry(geo)){if(s==='glass')(j[name]||(j[name]=[])).push([s,g]);else skin[to].push([part,i,g])}};
   add('trunk','hips',0,P.hips,'hips');add('trunk','torso',0,P.torso,'chest');['L','R'].forEach((n,i)=>{add('arms','arm',i,P['arm'+n],'arm'+n);add('arms','fore',i,P['fore'+n],'fore'+n);add('trunk','leg',i,P['leg'+n],'leg'+n);add('trunk','shin',i,P['shin'+n],'shin'+n)});
-  for(const n of kinds)add(Cloth.KINDS[n].crest?'crest':'trunk',n,0,P[n],n);
+  for(const n of kinds)add(Cloth.KINDS[n].crest?'crest':Cloth.KINDS[n].on==='fore'?'arms':'trunk',n,0,P[n],n);
   for(const n in P)if(!Cloth.KINDS[n]&&!/^(hips|torso|arm|fore|leg|shin)/.test(n))j[n]=Joints.geometry(P[n]);for(const n in skin)if(skin[n].length)j[n]=this.weld(skin[n]);j.loose=kinds;return j},
  mesh(geo,skel,shadow){const m=new THREE.SkinnedMesh(geo,View.surface('bend'));m.bindMode='detached';m.bind(skel,new THREE.Matrix4());m.castShadow=m.receiveShadow=shadow!==false;m.frustumCulled=false;m.matrixAutoUpdate=false;m.fixed=true;
   // its points are already placed in the world by the bones

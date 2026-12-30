@@ -9,7 +9,7 @@ const Body={
  // How far you are looking down: 0 at the horizon, 1 at your feet.
  look:p=>smooth((-p-.2)/.85),
  // How far the left shoulder is turned toward the target. Pistols are held square on.
- BLADE:{rifle:.5,smg:.42,shotgun:.5,sniper:.52,launcher:.3},
+ BLADE:{rifle:.5,smg:.24,shotgun:.5,sniper:.52,launcher:.3},
  // Everything the pose places in front of the eyes, moved with the gun when the gun itself is turned and shifted.
  carry(P,pos,rot){const V=Rig.v,g=P.gun;for(const n of['left','right','restL','restR'])if(P[n])P[n]=Rig.at(pos,rot,Joints.unturn(V.sub(P[n],g.pos),...g.rot));P.gun={pos,rot}},
  // Up against a wall there is no room for a long gun: it is drawn in and the muzzle dips, unless you are aiming.
@@ -37,7 +37,7 @@ const Body={
   // ---- the hands ---- out of reach, the shoulders lean in a little, and past that the gun comes closer: an arm never grows
   const H=Grip.hold(item);if(!s.bare){const k=this.off=Anim.damp(this.off,E.two||s.reloadW>0?0:1,12,dt);E.off=k;if(!E.two)E.left=V.mix(E.restL,E.left,k)}
   const from=move.slice(),wrist=[[E.left,E.restL,H.L],[E.right,E.restR,H.R]].map(([w,r,h])=>{const b=s.bare?w:V.add(Rig.at(E.gun.pos,E.gun.rot,Grip.wrist(h)),V.sub(w,r));return View.tmp.set(...b).applyMatrix4(m.in).toArray()}),pull=[0,0,0],
-   over=(most,k,to)=>{for(let n=0;n<3;n++)for(const i of[0,1]){if(i===0&&E.off>.5)continue;const e=i?-S[0]:S[0],D=[0,1,2].map(r=>wrist[i][r]+pull[r]-X[r]*e-mid[r]-move[r]),l=Math.hypot(...D);if(l>most)for(let r=0;r<3;r++)to[r]+=D[r]/l*(l-most)*k}},reach=Rig.UPPER+Holds.REACH;
+   over=(most,k,to)=>{for(let n=0;n<3;n++)for(const i of[0,1]){if(i===0&&E.off>.5)continue;const e=i?-S[0]:S[0],D=[0,1,2].map(r=>wrist[i][r]+pull[r]-X[r]*e-mid[r]-move[r]),l=Math.hypot(...D);if(l>most)for(let r=0;r<3;r++)to[r]+=D[r]/l*(l-most)*k}},reach=Rig.UPPER+Holds.reach(1,item);
   over(reach*.95,.8,move);const push=V.sub(move,from),far=Math.hypot(...push),ok=Math.min(1,.055/(far||1));for(let r=0;r<3;r++)move[r]=from[r]+push[r]*ok;move[1]=Math.min(move[1],from[1]+.012);
   over(reach*1.02,-.8,pull);if(pull.some(v=>v)){const b=View.tmp.set(...pull),l=b.length();b.transformDirection(m.up.copy(m.in).invert()).multiplyScalar(l);const by=b.toArray();E.gun.pos=V.add(E.gun.pos,by);for(const n of['left','right','restL','restR'])if(E[n])E[n]=V.add(E[n],by)}
   P.hips.x=(P.hips.x||0)+move[0];P.hips.y+=move[1];P.hips.z=(P.hips.z||0)+move[2];X[12]+=move[0];X[13]+=move[1];X[14]+=move[2];
@@ -49,11 +49,11 @@ const Body={
   if(!s.bare){Object.assign(P,E);if(E.lev)P.lev=V.mul(away(E.lev),Math.hypot(...E.lev));P.restL=into(E.restL);P.restR=into(E.restR)}
   P.gun={pos:into(g.pos),rot:[m.e.x,m.e.y,m.e.z]};P.left=into(E.left);P.right=into(E.right);P.openL=P.openR=false;Holds.solve(P,s);
   // Recoil and running push the elbows, which swing round the line from shoulder to wrist, so no bone changes length.
-  for(const w of P.hold){const sh=[w.left?S[0]:-S[0],S[1],S[2]];w.arm=Rig.ik(sh,w.w,V.sub(V.add(w.arm.elbow,V.mul(this.extra[w.left?0:1],2)),sh),Rig.UPPER,Holds.REACH)}
+  for(const w of P.hold){const sh=[w.left?S[0]:-S[0],S[1],S[2]];w.arm=Rig.ik(sh,w.w,V.sub(V.add(w.arm.elbow,V.mul(this.extra[w.left?0:1],2)),sh),Rig.UPPER,Holds.reach(w.left,item))}
   View.pose(v,P,dt)}
 };
 {// Closer to the chest than the drawing of the pose itself: an arm is only so long.
- const near={rifle:-.075,shotgun:-.085,sniper:-.055,smg:-.04,pistol:-.11,launcher:-.14},
+ const near={rifle:-.075,shotgun:-.085,sniper:-.055,smg:-.03,pistol:-.11,launcher:-.14},
   // At the hip a pistol sits out to the right where its side shows, and a scoped gun lower so the glass does not fill the view.
   place=s=>WEAPONS[s.gun]?.scope?[0,-.035,.03]:s.id==='pistol'?[-.055,.012,0]:[0,0,0];
  const view=Rig.view;Rig.view=function(s){const P=view.call(this,s),hip=1-ease(s.aim),k=(near[s.id]||0)*(1-ease(s.aim)*.6),off=.008*hip,q=place(s),d=[q[0]*hip-SAVE.vmX*off,q[1]*hip+SAVE.vmY*off,k+q[2]*hip+SAVE.vmZ*off];

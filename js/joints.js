@@ -9,16 +9,15 @@ const Joints={
  split(geo,sort){const out={},put=(name,s,B,i)=>{const G=out[name]||(out[name]=new Geo()),b=G.bucket(s);for(const k of['p','n','c'])for(let q=0;q<9;q++)b[k].push(B[k][i+q]);for(let q=0;q<6;q++)b.u.push(B.u[i/3*2+q])};
   for(const[s,B]of Object.entries(geo.g)){const m=[...new Set([0,...(B.m||[]),B.p.length])].sort((a,b)=>a-b);for(let k=0;k<m.length-1;k++){const a=m[k],b=m[k+1];if(b<=a)continue;const lo=[9,9,9],hi=[-9,-9,-9];for(let i=a;i<b;i++){const q=(i-a)%3;if(B.p[i]<lo[q])lo[q]=B.p[i];if(B.p[i]>hi[q])hi[q]=B.p[i]}
    const to=sort({s,lo,hi,x:(lo[0]+hi[0])/2,y:(lo[1]+hi[1])/2,z:(lo[2]+hi[2])/2});for(let i=a;i<b;i+=9){if(typeof to==='string'){put(to,s,B,i);continue}for(const n of to((B.p[i+1]+B.p[i+4]+B.p[i+7])/3))put(n,s,B,i)}}}return out},
- pieces(J,look){const o=OUTFITS[look.outfit]||{},glove=o.glove||'#282b31',P={hips:J.hips,lids:J.lids||new Geo()};
+ pieces(J){const P={hips:J.hips,lids:J.lids||new Geo()};
   P.torso=J.torso;
   const h=this.split(J.head,p=>p.s==='skin'&&p.hi[1]<.065&&p.hi[1]-p.lo[1]>.05?'neck':'head');P.neck=h.neck||new Geo();P.head=h.head;
-  for(const[side,n]of[[-1,'R'],[1,'L']]){P['arm'+n]=J['arm'+n];
-   const f=this.split(J['fore'+n],p=>p.y>-.203?'fore':p.y<-.263||Math.abs(p.x)>.036&&p.y<-.225&&p.hi[0]-p.lo[0]<.05?'grip':'hand');P['fore'+n]=f.fore||new Geo();P['hand'+n]=f.hand||new Geo();P['grip'+n]=f.grip||new Geo();P['hand'+n].ball('leather',glove,0,-.198,0,.0365,.024,.0325,{rows:6,seg:12});
-   // The same hand, opened: straight fingers and a thumb held out.
-   const g=P['open'+n]=new Geo();for(let i=0;i<4;i++){const x=-.029+i*.0193,l=[.061,.074,.071,.055][side<0?i:3-i],e=x*1.5;g.tube('leather',shade(glove,1.04),[[x,-.262,-.002],[x+(e-x)*.4,-.268-l*.42,.004],[x+(e-x)*.75,-.268-l*.76,.0055],[e,-.268-l,.002]],[[.0108,.0112],[.0106,.0104],[.0096,.0094],[.0066,.0066]],{seg:8,out:[0,0,1]})}
-   g.tube('leather',shade(glove,1.04),[[-side*.033,-.213,.011],[-side*.057,-.237,.018],[-side*.0755,-.262,.0225],[-side*.0865,-.283,.0235]],[[.0165,.0165],[.0138,.0135],[.0118,.0115],[.0078,.0078]],{seg:8,out:[0,0,1]});
-   P['leg'+n]=J['leg'+n];P['shin'+n]=J['shin'+n]}
+  for(const n of['R','L'])for(const k of['arm','fore','leg','shin'])P[k+n]=J[k+n];
   return P},
+ // An empty hand turns about its forearm until the thumb points along T, so palms face the thighs and not the front (THUMB), and the front when
+ // an open hand is raised (PALM). Without T it keeps the turn of the forearm. H bends the wrist: [back + or towards the palm -, turn, towards the thumb or the little finger].
+ wrist(m,i,k,H,T){const s=i?-1:1,r=m.hand.rotation;let y=H[1]+Math.PI,z=-H[2];if(T){const t=View.tmp.set(...T).applyQuaternion(this.q.copy(m.fore.quaternion).conjugate());y=Math.atan2(s*t.z,-s*t.x);z=H[2]}y-=r.y;r.set(r.x-(H[0]+r.x)*k,r.y+Math.atan2(Math.sin(y),Math.cos(y))*k,r.z+(z-r.z)*k)},
+ q:new THREE.Quaternion(),THUMB:[0,1,.25],PALM:[[-1,.4,0],[1,.4,0]],
  turn(o,k,x,y,z){const r=o.rotation;r.set(r.x+(x-r.x)*k,r.y+(y-r.y)*k,r.z+(z-r.z)*k)}};
 Joints.watch();
 View.body=function(color,skin,hair,style,outfit){const key='c'+[color,skin,hair,style,outfit].join();let j=this.cache.get(key);if(!j){const look={color,skin,hair,style,outfit},P=Joints.pieces(Models.character(look),look);j=Bend.body(P);this.cache.set(key,j)}return j};
@@ -29,7 +28,7 @@ View.fighter=function(a){const n=this.made++,kit=OUTFITS[a.outfit]||{},look={col
  const o=new THREE.Group();this.scene.add(o);const root=group(o),hips=joint('hips',root,0,Rig.HIP,0),torso=joint('waist',hips,0,.1,0),mid=hinge('mid',torso,Joints.WAIST),chest=hinge('chest',mid.inner,Joints.CHEST),up=chest.inner,neck=joint('neck',up,0,.52,0),head=group(neck,0,.045,0);const skull=group(head,0,-.045,0);this.meshes(J.head,skull);const lids=J.lids&&J.lids.length?this.meshes(J.lids,skull):null;if(lids)lids.visible=false;
  const j={hips,torso,mid,chest,neck,head,skull,arms:[],legs:[]};
  for(const[s,x]of[['L',.105],['R',-.105]]){const leg=joint('leg'+s,hips,x,-.02,0),shin=joint('shin'+s,leg,0,-Rig.THIGH,0);j.legs.push({leg,shin,foot:hinge('foot'+s,shin,Joints.ANKLE)})}
- for(const[s,x]of[['L',1],['R',-1]]){const upper=joint('arm'+s,up,x*Rig.SHOULDER[0],Rig.SHOULDER[1],0),fore=joint('fore'+s,up),hand=hinge('hand'+s,fore,Joints.WRIST),grip=this.meshes(J['grip'+s],hand.inner),open=this.meshes(J['open'+s],hand.inner);open.visible=false;j.arms.push({upper,fore,hand,grip,open,...(()=>{return{cap:group(up)}})()})}
+ for(const[s,x]of[['L',1],['R',-1]]){const upper=joint('arm'+s,up,x*Rig.SHOULDER[0],Rig.SHOULDER[1],0),fore=joint('fore'+s,up),hand=hinge('hand'+s,fore,Joints.WRIST);hand.rotation.order='YXZ';j.arms.push({upper,fore,hand,cap:group(up)})}
  // the bending skin, its skeleton, and the helpers that turn half way
  const half={arms:[0,1].map(()=>[group(up),group(up)]),legs:j.legs.map((l,i)=>[group(hips,i?-.105:.105,-.02,0),group(l.leg,0,-Rig.THIGH,0)])},loose=Cloth.bones(j,J.loose),skel=Bend.skeleton(j,half,loose),sleeves=[Bend.mesh(J.arms,skel)];root.add(sleeves[0],Bend.mesh(J.trunk,skel));if(J.crest)skull.add(Bend.mesh(J.crest,skel));
  const hand=group(up),far=this.meshes(this.shapes('d'+look.color+look.skin+look.outfit,()=>Models.distant(look)),o,false);far.visible=false;
@@ -48,7 +47,7 @@ View.pose=function(v,P,dt){const j=v.j,k=v.posed&&dt&&!P.own?1-Math.exp(-28*dt):
  for(let i=0;i<2;i++){const m=j.arms[i],s=P[i?'armR':'armL'],side=i?-1:1,S=Rig.SHOULDER,e=s.elbow,sh=P[i?'shR':'shL']||O,H=P[i?'handR':'handL']||O;
   // Shoulders rise and roll with the arm.
   const lift=Math.max(0,s.upper[1]+.35)*.042+sh[0],fwd=clamp(s.upper[2],-.8,1)*.022+sh[1],x=side*(S[0]-Math.max(0,s.upper[1])*.022),c=m.cap.position;c.x+=(x-side*S[0]-c.x)*k;c.y+=(lift-c.y)*k;c.z+=(fwd-c.z)*k;m.upper.position.set(side*S[0]+c.x,S[1]+c.y,S[2]+c.z);
-  const dx=e[0]-m.upper.position.x,dy=e[1]-m.upper.position.y,dz=e[2]-m.upper.position.z,d=Math.hypot(dx,dy,dz)||1;m.ud=[dx/d,dy/d,dz/d];m.fd=s.fore;this.aimBone(m.upper,m.ud);m.upper.scale.y=clamp(d/Rig.UPPER,.8,1.2);this.aimBone(m.fore,s.fore);m.fore.position.set(e[0],e[1],e[2]);turn(m.hand,H[0],H[1],H[2]);const wide=!!(i?P.openR:P.openL);m.open.visible=wide;m.grip.visible=!wide}
+  const dx=e[0]-m.upper.position.x,dy=e[1]-m.upper.position.y,dz=e[2]-m.upper.position.z,d=Math.hypot(dx,dy,dz)||1;m.ud=[dx/d,dy/d,dz/d];m.fd=s.fore;this.aimBone(m.upper,m.ud);m.upper.scale.y=clamp(d/Rig.UPPER,.8,1.2);this.aimBone(m.fore,s.fore);m.fore.position.set(e[0],e[1],e[2]);Joints.wrist(m,i,k,H,(i?P.thumbR:P.thumbL)||((i?P.openR:P.openL)?m.fd[1]>.25?Joints.PALM[i]:null:Joints.THUMB))}
  v.hand.position.set(...P.gun.pos);v.hand.rotation.set(...P.gun.rot);if(v.gun)this.moveMag(v.gun,P)};
 // ---- legs that reach for a spot on the floor ---- target: [x, height, z, toe pitch, toe turn], in front of the character
 Rig.reach=function(P,side,f){const n=side<0?'R':'L',A=this.THIGH,B=this.SHIN,[rx,ry,rz]=P.hips.rot,un=Joints.unturn([f[0]-(P.hips.x||0),f[1]+.035-P.hips.y,f[2]-(P.hips.z||0)],rx,ry,rz),d=[un[0]-side*.105,un[1]+.02,un[2]],l=clamp(Math.hypot(...d),.3,A+B-.004),q=Math.hypot(...d)||1,alpha=Math.acos(clamp((A*A+l*l-B*B)/(2*A*l),-1,1)),beta=Math.acos(clamp((B*B+l*l-A*A)/(2*B*l),-1,1));
@@ -59,10 +58,10 @@ Rig.emotePose=function(s){const t=s.et||0,S=this.SHOULDER,H=this.HIP,sin=Math.si
  const P={hips:{y:H-.02,x:0,z:0,rot:[0,0,0]},torso:[0,0,0],chest:[0,0,0],head:[0,0,0],legL:[0,0,.04],legR:[0,0,-.04],shinL:[0,0,0],shinR:[0,0,0],handL:[0,0,0],handR:[0,0,0],shL:[0,0],shR:[0,0],gun:{pos:[0,0,0],rot:[0,0,0]},magOut:0,magDrop:0,slide:0};
  let R=[-.32,-.08,.03],L=[.32,-.08,.03],pr=[-1,-.6,-.4],pl=[1,-.6,-.4],fl=[.125,0,.02],fr=[-.125,0,-.01]; // hands: right is -x
  if(id==='wave'){const b=sin(t*4),w=sin(t*8.5),lag=sin(t*8.5-.95);P.hips={y:H-.035+b*.008,x:.035,z:0,rot:[0,.1,.06]};P.torso=[-.02,.03,-.1];P.chest=[-.05+b*.02,.1,-.07+w*.02];P.head=[-.05,-.06,.13+b*.05];
-  R=[-.43+w*.085,.73-Math.abs(w)*.02,.13];pr=[-1,-.15,-.25];P.handR=[-.1,0,-lag*.55];P.openR=true;P.shR=[.03,0];L=[.285,.03,.05+b*.006];pl=[1,.05,-.75];P.handL=[.5,0,.5];fl=[.12,0,-.02];fr=[-.2,0,.09,0,-.42]}
+  R=[-.43+w*.085,.73-Math.abs(w)*.02,.13];pr=[-1,-.15,-.25];P.handR=[-.1,0,lag*.55];P.openR=true;P.shR=[.03,0];L=[.285,.03,.05+b*.006];pl=[1,.05,-.75];P.handL=[.5,0,.5];fl=[.12,0,-.02];fr=[-.2,0,.09,0,-.42]}
  else if(id==='cheer'){const p=(t/.86)%1,down=phaseOf(p,0,.24)*(1-phaseOf(p,.24,.36)),air=clamp((p-.32)/.44,0,1),h=air>0&&air<1?4*air*(1-air):0,land=phaseOf(p,.76,.84)*(1-phaseOf(p,.84,1)),up=phaseOf(p,.22,.42)*(1-phaseOf(p,.8,1)),c=down+land*.8;
   P.hips={y:H-.03-c*.17+h*.27,x:0,z:-c*.05,rot:[c*.32-h*.1,sin(t*3.6)*.12,0]};P.torso=[c*.34-up*.12,0,0];P.chest=[c*.18-up*.3,0,sin(t*7.3)*.05];P.head=[-c*.35-up*.22,0,sin(t*7.3)*.06];
-  const q=.02+up*.76,sway=sin(t*7.3)*.06*up;R=[-.33-up*.02+sway,q+h*.05,.2-up*.06];L=[.33+up*.02+sway,q+h*.05,.2-up*.06];pr=[-1,-.3,-.2-c];pl=[1,-.3,-.2-c];P.handR=[-.35*up+c*.4,0,.18];P.handL=[-.35*up+c*.4,0,-.18];P.shL=P.shR=[up*.045-c*.01,0];
+  const q=.02+up*.76,sway=sin(t*7.3)*.06*up;R=[-.33-up*.02+sway,q+h*.05,.2-up*.06];L=[.33+up*.02+sway,q+h*.05,.2-up*.06];pr=[-1,-.3,-.2-c];pl=[1,-.3,-.2-c];P.fistL=P.fistR=true;P.handR=[-.35*up+c*.4,0,.18];P.handL=[-.35*up+c*.4,0,-.18];P.shL=P.shR=[up*.045-c*.01,0];
   fl=[.15,h*.24,-h*.2,h*.75+up*.0,.2];fr=[-.15,h*.27,-h*.06,h*.75,-.2]}
  else if(id==='groove'){const w=t*4.9,a=sin(w),d=sin(w-.55),e=sin(w-1.15),n=.5-.5*cos(w*2);
   // The move starts in the hips and travels up: hips, ribs, shoulders, head.

@@ -105,6 +105,7 @@ const Emotes={
 // ---- what changed, newest first ----
 // Only what players notice, newest first. Small fixes do not get a line.
 const UPDATES=[
+ [108,'Looser clothes, better hands',['Jacket hems, sleeves, trouser legs, packs, pouches, hood strings and locks now swing as you move','New resting hands and fists in the lobby and emotes, and a closer hold on short guns','Sharper jaws and noses','The Deagle sits straight, and the crosshair hides while you aim in first person']],
  [107,'A new island',['A whole new map: snow in the north, jungle in the west, dry savanna in the east and a desert with red rocks in the south','A volcano in the far corner. You can climb to the top, but the lava burns','Every town has a new place, joined by new roads and bridges','Dobra Voda is now a village in the hills, with red roofs, a church and a plum orchard. Vesna is still there']],
  [106,'New rally cars',['Golden Rally has three new cars: wide arches, big double wings, bonnet vents, gravel wheels and full racing colours','The police drive a new car too','A clearer view from the driver\'s seat']],
  [105,'Rebuilt guns',['Eleven guns have new models with truer proportions: both pistols, Desert Eagle, AK, M4, UMP, Uzi, FAL, both bolt-action snipers and the RPG','Brushed steel, matte polymer and real wood grain on every gun, and no more bright stripes','The M4 has a round red dot sight and a charging handle that moves when you reload']],
