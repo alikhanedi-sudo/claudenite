@@ -33,7 +33,7 @@ View.fighter=function(a){const n=this.made++,kit=OUTFITS[a.outfit]||{},look={col
  const half={arms:[0,1].map(()=>[group(up),group(up)]),legs:j.legs.map((l,i)=>[group(hips,i?-.105:.105,-.02,0),group(l.leg,0,-Rig.THIGH,0)])},loose=Cloth.bones(j,J.loose),skel=Bend.skeleton(j,half,loose),sleeves=[Bend.mesh(J.arms,skel)];root.add(sleeves[0],Bend.mesh(J.trunk,skel));if(J.crest)skull.add(Bend.mesh(J.crest,skel));
  const hand=group(up),far=this.meshes(this.shapes('d'+look.color+look.skin+look.outfit,()=>Models.distant(look)),o,false);far.visible=false;
  const chute=group(o);for(const x of[-1,1]){const w=this.part('box',this.flat(a.color),x*.95,3.1,0,1.9,.07,1.1,chute);w.rotation.z=-x*.25;const l=this.part('box',this.flat(0x23262b),x*.55,2.25,0,.03,1.9,.03,chute);l.rotation.z=-x*.45}
- const flash=this.part('ball',this.glow(0xffd27a),0,0,0,.07,.07,.14,hand);flash.castShadow=false;
+ const flash=this.muzzleFlash(hand);
  return{o,n,root,j,half,loose,sleeves,lids,wink:1+Math.random()*3,hand,far,chute,flash,look,key:'',gun:null,fall:0,posed:false,anim:Anim.create(Math.random()*6)}};
 // Hips, back, neck and head, each a step k of the way to the pose.
 View.spine=function(v,P,k){const j=v.j,T=P.torso,C=P.chest||[0,0,0],N=P.head,hp=j.hips.position,hr=P.hips.rot;

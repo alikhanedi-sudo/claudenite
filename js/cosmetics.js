@@ -105,6 +105,7 @@ const Emotes={
 // ---- what changed, newest first ----
 // Only what players notice, newest first. Small fixes do not get a line.
 const UPDATES=[
+ [111,'Guns: tracers, flash and sound',['Tracers fly from the muzzle to where the shot lands','A new muzzle flash, bigger on shotguns and snipers, different on every shot','Fuller gunshots: a sharper crack, more punch and an echo off the land. Silenced guns stay quiet']],
  [110,'Deathrun: real fire',['The geysers are walls of flickering flame with flying embers','The lava moves: dark crust with glowing cracks','Platforms have lit edges and a keel underneath, and each checkpoint has lamp posts']],
  [109,'Golden Rally: walls, jumps and night',['Two stretches of switchbacks, too sharp to steer: ride the banked walls round them','Two ravines to jump, with a river at the bottom','The day turns as you drive: golden hour, sunset, blue hour, night with headlights, dawn and midday. Or pick one in Settings']],
  [108,'Looser clothes, better hands',['Jacket hems, sleeves, trouser legs, packs, pouches, hood strings and locks now swing as you move','New resting hands and fists in the lobby and emotes, and a closer hold on short guns','Sharper jaws and noses','The Deagle sits straight, and the crosshair hides while you aim in first person']],

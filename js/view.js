@@ -177,8 +177,34 @@ const View={
  addBox(b){b.mesh=this.part('box',this.material(b.mat),(b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2,b.x1-b.x0,b.y1-b.y0,b.z1-b.z0)},
  // short-lived effects come from pools so firing never allocates meshes
  spawn(kind,make,life){if((!SAVE.effects||SAVE.potato)&&kind[0]==='p')return null;const free=this.pool[kind]||(this.pool[kind]=[]);let m=free.pop();if(!m){if(this.fx.length>140)return null;m=make();this.scene.add(m)}m.visible=true;this.fx.push({m,kind,life,max:life});return m},
- tracer(by,end,r){const m=this.spawn('t',()=>new THREE.Mesh(this.geo.box,new THREE.MeshBasicMaterial({color:0xffedb0,transparent:true,opacity:.8})),.06);if(!m)return;m.visible=false;this.pending.push({m,by,end})},
- placeTracers(){for(const{m,by,end}of this.pending){const a=this.muzzle(by),dx=end.x-a.x,dy=end.y-a.y,dz=end.z-a.z,l=Math.hypot(dx,dy,dz);m.position.set((a.x+end.x)/2,(a.y+end.y)/2,(a.z+end.z)/2);m.scale.set(.025,.025,l);m.lookAt(end.x,end.y,end.z);m.visible=true}this.pending.length=0},
+ // A tracer is a short streak that flies from the muzzle to where the shot landed: bright at the head, fading behind. Looks only; the hit is already done.
+ SPEED:260,STREAK:{pistol:[.026,5],smg:[.022,5],rifle:[.034,8],shotgun:[.018,3],sniper:[.052,14]},
+ streak(){if(!this.streakKit){const at=[],col=[],idx=[],rows=[[-1,.15,[1,.45,.08,0]],[-.45,.6,[1,.55,.12,.55]],[-.07,1,[1,.82,.38,.95]],[0,.25,[1,.98,.9,1]]];
+   for(const[x,y]of[[1,0],[0,1]]){const n=at.length/3;for(const[z,w,c]of rows)for(const s of[-1,0,1]){at.push(x*w*s,y*w*s,z);col.push(...(s?[c[0],c[1],c[2],c[3]*.25]:[1,Math.min(1,c[1]+.2),Math.min(1,c[2]+.25),c[3]]))}
+    for(let i=0;i<rows.length-1;i++)for(let j=0;j<2;j++){const p=n+i*3+j;idx.push(p,p+1,p+4,p,p+4,p+3)}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(at,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);
+   this.streakKit=[g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false})]}
+  const m=new THREE.Mesh(...this.streakKit);m.frustumCulled=false;return m},
+ tracer(by,end,r){const m=this.spawn('t',()=>this.streak(),.1);if(!m)return;m.visible=false;this.pending.push({m,by,end,e:this.fx[this.fx.length-1]})},
+ placeTracers(){for(const{m,by,end,e}of this.pending){const a=this.muzzle(by),dx=end.x-a.x,dy=end.y-a.y,dz=end.z-a.z,l=Math.hypot(dx,dy,dz)||1;m.visible=true;
+   // a beam gun's rail spans the whole way at once
+   if(m.userData.wide){m.position.set((a.x+end.x)/2,(a.y+end.y)/2,(a.z+end.z)/2);m.scale.set(.025,.025,l);m.lookAt(end.x,end.y,end.z);continue}
+   const[wide,long]=this.STREAK[kin(by.slots?.[by.sel]?.id)]||this.STREAK.rifle;m.position.set(a.x,a.y,a.z);m.lookAt(end.x,end.y,end.z);m.scale.set(wide,wide,.01);
+   Object.assign(m.userData,{from:[a.x,a.y,a.z],dir:[dx/l,dy/l,dz/l],len:l,long});e.life=e.max=Math.max(.06,(l+long)/this.SPEED)}this.pending.length=0},
+ flyTracer(e){const u=e.m.userData,p=Math.min((e.max-e.life)*this.SPEED,u.len+u.long*.5),head=Math.min(p,u.len),tail=Math.max(0,Math.min(p-u.long,u.len));
+  e.m.position.set(u.from[0]+u.dir[0]*head,u.from[1]+u.dir[1]*head,u.from[2]+u.dir[2]*head);e.m.scale.z=Math.max(.01,head-tail)},
+ // The flash at a muzzle: a ragged star seen from behind, and tongues of flame seen from the side.
+ muzzleFlash(parent){if(!this.flashKit){const paint=draw=>{const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));const map=new THREE.CanvasTexture(c);map.premultiplyAlpha=true;/* solid where the flame is thick, only light where it thins, so it shows on snow and in the dark alike */return new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,fog:false})},
+    glow=(q,x,y,r,stops)=>{const g=q.createRadialGradient(x,y,0,x,y,r);stops.forEach(([t,c])=>g.addColorStop(t,c));q.fillStyle=g;q.fillRect(0,0,128,128)},
+    spike=(q,a,len,w)=>{q.save();q.translate(64,64);q.rotate(a);const g=q.createLinearGradient(0,0,len,0);g.addColorStop(0,'rgba(255,240,190,.95)');g.addColorStop(.55,'rgba(255,150,40,.7)');g.addColorStop(1,'rgba(255,90,0,0)');q.fillStyle=g;q.beginPath();q.moveTo(0,-w);q.quadraticCurveTo(len*.4,-w*.6,len,0);q.quadraticCurveTo(len*.4,w*.6,0,w);q.fill();q.restore()};
+   const star=paint(q=>{glow(q,64,64,46,[[0,'rgba(255,196,70,1)'],[.5,'rgba(255,110,10,.6)'],[1,'rgba(255,90,0,0)']]);[62,38,55,30,60,44,34].forEach((n,i)=>spike(q,i*.898+(i%2)*.2,n,i%2?6:10));glow(q,64,64,17,[[0,'#fff'],[.55,'rgba(255,236,180,.9)'],[1,'rgba(255,200,90,0)']])});
+   const side=paint(q=>{q.globalCompositeOperation='lighter';q.translate(-58,0);spike(q,0,122,19);spike(q,.34,70,9);spike(q,-.3,80,8);glow(q,70,64,16,[[0,'#fff'],[1,'rgba(255,200,90,0)']])});
+   const front=new THREE.PlaneGeometry(2,2),flat=new THREE.PlaneGeometry(2.4,1.2);flat.rotateY(-Math.PI/2);flat.translate(0,0,1.1);this.flashKit={star,side,front,flat,up:flat.clone().rotateZ(Math.PI/2)}}
+  const K=this.flashKit,g=new THREE.Group();for(const[geo,mat]of[[K.front,K.star],[K.flat,K.side],[K.up,K.side]]){const m=new THREE.Mesh(geo,mat);m.renderOrder=4;g.add(m)}g.visible=false;parent.add(g);return g},
+ // How big, by gun; every shot gets its own roll and size.
+ FLASH:{pistol:.75,smg:.8,rifle:1,shotgun:1.45,sniper:1.5,launcher:1.6},
+ showFlash(v,a,fp){const f=v.flash,id=a.slots?.[a.sel]?.id;if(a.flash>(v.lit||0)){f.rotation.z=R(0,6.28);v.flashK=R(.8,1.2)}v.lit=a.flash;
+  f.scale.setScalar((this.FLASH[kin(id)]||1)*(v.flashK||1)*(fp?.16*(G.aim?.5:1):.25));if(v.gun)f.position.set(0,v.gun.userData.bore,v.gun.userData.muzzle+.015)},
  // Where a fighter's muzzle is in the world.
  muzzle(a){const p=this.spare||(this.spare=new THREE.Vector3()),v=this.actors[G.actors.indexOf(a)];
   if(v&&v.gun&&v.o.visible&&v.root.visible&&v.hand.visible){const u=v.gun.userData;v.gun.updateWorldMatrix(true,false);v.gun.localToWorld(p.set(0,u.bore,u.muzzle));return{x:p.x,y:p.y,z:p.z}}
@@ -238,7 +264,7 @@ const View={
    const now=Anim.state(v.anim,a,v.gun?.userData);now.pitch=a===you?G.pitch+Recoil.gunUp:a.pitch||0;now.emote=a.emote?.id;now.et=a.emote?.t;if(fp){v.o.visible=!scoped;/* a teammate you watch is seen through their own eyes */const at=[G.yaw,G.pitch];if(a!==you){G.yaw=a.yaw;G.pitch=now.pitch}Body.pose(v,now,dts);[G.yaw,G.pitch]=at}else this.pose(v,Rig.pose(now),dts);
    // A wall behind you pulls the camera in close: hide your own body rather than look through it.
    if(a===you&&!first&&tight)v.o.visible=false;
-   v.flash.visible=a.flash>0&&!!v.gun&&!spec(a)?.quiet;v.flash.scale.set(...(fp?[.035,.035,.08]:[.07,.07,.14]));if(v.gun)v.flash.position.set(0,v.gun.userData.bore,v.gun.userData.muzzle+.08)});
+   v.flash.visible=a.flash>0&&!!v.gun&&!spec(a)?.quiet;this.showFlash(v,a,fp)});
   Storm.frame(dt);
   Supply.frame(dt);
   // Loot models only exist for items near you.
@@ -263,7 +289,7 @@ const View={
   this.proj.forEach((m,i)=>{const s=G.shots[i];m.visible=!!s;if(!s)return;const own=s.id&&!s.hurl?m.userData[s.id]||(m.userData[s.id]=this.meshes(this.shapes('nade'+s.id,()=>Models.weapon(s.id).body),m)):null;for(const k of Nades.IDS)if(m.userData[k])m.userData[k].visible=m.userData[k]===own;if(own){own.scale.setScalar(1.5);own.rotation.set(s.fuse*9,0,s.fuse*6)}m.userData.ball.visible=!s.rocket&&!s.hurl&&!own;m.userData.gravity.visible=!!s.hurl;m.userData.gravity.rotation.set(s.fuse*11,0,s.fuse*7);m.userData.gravity.scale.setScalar(s.armed===undefined?1.7:1.7+s.armed*2.6);m.userData.rocket.visible=!!s.rocket;let x=s.x,y=s.y,z=s.z;
    if(s.rocket||s.lob){if(!s.off){const from=this.muzzle(s.by);s.off=[from.x-s.by.x,from.y-s.by.y-eye(s.by),from.z-s.by.z];s.age=0}s.age+=dt;const k=Math.max(0,1-s.age/.3);x+=s.off[0]*k;y+=s.off[1]*k;z+=s.off[2]*k}
    m.position.set(x,y,z);if(s.rocket){m.lookAt(x+s.vx,y+s.vy,z+s.vz);if(Math.random()<.5)this.puff(x,y,z,0xbbbbbb)}});
-  for(const e of this.fx){e.life-=dt;if(e.kind.startsWith('boom')){const k=1-e.life/e.max;e.m.scale.setScalar(Math.max(.1,e.m.userData.r*k*.8));e.m.material.opacity=.8*(1-k)}if(e.life<=0){e.m.visible=false;this.pool[e.kind].push(e.m)}}
+  for(const e of this.fx){e.life-=dt;if(e.m.userData.from&&e.kind==='t')this.flyTracer(e);if(e.kind.startsWith('boom')){const k=1-e.life/e.max;e.m.scale.setScalar(Math.max(.1,e.m.userData.r*k*.8));e.m.material.opacity=.8*(1-k)}if(e.life<=0){e.m.visible=false;this.pool[e.kind].push(e.m)}}
   {const f=this.fx;let n=0;for(let i=0;i<f.length;i++)if(f[i].life>0)f[n++]=f[i];f.length=n}
   const[sx,sy]=this.sunAt,snap=v=>Math.round(v*8)/8,px=snap(me.x),py=snap(me.y),pz=snap(me.z);this.sun.position.set(px+sx,py+sy,pz+20);this.sun.target.position.set(px,py,pz);
   if(this.sky)this.sky.position.set(cam.position.x,cam.position.y,cam.position.z);if(this.ripple){const t=performance.now()*.000006;this.ripple.offset.set(t%1,(t*.6)%1)}

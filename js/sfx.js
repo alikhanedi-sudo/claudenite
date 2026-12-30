@@ -50,9 +50,18 @@ const Foley={
   'launcher.in':F=>{const d=F.make(.5);F.scrape(d,0,.2,.6,1000,550).clack(d,.2,1.2,620,1.2).clack(d,.33,.6,1500,.3);return F.done(d,.68)},
   draw:F=>{const d=F.make(.26);F.hiss(d,0,.2,.6,1400,2600,'band',.05,2).clack(d,.12,.4,1900,.3);return F.done(d,.36)},
   dry:F=>{const d=F.make(.08);F.clack(d,0,.8,3000,.2);return F.done(d,.45)}},
- warm(){if(this.queue||!Sound.ctx)return;this.queue=Object.keys(this.SOUNDS).sort((a,b)=>b.endsWith('shot')-a.endsWith('shot'));const next=()=>{const k=this.queue.shift();if(!k)return;this.get(k);setTimeout(next,App.running&&G.phase!=='lobby'?90:12)};setTimeout(next,60)},
- get(name){if(this.bank[name])return this.bank[name];const d=this.SOUNDS[name](this),b=Sound.ctx.createBuffer(1,d.length,this.RATE);b.getChannelData(0).set(d);return this.bank[name]=b},
- play(name,at,vol=1,bend=.03){const c=Sound.ctx;if(!c||!this.SOUNDS[name])return false;const buf=this.bank[name];if(!buf){if(!at)this.get(name);return false}
+ // ---- what every gunshot gets on top of its own recipe: the snap of the bullet, a punch, and the shot coming back off the land ----
+ // k is how big the gun is. A silenced one keeps only a little of the room.
+ master(dry,k,quiet){const R=this.RATE,d=this.make(Math.max(dry.length/R,quiet?.5:.8+k));d.set(dry);
+  if(!quiet){this.hiss(d,0,.006,1.3,13000,9000,'high',.00003,3).hiss(d,.001,.075,.75*k,1300,550,'band').thump(d,.002,.2,.75*k,105,40).hiss(d,.04,.5+k*.95,.14+.11*k,950,110,'low',.035,3.5)}
+  // three slaps, each duller and fainter than the last
+  [[.093,.24,.3],[.187,.15,.18],[.331,.1,.1]].forEach(([t,v,dull])=>{const o=(t+Math.random()*.012)*R|0,g=v*(quiet?.3:k);let y=0;for(let i=o;i<d.length&&i-o<dry.length+600;i++){y+=((dry[i-o]||0)-y)*dull;d[i]+=y*g}});
+  return this.done(d,quiet?.72:.98,1.25)},
+ // Three takes of each shot, so a burst is not one sound stamped again and again.
+ TAKES:3,
+ warm(){if(this.queue||!Sound.ctx)return;this.queue=Object.keys(this.SOUNDS).sort((a,b)=>b.endsWith('shot')-a.endsWith('shot'));for(const k of Object.keys(this.SOUNDS))if(k.endsWith('shot'))for(let i=2;i<=this.TAKES;i++)this.queue.push(k+'#'+i);const next=()=>{const k=this.queue.shift();if(!k)return;this.get(k);setTimeout(next,App.running&&G.phase!=='lobby'?90:12)};setTimeout(next,60)},
+ get(name){if(this.bank[name])return this.bank[name];const base=name.split('#')[0],id=base.split('.')[0];let d=this.SOUNDS[base](this);if(base.endsWith('.shot'))d=this.master(d,(this.LOUD[id]||this.LOUD[WEAPONS[id]?.like]||.6)*1.15,!!WEAPONS[id]?.quiet||id==='m4');const b=Sound.ctx.createBuffer(1,d.length,this.RATE);b.getChannelData(0).set(d);return this.bank[name]=b},
+ play(name,at,vol=1,bend=.03){const c=Sound.ctx;if(!c||!this.SOUNDS[name.split('#')[0]])return false;const buf=this.bank[name];if(!buf){if(!at)this.get(name);return false}
   let v=vol*SAVE.sfx/100,pan=0,cut=0;if(at&&G){const me=G.me,dx=at.x-me.x,dz=at.z-me.z,d=Math.hypot(dx,dz);v*=1/(1+d/16);if(d>1)pan=clamp((-Math.cos(G.yaw)*dx+Math.sin(G.yaw)*dz)/d,-1,1);if(d>12)cut=14000/(1+d/22)}if(v<.012||!Sound.room(!at,v))return true;
   const s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.playbackRate.value=1+(Math.random()-.5)*2*bend;g.gain.value=v;let end=s;if(cut){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;end.connect(f);end=f}end.connect(g);end=g;if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;end.connect(p);end=p}end.connect(Sound.out);Sound.voices++;s.onended=()=>Sound.voices--;s.start();return true},
  LOUD:{pistol:.62,smg:.46,rifle:.68,shotgun:.86,sniper:1,launcher:.85},
@@ -63,5 +72,5 @@ const Foley={
   if(n.reload>0&&h.reload&&a.reload)cross(this.CUES[h.reload](kin(id)),n.reload<r0?0:r0,n.reload,.8);const Y=this.CYCLE[id]||this.CYCLE[kin(id)];if(n.cycle>0&&Y)cross(Y,n.cycle<c0?0:c0,n.cycle,.85)}};
 {const step=Anim.step;Anim.step=function(n,a,it,dt,aiming){const r=n.reload,c=n.cycle,k=n.key,o=step.call(this,n,a,it,dt,aiming);if(G&&G.live){Foley.follow(n,a,r,c);if(a===G.me&&n.key!==k&&n.item&&WEAPONS[n.item.id]?.mag)Foley.play('draw',null,.7)}return o};
  const start=Sound.start;Sound.start=function(){start.call(this);Foley.warm()};const shot=Sound.shot;
- Sound.shot=function(w,at){if(w.quiet&&at&&dist(at,G.me)>38)return;const id=Object.keys(WEAPONS).find(k=>WEAPONS[k]===w);if(at&&SAVE.soundViz&&G&&G.live)UI.blip(at,'fire');const d=at?dist(at,G.me):0;if(d>55&&Foley.bank.far){Foley.play('far',at,(Foley.LOUD[id]||.6)*2.2,.08);return}if(!Foley.play((Foley.SOUNDS[id+'.shot']?id:w.like)+'.shot',at,Foley.LOUD[id]||.6,.035)){const s=SAVE.soundViz;SAVE.soundViz=false;shot.call(this,w,at);SAVE.soundViz=s}};
+ Sound.shot=function(w,at){if(w.quiet&&at&&dist(at,G.me)>38)return;const id=Object.keys(WEAPONS).find(k=>WEAPONS[k]===w);if(at&&SAVE.soundViz&&G&&G.live)UI.blip(at,'fire');const d=at?dist(at,G.me):0;if(d>55&&Foley.bank.far){Foley.play('far',at,(Foley.LOUD[id]||.6)*2.2,.08);return}let name=(Foley.SOUNDS[id+'.shot']?id:w.like)+'.shot';const take=name+'#'+(1+(Math.random()*Foley.TAKES|0));if(Foley.bank[take])name=take;if(!Foley.play(name,at,Foley.LOUD[id]||.6,.035)){const s=SAVE.soundViz;SAVE.soundViz=false;shot.call(this,w,at);SAVE.soundViz=s}};
  Sound.reload=function(){}}
