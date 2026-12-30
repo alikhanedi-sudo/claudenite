@@ -105,6 +105,7 @@ const Emotes={
 // ---- what changed, newest first ----
 // Only what players notice, newest first. Small fixes do not get a line.
 const UPDATES=[
+ [110,'Deathrun: real fire',['The geysers are walls of flickering flame with flying embers','The lava moves: dark crust with glowing cracks','Platforms have lit edges and a keel underneath, and each checkpoint has lamp posts']],
  [109,'Golden Rally: walls, jumps and night',['Two stretches of switchbacks, too sharp to steer: ride the banked walls round them','Two ravines to jump, with a river at the bottom','The day turns as you drive: golden hour, sunset, blue hour, night with headlights, dawn and midday. Or pick one in Settings']],
  [108,'Looser clothes, better hands',['Jacket hems, sleeves, trouser legs, packs, pouches, hood strings and locks now swing as you move','New resting hands and fists in the lobby and emotes, and a closer hold on short guns','Sharper jaws and noses','The Deagle sits straight, and the crosshair hides while you aim in first person']],
  [107,'A new island',['A whole new map: snow in the north, jungle in the west, dry savanna in the east and a desert with red rocks in the south','A volcano in the far corner. You can climb to the top, but the lava burns','Every town has a new place, joined by new roads and bridges','Dobra Voda is now a village in the hills, with red roofs, a church and a plum orchard. Vesna is still there']],

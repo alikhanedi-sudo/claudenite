@@ -37,7 +37,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 - Menus: lobby, idle (idles and lobby stances), catalog, accounts, login (username and password; an encrypted copy kept through relay.js or the artifact db), ranks; css/lobby.css
 Each file starts with a comment saying what it does.
 
-- Deathrun obstacles are entries in TRAPS (deathrun.js); each fills L.path, the way a player goes. After changing one, let tools/deathrun-bot.js play the courses: drRun('hard',50) in the page lists levels it cannot beat (-1).
+- Deathrun obstacles are entries in TRAPS (deathrun.js); each fills L.path, the way a player goes. Its looks (lava and fire shaders, platform dressing in `dress`) are there too. After changing one, let tools/deathrun-bot.js play the courses: drRun('hard',50) in the page lists levels it cannot beat (-1).
 
 ## itch.io
 `sh tools/itch.sh` builds claudenite-itch.zip to upload. Parties there connect browser to browser; they cannot join parties inside Claude.
