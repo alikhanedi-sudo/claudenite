@@ -16,7 +16,7 @@ const Creative={sel:'crate',rarity:2,
  bot(passive){if(G.actors.filter(a=>a.bot&&a.alive).length>=15)return say('Bot limit reached (15)');const p=this.front(10),a=makeActor(passive?'Target':'Bot',passive?0xd9573f:0x6a5a8c,true);Bots.setup(a,G.actors.length);a.bot.passive=passive;Object.assign(a,{x:p.x,z:p.z,y:World.ground(p.x,G.me.y+2,p.z,.5),st:null,yaw:G.yaw+Math.PI});
   if(!passive){a.slots[1]={id:pick(['pistol','smg','rifle']),r:1,clip:14};a.ammo={light:200,medium:200,shells:20,heavy:10,rockets:0}}G.actors.push(a);View.addActor(a)},
  clearBots(){for(const a of G.actors)if(a.bot){a.alive=false;a.removed=true}say('Bots removed')},
- car(){if(G.cars.length>=4)return say('Buggy limit reached (4)');const p=this.front(4);Cars.add(p.x,p.z,G.yaw,G.me.y+1)},
+ car(){if(G.cars.length>=4)return say('Car limit reached (4)');const p=this.front(4);Cars.add(p.x,p.z,G.yaw,G.me.y+1)},
  // ---- saved maps ----
  slot:n=>'claudenite-map-'+n,
  save(n){const data={at:Date.now(),map:SAVE.creativeMap,rules:G.rules,grid:BCELL,placed:G.placed.map(({type,x,y,z,rot})=>({type,x,y,z,rot})),builds:G.builds.map(({type,fx,fz,x,y,z,shape,skirt,m})=>({type,fx,fz,x,y,z,shape,skirt,m}))};
@@ -36,7 +36,7 @@ const Creative={sel:'crate',rarity:2,
   row('Rarity',...RARITY.map((x,i)=>btn(x.n,()=>this.rarity=i,this.rarity===i)));
   row('Spawn weapon',...['pistol','smg','rifle','shotgun','sniper','launcher','grenade',...Object.values(ALTS),'leveraction','m4','heavysniper','ssg','usps'].map(id=>btn(WEAPONS[id].n,()=>this.weapon(id),undefined,true)));
   row('Spawn item',...Object.keys(HEALS).map(id=>btn(HEALS[id].n,()=>this.weapon(id),undefined,true)));
-  row('Spawn',btn('Target dummy',()=>this.bot(true),undefined,true),btn('Fighting bot',()=>this.bot(false),undefined,true),btn('Buggy',()=>this.car(),undefined,true),btn('Remove bots',()=>this.clearBots()));
+  row('Spawn',btn('Target dummy',()=>this.bot(true),undefined,true),btn('Fighting bot',()=>this.bot(false),undefined,true),btn('Car',()=>this.car(),undefined,true),btn('Remove bots',()=>this.clearBots()));
   row('Object',...Object.entries(PROPS).map(([k,p])=>btn(p.n,()=>this.sel=k,this.sel===k)));
   row('Edit (aim first)',btn('Place',()=>this.place(),undefined,true),btn('Rotate',()=>this.rotate(),undefined,true),btn('Duplicate',()=>this.duplicate(),undefined,true),btn('Delete',()=>this.remove(),undefined,true),btn('Clear all builds',()=>this.clear()));
   for(const n of[1,2,3])row('Slot '+n+(this.read(n)?' (used)':' (empty)'),btn('Save',()=>this.save(n)),btn('Load',()=>this.load(n),undefined,true));

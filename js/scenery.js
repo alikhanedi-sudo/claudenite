@@ -103,22 +103,14 @@ const Scenery={
   else if(kind==='rock'){g.loft(m,'#7f8894',[[-.3,.8,.8],[.25,1,.95],[.7,.7,.72],[.95,.3,.34]],{seg:8,flat:true,rough:[.32,3]});if(!bare)g.loft(m,snow,[[.62,.78,.8],[.92,.55,.57],[1.08,.1,.1]],{seg:8,flat:true,rough:[.3,3]})}
   else if(kind==='bush'){let n=0;for(const[x,z,r]of[[0,0,.55],[.45,.2,.38],[-.4,-.15,.42]]){this.foliage(g,bare?'#47803a':'#3d6b4c',x,r*.72,z,r,22,++n);if(!bare)g.ball(m,snow,x,r*1.2,z,r*.62,r*.3,r*.62,{rows:5,seg:9})}
    if(bare)for(let i=0;i<9;i++){const a=i*2.4;g.ball(m,i%3?'#e8e4f4':'#f2c94c',Math.cos(a)*.5,.5+(i%4)*.09,Math.sin(a)*.42,.045,.045,.045,{rows:3,seg:5})}}
-  else if(kind==='car'||kind==='truck'||kind==='bus'||kind==='buggy'){const c=kind==='bus'?'#e2912f':kind==='buggy'?'#d9573f':['#c8483a','#3b78c2','#e0a83a','#4f8a5c','#d8dce2'][arg|0]||'#c8483a',low=shade(c,.72),glass='#353d42',shine='#9aa4ab',trim='#2a2e36',chrome='#c6ccd4';
+  else if(kind==='car'||kind==='truck'||kind==='bus'){const c=kind==='bus'?'#e2912f':['#c8483a','#3b78c2','#e0a83a','#4f8a5c','#d8dce2'][arg|0]||'#c8483a',low=shade(c,.72),glass='#353d42',shine='#9aa4ab',trim='#2a2e36',chrome='#c6ccd4';
    const side=(col,pts,w,x=0,bev=.05)=>g.prism(m,col,pts,w,x,bev),pane=(pts,w,x)=>g.prism('glass',glass,pts,w,x||0,0);
    // a wheel with its arch: rounded tyre, rim, hub and spokes
    const axle=(hx,z,r,w)=>{for(const e of[-1,1]){const x=e*hx;rod('#141519',[x-w/2,r,z],[x+w/2,r,z],r,r,18);for(const f of[-1,1])rod('#22242a',[x+f*w/2,r,z],[x+f*(w/2+.03),r,z],r,r*.82,18);
       rod(chrome,[x+e*(w/2+.02),r,z],[x+e*(w/2+.045),r,z],r*.56,r*.52,16);rod(trim,[x+e*(w/2+.04),r,z],[x+e*(w/2+.055),r,z],r*.4,r*.4,8);for(let k=0;k<5;k++){const a=k*1.2566;rod(chrome,[x+e*(w/2+.06),r,z],[x+e*(w/2+.06),r+Math.sin(a)*r*.46,z+Math.cos(a)*r*.46],.028,.022,5)}rod(chrome,[x+e*(w/2+.04),r,z],[x+e*(w/2+.085),r,z],r*.13,r*.08,8);
       const arc=(R,t)=>Array.from({length:7},(_,k)=>[z+Math.cos(k*Math.PI/6)*R,r+Math.sin(k*Math.PI/6)*R,t]);g.forge(m,trim,[arc(r*1.05,.05),arc(r*1.13,.05),arc(r*1.23,.025)],{n:2,x:e*(hx+w*.3)})}};
    const lights=(z,y,x,w,h,col)=>{for(const e of[-1,1]){box(trim,e*x,y,z,w+.06,h+.06,.05,.02);box(col,e*x,y,z+Math.sign(z)*.025,w,h,.04,.02)}};
-   if(kind==='buggy'){const tube=(...p)=>g.tube(m,trim,Geo.curve(p,4),[.045,.045],{seg:8,out:[0,0,1]});
-    // a tub with a dropped nose, an open cockpit inside a bent roll cage, and the engine showing at the back
-    g.forge(m,c,[[[-1.5,.5,.5],[-.6,.42,.66],[.6,.42,.62],[1.72,.52,.32]],[[-1.62,.7,.6],[-.6,.66,.78],[.6,.68,.74],[1.86,.66,.4]],[[-1.55,.92,.56],[-.6,.92,.74],[.6,.96,.68],[1.76,.78,.34]]],{soft:true});box(dark,0,.93,-.42,1.16,.06,1.1,.02);
-    for(const x of[-.3,.3]){box('#2b3140',x,1,-.3,.48,.16,.5,.06);box('#2b3140',x,1.3,-.62,.48,.56,.14,.06,[-.18,0,0])}rod(dark,[-.3,1.02,.42],[-.3,1.22,.2],.03);rod(dark,[-.3,1.21,.21],[-.3,1.25,.17],.17,.17,14);
-    for(const e of[-1,1]){tube([e*.66,.9,.62],[e*.64,1.3,.36],[e*.6,1.72,.02],[e*.6,1.78,-.5],[e*.62,1.5,-.84],[e*.6,.9,-1.3]);tube([e*.6,1.6,-.76],[e*.66,1.2,-.72],[e*.7,.88,-.7]);for(const z of[1.1,-1.1])rod(dark,[e*.4,.58,z],[e*.95,.46,z],.05,.05);lights(1.72,.98,.34,.2,.16,'#fff3c4')}
-    rod(trim,[-.6,1.72,.02],[.6,1.72,.02],.045);rod(trim,[-.6,1.76,-.56],[.6,1.76,-.56],.045);
-    box('#8d949c',0,1,-1.2,.56,.3,.5,.05);for(const x of[-.2,.2]){rod(chrome,[x,1.05,-1.3],[x*1.2,1.1,-1.75],.05,.06,10);rod(dark,[x,1.15,-1.15],[x,1.24,-1.15],.07,.07,10)}
-    tube([-.5,.5,1.75],[-.42,.62,2],[.42,.62,2],[.5,.5,1.75]);lights(-1.62,.8,.42,.16,.1,'#b32b24');axle(.95,1.1,.45,.35);axle(.95,-1.1,.45,.35)}
-   else if(kind==='car'){
+   if(kind==='car'){
     // lower body: sloped nose and tail, darker sill
     side(c,[[-1.95,.5],[1.95,.5],[1.97,.74],[1.82,.9],[.86,1.02],[-1.28,1.04],[-1.9,.94],[-1.97,.72]],1.78,0,.11);box(low,0,.46,0,1.82,.18,2,.05);
     // cabin: glass all round inside painted pillars and a rounded roof

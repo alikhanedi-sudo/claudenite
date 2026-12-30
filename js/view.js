@@ -216,6 +216,8 @@ const View={
   G.actors.forEach((a,i)=>{const v=this.actors[i],d=dist(a,me)*(scoped?Math.min(1,cam.fov/60):1);if(a.removed){v.o.visible=false;return}const rides=(a.st==='ship'||!!a.aboard&&a!==me&&a.st==='lobby')&&G.live;v.o.visible=(a.st!=='lobby'||rides&&!G.takeoff?.gone)&&dist(a,me)<q.view&&(a.alive||(a.rag?a.rag.t<Ragdoll.LIFE:v.fall<1.6))&&(a.st!=='ship'||rides);if(rides&&a!==you)v.o.visible=true;if(!v.o.visible)return;
    if(a!==you&&d>6&&!rides&&!this.sees(a.x,a.z)){v.o.visible=false;return}
    if(rides){if(!Plane.stand(v,a,i,dt))v.o.visible=false;else if(a!==you)this.detail(v,1);return}
+   if(a===me&&G.car&&a.alive){Cars.seat(v,G.car,dt);return}
+   if(v.seated){v.seated=false;v.o.rotation.set(0,0,0,'XYZ')}
    v.o.position.set(a.x,a.y+(a.st?0:a.rise||0),a.z);v.o.rotation.y=a.emote&&a.emote.face!==undefined?a.emote.face:a===you?G.yaw:a.yaw;if(a.emote&&G.live)a.emote.t+=dt;v.chute.visible=a.st==='glide'&&a.alive;
    const near=a===you||d<Math.min(q.detail||45,Spawn.on?26:999);v.far.visible=!near;v.root.visible=near;
    if(!a.alive)this.ownHead(v,false); // a body keeps its head, whoever was looking out of it
@@ -263,8 +265,7 @@ const View={
   const[sx,sy]=this.sunAt,snap=v=>Math.round(v*8)/8,px=snap(me.x),py=snap(me.y),pz=snap(me.z);this.sun.position.set(px+sx,py+sy,pz+20);this.sun.target.position.set(px,py,pz);
   if(this.sky)this.sky.position.set(cam.position.x,cam.position.y,cam.position.z);if(this.ripple){const t=performance.now()*.000006;this.ripple.offset.set(t%1,(t*.6)%1)}
   this.preview();
-  for(const c of G.cars){let g=this.cars.get(c);if(!g){g=this.meshes(this.shapes('vbuggy',()=>Scenery.make('buggy')),this.scene);this.cars.set(c,g)}g.position.set(c.x,c.y,c.z);g.rotation.order='YXZ';g.rotation.set(c.pitch,c.yaw,c.roll);g.visible=Math.hypot(c.x-this.cam.position.x,c.z-this.cam.position.z)<300}
-  for(const[c,g]of this.cars)if(!G.cars.includes(c)){this.scene.remove(g);this.cars.delete(c)}
+  Cars.draw(this);
   Air.frame(dt,cam,me,high);this.ren.render(this.scene,cam);},
  // See-through outline of the piece you are about to place.
  };

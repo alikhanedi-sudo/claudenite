@@ -11,3 +11,6 @@ Muzzle, sights, grip and moving parts still come from js/guns.js, so keep a new 
 
 ## Folds in clothes
 `drape.py` sculpts the folds as strokes (plain Python, no Blender needed), `folds.py` packs them into js/foldata.js, js/wardrobe.js puts them on every `cloth()` with a `drape` option.
+
+## Cars
+`cars.py` models the hatchback, saloon and SUV and writes js/cardata.js (near and far meshes, wheel positions, the driver's seat, baked contact shade). `python cars.py --render dir` also renders previews. It needs only Blender's Python (`pip install bpy`). js/cars.js draws them and picks the paint.

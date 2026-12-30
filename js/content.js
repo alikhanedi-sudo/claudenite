@@ -32,7 +32,7 @@ const Content={
   for(const id in AMMO)out.push({id:'ammo:'+id,n:AMMO[id]+' ammo',kind:'ammo',cat:'utility',r:0,fixed:true,status:'live',art:id==='rockets'?'rocket':id==='shells'?'shell':'ammo',about:'Every gun you add already comes with ammunition. Take more here if infinite ammo is off.'});
   const world=(id,n,cat,art,r,about,use)=>out.push({id,n,kind:'world',cat,art,r,fixed:true,status:'live',about,use});
   out.push({id:'wood',n:'Materials',kind:'wood',cat:'utility',art:'wood',r:0,fixed:true,status:'live',about:'Fills your wood, brick and metal for walls, ramps and floors.'});
-  world('buggy','Buggy','utility','car',2,'Drops a buggy in front of you. Four at most.',()=>Creative.car());
+  world('buggy','Car','utility','car',2,'Drops a car in front of you. Four at most.',()=>Creative.car());
   world('crate','Supply crate','misc','crate',5,'Calls the transport plane to drop a real supply crate just ahead of you.',()=>{const p=Creative.front(14);Supply.call({x:clamp(p.x,-LIMIT+8,LIMIT-8),z:clamp(p.z,-LIMIT+8,LIMIT-8)})});
   world('dummy','Target dummy','misc','target',0,'Stands still and takes it. Good for checking damage.',()=>Creative.bot(true));world('bot','Fighting bot','misc','bot',3,'Armed, and it shoots back.',()=>Creative.bot(false));return out}};
 // ---- borrowed looks and sounds for anything without its own ----

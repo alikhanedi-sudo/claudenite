@@ -9,7 +9,8 @@ If the live version has changes this repository lacks, fetch them first. The rep
 ## Map (js/)
 - Core: data, save, combat (actors, movement, damage, loot, build), match, main (input, loop), ui, settings
 - World: world, mapdata, island, places, spawn, scenery, nature, doors, stops, zipline, storm, supply, plane
-- cars (parked along roads in Battle Royale and Zero Build, and the Creative buggy): a car is one World box marked `car`, so it blocks and takes hits; `Cars.step` moves it. Bots do not drive
+- cars (civilian cars parked along roads in Battle Royale and Zero Build, and in Creative; 60 km/h): a car is one World box marked `car`, so it blocks and takes hits; `Cars.step` moves it, `Cars.draw` shows it. Bots do not drive
+- cardata (generated: hatch, sedan, suv made in Blender by dev/blender/cars.py, which also sets each seat; edit that, not the data): PBR, drawn with their own reflection map and sRGB output (`Cars.material`), a merged light version past 35 m
 - storm: red. Besides the closing circle, a round one circles inside it (`Storm.roam`, 10 m/s); ask `Storm.caught(x,z)`, not the distance. `Air.red` reddens the whole world while it is up (set in sky.js)
 - land (shape: rough ground, PEAKS, trails, tall trees; also Land.level 0-3 = graphics tier), air (haze and colour grade inside three's fog chunk, ground shader and near displaced patch, water and mirror, litter instances, particles, light shafts, terrain occlusion culling), sky (volumetric clouds painted one slice per frame into a round map; Sky.stage follows the storm phases; glare, lightning). A shader that fails sets Art.plain and everything falls back
 - explore (Exploration mode: generates the br land with POIS emptied and no roads; empty slots give the bare-hands poses)
