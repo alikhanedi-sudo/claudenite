@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 node tools/check.js
 rm -f claudenite-itch.zip
-zip -qr claudenite-itch.zip index.html thumb.jpg css font img js video
+zip -qr claudenite-itch.zip index.html thumb.jpg css font img js video rally audio
 echo "claudenite-itch.zip ready"
