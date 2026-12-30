@@ -100,6 +100,7 @@ const Scenery={
   else if(kind==='pine'){const tone=['#2f5f45','#3b7049','#29503f'][arg|0];rod('#5a3d28',[0,0,0],[0,2.2,0],.24,.15,10);rod('#4a3222',[0,2.2,0],[0,4.3,0],.14,.05,6);for(let i=0;i<4;i++){const a=i*1.57+.4;rod('#4e3523',[0,.22,0],[Math.cos(a)*.44,-.05,Math.sin(a)*.44],.12,.04,5)}
    let n=0;for(const[y,r,h]of[[.95,1.7,1.15],[1.6,1.48,1.1],[2.25,1.25,1.05],[2.9,1.02,1],[3.52,.78,.95],[4.08,.52,.9]]){n++;this.bough(g,tone,y,r,h,13,n*1.7);if(!bare)this.bough(g,snow,y+h*.3,r*.7,h*.72,13,n*1.7)}}
   else if(kind==='deadtree'){rod('#5b4636',[0,0,0],[0,2.6,0],.2,.11);for(const[a,y,l]of[[0,1.5,1.1],[2.2,2,.9],[4.1,2.4,.8]]){const e=[Math.cos(a)*l,y+l*.7,Math.sin(a)*l];rod('#5b4636',[0,y,0],e,.08,.02);rod(snow,[0,y+.07,0],[e[0],e[1]+.05,e[2]],.04,.01)}}
+  else if(kind==='arock')g.loft(m,'#2f2b31',[[-.3,.8,.8],[.25,1,.95],[.7,.7,.72],[.98,.3,.34]],{seg:7,flat:true,rough:[.36,3]});
   else if(kind==='rock'){g.loft(m,'#7f8894',[[-.3,.8,.8],[.25,1,.95],[.7,.7,.72],[.95,.3,.34]],{seg:8,flat:true,rough:[.32,3]});if(!bare)g.loft(m,snow,[[.62,.78,.8],[.92,.55,.57],[1.08,.1,.1]],{seg:8,flat:true,rough:[.3,3]})}
   else if(kind==='bush'){let n=0;for(const[x,z,r]of[[0,0,.55],[.45,.2,.38],[-.4,-.15,.42]]){this.foliage(g,bare?'#47803a':'#3d6b4c',x,r*.72,z,r,22,++n);if(!bare)g.ball(m,snow,x,r*1.2,z,r*.62,r*.3,r*.62,{rows:5,seg:9})}
    if(bare)for(let i=0;i<9;i++){const a=i*2.4;g.ball(m,i%3?'#e8e4f4':'#f2c94c',Math.cos(a)*.5,.5+(i%4)*.09,Math.sin(a)*.42,.045,.045,.045,{rows:3,seg:5})}}

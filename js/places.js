@@ -27,13 +27,18 @@ World.places={
   this.town(p,[this.house(p,11,9,3.4,'siding',{furnish:'shop',porch:true,tier:1}),this.house(p,11,9,3.4,'wood',{furnish:'shop',porch:true,tier:1}),this.house(p,10,8,3.2,'brick',{tier:1}),this.house(p,10,8,3.2,'siding',{furnish:'bed',tier:1}),this.house(p,9,7,3.1,'brick',{})]);
   for(const[dx,dz]of[[-6,-12],[6,12],[-12,6],[12,-6],[-6,26],[26,6]])this.lot(x+dx,z+dz,1,1,(a,b)=>this.lamp(a,b,Math.atan2(x-a,z-b)),.5)},
  voda(p){const{x,z}=p;
-  // Stone houses under red tiles around the spring the village is named for.
+  // A small Serbian village in the hills: white and stone houses under red tiles around the spring it is named for ("good water"), a church, a plum orchard and haystacks.
   this.lot(x+12,z+12,11,11,(a,b)=>{const y=this.height(a,b);for(let i=0;i<10;i++){const g=i*.628;this.add(a+Math.cos(g)*3,y,b+Math.sin(g)*3,1.3,.8,1.3,'stone',{hp:1e9})}this.trim(a,y+.25,b,5,.12,5,'glass');this.add(a,y,b,.9,2.1,.9,'stone',{hp:1e9});this.trim(a,y+2.1,b,1.3,.25,1.3,'glass');this.chest(a+4.4,y,b,1);this.put('bench',a,b+4.6,{ry:Math.PI})});
   Trader.place(p);
-  const h=(w,d,mat,o)=>this.house(p,w,d,3.2,mat,o||{});
-  this.town(p,[h(10,8,'stone',{porch:true,tier:1}),h(9,8,'siding',{furnish:'bed'}),h(11,8,'stone',{furnish:'shop',tier:1}),h(8,7,'siding'),h(9,7,'stone',{furnish:'bed'}),h(10,8,'siding',{porch:true}),h(8,7,'stone'),h(9,8,'brick',{furnish:'shop',tier:1}),h(8,7,'siding',{furnish:'store'})]);
-  for(let i=0;i<40;i++){const a=R(0,6.283),d=R(12,p.r+6);this.lot(x+Math.cos(a)*d,z+Math.sin(a)*d,2,2,(px,pz)=>{const y=this.height(px,pz),s=R(.55,.8),b=this.add(px,y,pz,.6,2.4,.6,'bark',{hp:60,tree:true,hidden:true});this.put('oak:'+(i%3),px,pz,{y:y-.1,s,ry:R(0,6),owner:b})})}
-  this.pier(p)},
+  this.lot(x-24,z-22,17,18,(a,b)=>{const y=this.height(a,b),tx=a-5,tz=b+4;this.building(a+2.4,b,8.5,14,5.4,'trim',{red:true,furnish:false,chimney:false,tier:2,tint:'#f4efe2'});
+   this.add(tx,y-1,tz,3.6,10,3.6,'trim',{hp:1e9});for(const e of[-1,1])for(const f of[-1,1])this.add(tx+e*1.45,y+9,tz+f*1.45,.6,2.4,.6,'trim',{hp:1e9});this.trim(tx,y+8.9,tz,4,.25,4,'stone');this.trim(tx,y+9.9,tz,.9,1,.9,'hay');
+   for(let i=0;i<5;i++)this.add(tx,y+11.4+i*.55,tz,4.2-i*.85,.55,4.2-i*.85,'brick',{hp:1e9});this.trim(tx,y+14.1,tz,.14,1.7,.14,'hay');this.trim(tx,y+15,tz,.9,.14,.14,'hay');this.chest(tx,y+9,tz+.9,1)});
+  const h=(w,d,mat,o)=>this.house(p,w,d,3.2,mat,{red:true,...o});
+  this.town(p,[h(10,8,'trim',{porch:true,tier:1}),h(9,8,'stone',{furnish:'bed'}),h(11,8,'trim',{furnish:'shop',tier:1}),h(8,7,'stone'),h(9,7,'trim',{furnish:'bed'}),h(10,8,'stone',{porch:true}),h(8,7,'trim'),h(8,7,'wood',{furnish:'store'})]);
+  // plum trees in rows, haystacks round a pole, a cart track of fence
+  for(let i=0;i<6;i++)for(let j=0;j<4;j++)this.lot(x+16+i*5,z+30+j*5,2,2,(a,b)=>{const y=this.height(a,b),t=this.add(a,y,b,.5,2,.5,'bark',{hp:60,tree:true,hidden:true});this.put('oak:0',a,b,{y:y-.1,s:.46+((i*3+j)%4)*.03,ry:i+j,owner:t})});
+  for(const[a,b]of[[-34,16],[-30,24],[-38,24],[36,-24],[40,-16]])this.lot(x+a,z+b,3,3,(a,b)=>{const y=this.height(a,b);for(const[r,h,w]of[[2.6,0,1.3],[2.1,1.3,1],[1.2,2.3,.7]])this.add(a,y+h,b,r,w,r,'hay',{hp:80});this.trim(a,y+3,b,.12,.9,.12,'bark')});
+  for(let i=0;i<9;i++){this.lot(x+14+i*3.6,z+26,3.6,.4,(a,b)=>this.fence(a-1.8,b,a+1.8,b),0);this.lot(x-40+i*3,z+12,3,.4,(a,b)=>this.fence(a-1.5,b,a+1.5,b),0)}},
  farm(p){const{x,z}=p;
   this.lot(x-18,z-16,27.5,21,(a,b)=>this.building(a,b,23.5,17,5.4,'sign',{door:4,furnish:'store',tier:1,chimney:false}));
   this.lot(x+16,z+16,17,15.5,(a,b)=>this.building(a,b,13,11.5,3.9,'siding',{porch:true}));this.lot(x+18,z-18,14.5,13,(a,b)=>this.building(a,b,10.5,9,3.5,'wood',{furnish:'store'}));
@@ -94,32 +99,31 @@ World.places={
  lighthouse(p){const{x,z}=p;this.lot(x-10,z-10,8,8,(a,b)=>{const y=this.height(a,b);this.beacon(a,y,b,7);this.chest(a+4,y,b,1)});
   this.lot(x+14,z+13,15.5,13.5,(a,b)=>this.building(a,b,11.5,10.5,3.5,'siding',{tier:1}));this.lot(x+11,z-11,18.5,15.5,(a,b)=>this.building(a,b,15.5,11.5,4.2,'wood',{furnish:'store',tier:1}));
   for(let i=0;i<7;i++)this.lot(x+R(-18,18),z+R(-18,18),1.8,1.8,(a,b)=>this.add(a,this.height(a,b),b,1.4,1.3,1.4,['wood','teal','rust'][i%3],{hp:60}));this.pier(p)},
- // A fishing village on the tied island: boat sheds by the water, a breakwater with a light, a lookout on the hill, and cover along the causeway.
+ // A fishing village on a sheltered bay: boat sheds by the water, a breakwater with a light, a lookout on the hill.
  harbour(p){const{x,z}=p;
-  const mole=[[279,-322],[269,-302],[272,-278]];for(let i=1;i<mole.length;i++){const[a,b]=mole[i-1],[c,d]=mole[i],n=Math.ceil(Math.hypot(c-a,d-b)/2);for(let k=0;k<=n;k++)this.add(mix(a,c,k/n),-5,mix(b,d,k/n),5,5.4,5,'stone',{hp:1e9})}
-  this.beacon(272,.4,-278,3,.6);this.chest(271,.4,-283,1);
+  const mole=[[x-73,z+16],[x-83,z+36],[x-80,z+60]];for(let i=1;i<mole.length;i++){const[a,b]=mole[i-1],[c,d]=mole[i],n=Math.ceil(Math.hypot(c-a,d-b)/2);for(let k=0;k<=n;k++)this.add(mix(a,c,k/n),-5,mix(b,d,k/n),5,5.4,5,'stone',{hp:1e9})}
+  this.beacon(x-80,.4,z+60,3,.6);this.chest(x-81,.4,z+55,1);
   for(const[dx,dz]of[[-24,12],[-12,27]])this.lot(x+dx,z+dz,13.5,14.5,(a,b)=>this.building(a,b,10.5,11,4.6,dz>20?'teal':'wood',{door:4,furnish:'store',tier:1,chimney:false}));
   this.lot(x+18,z+15,22,16,(a,b)=>this.building(a,b,18,12,5,'sign',{door:4,furnish:'shop',tier:1,chimney:false}));
   const h=(w,d,mat,o)=>this.house(p,w,d,3.2,mat,o||{});
   this.town(p,[h(9,8,'siding',{porch:true,tier:1}),h(8,7,'teal',{furnish:'bed'}),h(9,7,'brick',{furnish:'shop'}),h(8,7,'stone',{furnish:'bed'}),h(8,7,'siding'),h(8,7,'wood',{furnish:'store'}),h(8,7,'teal')]);
   for(let i=0;i<14;i++)this.lot(x+R(-36,-4),z+R(4,38),1.8,1.8,(a,b)=>this.add(a,this.height(a,b),b,1.4,1.3,1.4,['wood','teal','rust'][i%3],{hp:60}));
-  for(const b of[[284,-287,.4,'boat',1],[290,-270,2.2,'boat',2],[303,-283,.9,'yacht',0],[306,-303,2.4,'dinghy',1],[283,-309,-.6,'dinghy',0]])this.boat(...b);
-  const[hx,hz]=MOUNTAINS[MOUNTAINS.length-1];this.pad(hx,hz,6,this.height(hx,hz));this.lot(hx,hz,9,9,(a,b)=>this.building(a,b,7,7,3.2,'stone',{tier:2,furnish:'office'}));
-  const[ax,az,bx,bz]=LAND[0],l=Math.hypot(bx-ax,bz-az);for(let d=38,s=1;d<l;d+=13,s=-s){const o=s*R(8,15),px=ax+(bx-ax)*d/l-(bz-az)/l*o,pz=az+(bz-az)*d/l+(bx-ax)/l*o;this.lot(px,pz,3.4,3.4,(a,b)=>this.rock(a,b,R(1.7,2.2)))}
+  for(const b of[[-68,51,.4,'boat',1],[-62,68,2.2,'boat',2],[-49,55,.9,'yacht',0],[-46,35,2.4,'dinghy',1],[-69,29,-.6,'dinghy',0]])this.boat(x+b[0],z+b[1],...b.slice(2));
+  const[hx,hz]=MOUNTAINS[0];this.pad(hx,hz,6,this.height(hx,hz));this.lot(hx,hz,9,9,(a,b)=>this.building(a,b,7,7,3.2,'stone',{tier:2,furnish:'office'}));
   this.pier(p)},
  // A snowbound port: a cargo ship lies in the fjord beside the quay, with holds of loot on deck and three floors to climb.
- port(p){const{x,z}=p,Q=p.h,qx=51,ship=70,sz=428;
-  this.claim(qx-13,384,qx+13,456);this.add(qx,-6,420,23,Q+6,70,'concrete',{hp:1e9});this.trim(qx+11.2,Q,420,.5,.12,70,'hay');
-  for(let i=0;i<9;i++){const a=qx-7+(i%3)*4,b=394+(i/3|0)*22;this.container(a,Q,b,i);if(i%4===1)this.container(a,Q+2.6,b,i+1);if(i%3===0)this.chest(a,Q+2.6+(i%4===1?2.6:0),b,1);else this.spot(a+2,Q,b+3.6,1)}
-  for(let k=390;k<=450;k+=12)this.add(qx+10,Q,k,.7,.8,.7,'dark',{hp:1e9});
+ port(p){const{x,z}=p,Q=p.h,qx=x+41,ship=x+60,sz=z+23;
+  this.claim(qx-13,z-21,qx+13,z+51);this.add(qx,-6,z+15,23,Q+6,70,'concrete',{hp:1e9});this.trim(qx+11.2,Q,z+15,.5,.12,70,'hay');
+  for(let i=0;i<9;i++){const a=qx-7+(i%3)*4,b=z-11+(i/3|0)*22;this.container(a,Q,b,i);if(i%4===1)this.container(a,Q+2.6,b,i+1);if(i%3===0)this.chest(a,Q+2.6+(i%4===1?2.6:0),b,1);else this.spot(a+2,Q,b+3.6,1)}
+  for(let k=-15;k<=45;k+=12)this.add(qx+10,Q,z+k,.7,.8,.7,'dark',{hp:1e9});
   // The quay crane reaches over the ship.
-  for(const a of[qx-9.5,qx+8])for(const b of[422,430])this.add(a,Q,b,.9,17,.9,'hay',{hp:1e9});for(const b of[422,430])this.add(qx+7,Q+17,b,42,1.1,.9,'hay',{hp:1e9});this.add(qx+4,Q+18.1,426,5,2.6,5,'appliance',{hp:1e9});this.trim(ship-3,Q+12,426,.12,5,.12,'dark');this.container(ship-3,Q+9.4,426,2);
+  for(const a of[qx-9.5,qx+8])for(const b of[z+17,z+25])this.add(a,Q,b,.9,17,.9,'hay',{hp:1e9});for(const b of[z+17,z+25])this.add(qx+7,Q+17,b,42,1.1,.9,'hay',{hp:1e9});this.add(qx+4,Q+18.1,z+21,5,2.6,5,'appliance',{hp:1e9});this.trim(ship-3,Q+12,z+21,.12,5,.12,'dark');this.container(ship-3,Q+9.4,z+21,2);
   this.freighter(ship,sz);
   this.lot(x-22,z-19,25,20,(a,b)=>this.building(a,b,21,15,6,'metal',{door:4,furnish:'store',tier:1,stairs:true,gable:false}));
   this.lot(x-21,z+19,24,18,(a,b)=>this.building(a,b,20,13,5.4,'brick',{door:4,furnish:'store',tier:1,chimney:false}));
   const h=(w,d,mat,o)=>this.house(p,w,d,3.2,mat,o||{});this.town(p,[h(9,8,'siding',{furnish:'office',tier:1}),h(9,7,'teal',{furnish:'bed'}),h(8,7,'brick',{furnish:'shop'}),h(8,7,'wood')]);
   this.lot(x+8,z-6.6,9,3,(a,b)=>this.vehicle('truck',a,b,1),.3);for(const o of[-26,-10,14])this.lot(x+o,z+5.4,1,1,(a,b)=>this.lamp(a,b,Math.PI),.6);
-  for(const b of[[27,478,1.4,'boat',3],[-73,338,.5,'dinghy',0]])this.boat(...b)},
+  this.boat(x+56,z-62,1.4,'boat',3)},
  container(x,y,z,i,q){this.add(x,y,z,q?6:2.6,2.6,q?2.6:6,['rust','metal','cobalt','crimson'][i%4],{hp:500})},
  freighter(x,z){const D=WATER+6.1,S=Scenery.FREIGHTER,beam=k=>{const i=S.findIndex(s=>s[0]>=k),a=S[Math.max(0,i-1)],b=S[i];return mix(a[1],b[1],(k-a[0])/(b[0]-a[0]||1))};
   this.put(this.cold(x,z)?'freighter':'freighter~',x,z,{y:WATER-.3});

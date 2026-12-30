@@ -8,6 +8,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 
 ## Map (js/)
 - Core: data, save, combat (actors, movement, damage, loot, build), match, main (input, loop), ui, settings
+- The island (map): the outline, bays, rivers and lakes are in dev/map/make.py, which writes js/mapdata.js. Climates (`snowAt`, `desertAt`, `savannaAt`, `jungleAt`, `ashAt`), towns (POIS), woods, hills and mesas are in world.js, roads (`LINKS`) in island.js, mountain ranges in land.js, the volcano and its burning lava in volcano.js. After a change check `World.unrouted` is empty and save `UI.base()` as img/map.jpg. Tree kinds oak:4 and oak:5 are the palm and the acacia. Bomb Defusal maps have their own climate (`ground`). Dobra Voda is a real Serbian village: keep it inland and a village
 - World: world, mapdata, island, places, spawn, scenery, nature, doors, stops, zipline, storm, supply, plane
 - gunplay: every gun's numbers (`GUNS`: damage, rate, spread, recoil, recovery, falloff, penetration) and the maths of a shot (`Gunplay.cone/aimed/shot/fade`; wallbangs only in Bomb Defusal, through wood and glass). Change numbers only there; the crosshair draws `Gunplay.cone` in real pixels
 - cars (civilian cars parked along roads in Battle Royale and Zero Build, and in Creative; 60 km/h): a car is one World box marked `car`, so it blocks and takes hits; `Cars.step` moves it, `Cars.draw` shows it. Bots do not drive

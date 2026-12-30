@@ -175,7 +175,7 @@ void main(){vec2 p=w.xz;float far=length(w-cameraPosition),calm=1./(1.+far*.018)
    m.count=0;this.kinds.push({id,m,s,W,where,at:0,who:new Int32Array(n)})}},
  sow(x,z){const d=View.dummy||(View.dummy=new THREE.Object3D()),c=this.C||(this.C={}),tint=this.tint||(this.tint=new THREE.Color());for(const k of this.kinds){const n=k.s.length,jump=k.x===undefined||Math.abs(x-k.x)+Math.abs(z-k.z)>12,from=jump?0:k.at,to=jump?n:Math.min(n,from+Math.ceil(n/14));k.x=x;k.z=z;k.at=to>=n?0:to;const W=k.W,wrap=(v,o)=>o+((((v-o)%W)+W*1.5)%W)-W/2;let lo=n,hi=0;
    for(let i=from;i<to;i++){const e=k.s[i],a=wrap(e[0],x),b=wrap(e[1],z);if(e[5]===a&&e[6]===b)continue;e[5]=a;e[6]=b;const y=World.height(a,b);let on=0;
-    if(y>.1&&roadDist(a,b)>5.4&&!Stops.paved(a,b)){c.cold=snowAt(a,b)>.4;c.dry=desertAt(a,b)>.5;c.way=Land.path(a,b);on=k.where(a,b,y,forestAt(a,b),c);if(on&&(Feel.slope(a,b).s>.55||Nature.floored(a,y,b)))on=0}
+    if(y>.1&&roadDist(a,b)>5.4&&!Stops.paved(a,b)){c.cold=snowAt(a,b)>.4;c.dry=Math.max(desertAt(a,b),savannaAt(a,b),ashAt(a,b))>.5;c.way=Land.path(a,b);on=k.where(a,b,y,forestAt(a,b),c);if(on&&(Feel.slope(a,b).s>.55||Nature.floored(a,y,b)))on=0}
     // Only what grows here takes a place in the draw; the last one moves into any gap.
     const m=k.m;if(!on){if(e[7]>=0){const last=--m.count,p=e[7],o=k.who[last];if(p!==last){m.instanceMatrix.array.copyWithin(p*16,last*16,last*16+16);m.instanceColor.array.copyWithin(p*3,last*3,last*3+3);k.who[p]=o;k.s[o][7]=p;lo=Math.min(lo,p);hi=Math.max(hi,p+1)}e[7]=-1}continue}
     if(!(e[7]>=0)){e[7]=m.count++;k.who[e[7]]=i}const p=e[7];lo=Math.min(lo,p);hi=Math.max(hi,p+1);

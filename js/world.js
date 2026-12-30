@@ -17,49 +17,46 @@ const waterDist=(x,z)=>Field.at(WATERS,x,z);             // metres to a river or
 const hash=(i,j)=>{let h=Math.imul(i,374761393)^Math.imul(j,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
 function noise(x,z){const i=Math.floor(x),j=Math.floor(z),u=smooth(x-i),v=smooth(z-j);return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)*2-1}
 
-// ---- land added to the blueprint: a tied island in the north-east and a new south coast ----
-// Each piece is a thick line: from, to, half-width. The first is the sand causeway. Bays are scooped out: the harbour, and the fjord where the freighter lies.
-const LAND=[[290,-190,345,-300,28],[330,-342,412,-360,62],[405,-372,428,-388,42],[243,-272,243,-272,14],[256,-312,256,-312,13],
- [57,290,20,400,60],[80,330,125,400,34],[10,408,110,420,54],[-195,335,-135,405,46],[-135,405,-30,412,43],[110,425,240,425,36],[235,350,238,418,56]],BAYS=[[294,-296,294,-296,26],[70,520,70,395,19]];
-const alongLine=(x,z,[a,b,c,d])=>{const dx=c-a,dz=d-b,t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-a-dx*t,z-b-dz*t)};
-for(let j=0;j<MAPDATA.n;j++)for(let i=0;i<MAPDATA.n;i++){const x=i*5-SIZE,z=j*5-SIZE,k=j*MAPDATA.n+i;let d=-40;for(const l of LAND)d=Math.max(d,l[4]-alongLine(x,z,l)+(l[4]>40?noise(x/28,z/28)*9:0));
- if(d>-40)COAST[k]=Math.max(COAST[k],clamp(Math.round(40+Math.min(d,...BAYS.map(b=>alongLine(x,z,b)-b[4]))),0,255))}
-// 1 on the causeway, which stays low and sandy, 0 away from it.
-const causeway=(x,z)=>smooth((34-alongLine(x,z,LAND[0]))/8)*smooth((-212-z)/16)*smooth((z+306)/16);
-
-// ---- biomes: snow in the south-west, desert in the south-east, grass and forest between and north ----
-const SNOW_EDGE={x:80,z:50};
-function snowAt(x,z){const n=noise(x/70,z/70)*34+noise(x/23,z/23)*9;return smooth(.5+Math.min(z-SNOW_EDGE.z,SNOW_EDGE.x-x+z*.12)/55+n/55)}
-// A strip of grassland always separates sand from snow.
-function desertAt(x,z){const n=noise(x/65+31,z/65)*30+noise(x/21,z/21+9)*8;return smooth(.5+Math.min(x-60,z+10)/55+n/55)*(1-snowAt(x-28,z+8))}
+// ---- climates ----
+// Snow across the north, a volcano in the far north-east, jungle in the south-west, dry savanna in the east, desert with red rock in the south-east, green country between.
+// Each answers 0 to 1. A Bomb Defusal map stands on its own ground wherever it is, so there its own mix (grass, sand, snow) counts.
+const VOLCANO=[378,-384,66,58];
+const edge=(d,x,z,s)=>smooth(.5+(d+noise(x/68+s,z/68)*26+noise(x/22,z/22+s)*8)/50);
+const climate=(k,f)=>(x,z)=>World.mode==='bomb'?Bomb.map.ground[k]||0:f(x,z);
+const ashAt=climate(9,(x,z)=>edge(118-Math.hypot(x-VOLCANO[0],z-VOLCANO[1]),x,z,3));
+const snowAt=climate(3,(x,z)=>edge(-z-232-Math.max(0,x-60)*.18,x,z,0)*(1-ashAt(x,z)));
+const desertAt=climate(2,(x,z)=>edge(Math.min(x-108,z-112),x,z,31));
+const savannaAt=climate(9,(x,z)=>edge(Math.min(x-222,z+232),x,z,17)*(1-desertAt(x,z))*(1-ashAt(x,z)));
+const jungleAt=climate(9,(x,z)=>edge(Math.min((z+34-(x+420)*.62)*.85,-68-x),x,z,47));
 // Big named woods: centre, radius, trees.
-const FORESTS=[[-190,-195,85,528],[-340,-95,70,368],[30,-285,75,336],[245,-55,80,480],[-5,75,70,304],[360,-120,65,288],[-330,60,60,240],
- [-200,120,80,480],[-390,215,70,320],[-70,320,60,240],[20,190,55,240],[395,-328,34,70],[-75,412,48,180],[118,392,36,110]];
-function forestAt(x,z){let f=0;for(const[fx,fz,r]of FORESTS){const d=Math.hypot(x-fx,z-fz)/(r*(1+noise(x/40+7,z/40)*.3));if(d<1)f=Math.max(f,smooth((1-d)*3))}return f}
+const FORESTS=[[-385,-60,48,230],[-330,-135,40,170],[-150,-60,52,300],[-215,-15,46,250],[-40,-120,48,270],[210,-250,46,230],[150,-120,38,180],
+ [-255,135,62,440],[-180,320,72,520],[-300,330,54,330],[-115,250,46,280],[-335,180,34,170],[60,330,54,280],[70,420,36,110],[0,130,36,170],
+ [-380,-300,48,220],[-215,-350,44,200],[0,-380,46,220],[110,-300,42,190],[-60,-235,40,170]];
+function forestAt(x,z){if(World.mode==='bomb')return 0;let f=0;for(const[fx,fz,r]of FORESTS){const d=Math.hypot(x-fx,z-fz)/(r*(1+noise(x/40+7,z/40)*.3));if(d<1)f=Math.max(f,smooth((1-d)*3))}return f}
 
 // ---- places ----  (spread out with tools/place.js so each keeps dry, level room)
 const POIS=[
- {n:'Leaning Lofts',x:-102,z:24,r:88,h:4,kind:'city'},
- {n:'Spire Square',x:115,z:10,r:46,h:4,kind:'square'},
- {n:'Dobra Voda',x:310,z:-170,r:46,h:2.4,kind:'voda',coastal:true},
- {n:'Windmill Willows',x:94,z:-152,r:44,h:4,kind:'farm'},
- {n:'Gull Gateway',x:-270,z:-140,r:52,h:3,kind:'airfield'},
- {n:'Timber Thicket',x:-365,z:46,r:36,h:4,kind:'sawmill'},
- {n:'Maple Meadows',x:-200,z:220,r:54,h:3,kind:'maple'},
- {n:'Fort Frost',x:-295,z:127,r:44,h:6,kind:'fort'},
- {n:'Aurora Abode',x:57,z:266,r:36,h:5,kind:'lodge'},
- {n:'Glimmer Glacier',x:-340,z:230,r:36,h:1,kind:'ice'},
- {n:'Cactus Corners',x:180,z:200,r:50,h:3,kind:'gulch'},
- {n:'Rusty Refinery',x:378,z:182,r:50,h:3,kind:'works'},
- {n:'Beacon Bay',x:-440,z:-20,r:30,h:2,kind:'lighthouse',coastal:true},
- {n:'Haddock Harbour',x:352,z:-338,r:36,h:2.6,kind:'harbour',coastal:true},
- {n:'Freighter Fjord',x:10,z:405,r:40,h:2.6,kind:'port',coastal:true},
- {n:'Mirage Market',x:238,z:412,r:46,h:3,kind:'market'},
- {n:'Silverleaf Heights',x:208,z:-118,r:54,h:3,kind:'manor'},
- {n:'Iron Yards',x:160,z:98,r:44,h:3,kind:'depot'}];
+ {n:'Leaning Lofts',x:-30,z:20,r:88,h:4,kind:'city'},
+ {n:'Spire Square',x:162,z:-28,r:46,h:4,kind:'square'},
+ {n:'Dobra Voda',x:172,z:-190,r:46,h:4.4,kind:'voda'},
+ {n:'Windmill Willows',x:14,z:-176,r:44,h:4,kind:'farm'},
+ {n:'Gull Gateway',x:-200,z:232,r:52,h:3,kind:'airfield'},
+ {n:'Timber Thicket',x:-378,z:-118,r:36,h:4,kind:'sawmill'},
+ {n:'Maple Meadows',x:-222,z:-102,r:54,h:3,kind:'maple'},
+ {n:'Fort Frost',x:-286,z:-272,r:44,h:6,kind:'fort'},
+ {n:'Aurora Abode',x:50,z:-338,r:36,h:5,kind:'lodge'},
+ {n:'Glimmer Glacier',x:-352,z:-376,r:36,h:1,kind:'ice'},
+ {n:'Cactus Corners',x:190,z:206,r:50,h:3,kind:'gulch'},
+ {n:'Rusty Refinery',x:278,z:-248,r:50,h:3,kind:'works'},
+ {n:'Beacon Bay',x:72,z:436,r:30,h:2,kind:'lighthouse'},
+ {n:'Haddock Harbour',x:-350,z:70,r:36,h:2.6,kind:'harbour'},
+ {n:'Freighter Fjord',x:-160,z:-392,r:40,h:2.6,kind:'port'},
+ {n:'Mirage Market',x:362,z:258,r:46,h:3,kind:'market'},
+ {n:'Silverleaf Heights',x:386,z:12,r:54,h:3,kind:'manor'},
+ {n:'Iron Yards',x:312,z:-92,r:44,h:3,kind:'depot'}];
 // Summits: x, z, radius, height, bare rock. Mesas are flat-topped cliffs with one way up.
-const MOUNTAINS=[[-272,36,52,32],[-150,305,60,32],[-395,135,45,26],[-20,-335,50,22],[395,-55,60,32],[-400,-95,45,18],[60,310,45,20],[-150,100,50,22],[95,-260,45,16],[-142,398,42,26],[424,-384,46,22]];
-const MESAS=[[75,135,34,15,2.4],[245,120,38,18,3.9],[235,255,30,14,.7],[400,235,32,16,4.6],[255,330,22,10,2.9],[90,275,28,13,5.5]];
+const MOUNTAINS=[[-298,128,34,20],[-60,392,34,14],[60,370,36,16],[238,-176,40,20],[168,-112,40,17],[122,-248,34,15],[222,-226,30,14],[-150,160,34,18],[-6,-385,36,20],[240,-300,30,14]];
+const MESAS=[[268,164,34,20,2.4],[330,176,24,13,3.9],[262,238,32,17,.7],[430,330,28,15,2.8],[236,352,32,16,4.6],[330,350,26,14,5.2],[160,316,30,18,5.5],[132,146,24,13,1]];
 
 let ROADS=[],SEGS=[];
 const Roads={
@@ -79,7 +76,7 @@ function natural(x,z){
  let rise=0;for(const[mx,mz,r,top]of MOUNTAINS){const d=Math.hypot(x-mx,z-mz)/(r*(1+noise(x/31,z/31)*.18));if(d<1)rise=Math.max(rise,top*smooth((1-d)/.9)*(1+noise(x/14,z/14)*.07))}
  for(const[mx,mz,r,top,ramp]of MESAS){const dx=x-mx,dz=z-mz,d=Math.hypot(dx,dz);if(d<r+top*2.6){const off=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-ramp),Math.cos(Math.atan2(dz,dx)-ramp))),w=off<.45?top*2.4:3.5;rise=Math.max(rise,top*clamp((r+w-d)/w,0,1))}}
  h+=rise*smooth((wd-18)/30);
- h=mix(-.9,mix(h,1.3+noise(x/19,z/19)*.4,causeway(x,z)),smooth((c-1)/24));
+ h=mix(-.9,h,smooth((c-1)/24));
  if(wd<BANK+14)h=mix(h,-3.4,smooth((BANK+14-wd)/13));
  return h}
 

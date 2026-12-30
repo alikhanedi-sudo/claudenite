@@ -28,17 +28,20 @@ const View={
   return out},
  // Ground colour: biome, then forest floor, beach, cliffs and roadside, all blended.
  groundColor(x,z,h){this.splat=[0,0,0,1];
-  const C=this.tints||(this.tints=Object.fromEntries(Object.entries({grass:'#548a3a',grass2:'#689a42',woods:'#3f7436',sand:'#dcbf85',sand2:'#cfa86c',snow:'#eef3f9',snow2:'#d4e0e8',beach:'#d8c793',bed:'#5a4c3a',mud:'#6e5034',rock:'#8b8b88',redrock:'#a8754e',road:'#b9ad95',ice:'#a9d6ea'}).map(([k,v])=>[k,new THREE.Color(v)]))),c=this.tmpColor;
+  const C=this.tints||(this.tints=Object.fromEntries(Object.entries({grass:'#548a3a',grass2:'#689a42',woods:'#3f7436',sand:'#dcbf85',sand2:'#cfa86c',snow:'#eef3f9',snow2:'#d4e0e8',beach:'#d8c793',bed:'#5a4c3a',mud:'#6e5034',dry:'#a89a48',dry2:'#8d8a3c',lush:'#3c8a2c',lush2:'#2f7327',ash:'#37333a',ash2:'#4a4246',clay:'#c07a45',rock:'#8b8b88',redrock:'#a8754e',road:'#b9ad95',ice:'#a9d6ea'}).map(([k,v])=>[k,new THREE.Color(v)]))),c=this.tmpColor;
   if(World.flat)return c.set((Math.floor(x/6)+Math.floor(z/6))%2?'#6f7f8c':'#67757f');
-  const snow=snowAt(x,z),des=desertAt(x,z),m=smooth(.5+noise(x/34,z/34)),wood=forestAt(x,z);
+  const snow=snowAt(x,z),des=desertAt(x,z),ash=ashAt(x,z),m=smooth(.5+noise(x/34,z/34)),wood=forestAt(x,z);
   let sand=des*(1-snow),stone=0;
-  c.copy(C.grass).lerp(C.grass2,m).lerp(C.woods,wood*.85).lerp(this.tmpB.copy(C.sand).lerp(C.sand2,m),des).lerp(this.tmpB.copy(C.snow).lerp(C.snow2,Math.max(m*.5,wood*.8)),snow);
-  if(coastDist(x,z)<12&&h<1.6||causeway(x,z)>.5){c.lerp(snow>.5?C.snow2:C.beach,.85);sand=Math.max(sand,1-snow)}
+  c.copy(C.grass).lerp(C.grass2,m).lerp(C.woods,wood*.85).lerp(this.tmpB.copy(C.lush).lerp(C.lush2,Math.max(m*.6,wood)),jungleAt(x,z)*.9).lerp(this.tmpB.copy(C.dry).lerp(C.dry2,m),savannaAt(x,z)*.9).lerp(this.tmpB.copy(C.sand).lerp(C.sand2,m),des).lerp(this.tmpB.copy(C.snow).lerp(C.snow2,Math.max(m*.5,wood*.8)),snow);
+  // red clay where the desert's rocks are
+  const clay=des*smooth((noise(x/80+11,z/80)*60+262-z)/40);if(clay)c.lerp(C.clay,clay*.75);
+  if(coastDist(x,z)<12&&h<1.6){c.lerp(snow>.5?C.snow2:C.beach,.85);sand=Math.max(sand,1-snow)}
   const steep=Math.hypot(World.height(x+4,z)-World.height(x-4,z),World.height(x,z+4)-World.height(x,z-4))/8;
-  if(steep>.62){stone=smooth((steep-.62)/.4);c.lerp(des>.5?C.redrock:C.rock,stone)}else if(h>26&&des<.5)c.lerp(C.snow,smooth((h-26)/10));
-  if(h<WATER+.5)c.lerp(C.bed,smooth((WATER+.5-h)*1.4));
+  if(steep>.62){stone=smooth((steep-.62)/.4);c.lerp(des>.5?C.redrock:C.rock,stone)}else if(h>26&&des<.5&&ash<.3)c.lerp(C.snow,smooth((h-26)/10));
+  if(ash){c.lerp(this.tmpB.copy(C.ash).lerp(C.ash2,m),ash*.96);stone=Math.max(stone,ash*.9);sand*=1-ash}
+  if(h<WATER+.5)c.lerp(ash>.5?C.ash:C.bed,smooth((WATER+.5-h)*1.4));
   // wet, trodden mud along every waterline
-  if(h<WATER+3&&snow<.5){const k=smooth((WATER+3-h)/1.3);c.lerp(C.mud,k*.95);sand=Math.max(sand,k*.6);stone*=1-k}
+  if(h<WATER+3&&snow<.5){const k=smooth((WATER+3-h)/1.3);c.lerp(C.mud,k*.95*(1-ash));sand=Math.max(sand,k*.6);stone*=1-k}
   const rd=roadDist(x,z);if(rd<7){const k=smooth((7-rd)/3);c.lerp(snow>.5?C.snow2:C.road,.6*k);sand=Math.max(sand,k*.3*(1-snow))}
   const ice=World.iceAt;if(ice&&Math.hypot(x-ice.x,z-ice.z)<ice.r)c.copy(C.ice);
   const sw=snow*(1-stone),aw=Math.min(sand,1-sw)*(1-stone);this.splat=[Math.max(0,1-sw-aw-stone),aw,sw,stone];
@@ -135,7 +138,7 @@ const View={
   this.lootMeshes=new Map();this.lootAt=0;this.opening=new Set();
   this.ghost=new THREE.Group();scene.add(this.ghost);this.ghostKey='';this.cars=new Map();
   this.supplies=new Map();this.fx=[];this.pool={};this.proj=[];this.pending=[];
-  Trader.build();Zip.build();
+  Trader.build();Zip.build();Volcano.build(scene);
   this.compile();Fast.prepare();
   // Anything added during the match: player builds and supply drops.
   for(const b of World.boxes)if(b.built&&!b.dead&&!b.hidden)this.addBox(b);for(const c of G.drops){this.addSupply(c)}},
@@ -254,7 +257,7 @@ const View={
   if(!high&&Land.island)Air.behind(cam,me);for(const m of this.chunks){const u=m.userData;m.visible=u.on&&(high||!u.hid)}
   if(this.tufts){this.tufts.visible=this.blooms.visible=!high;if(!high&&G.live)this.sowMeadow(me.x,me.z)}
   if(Spawn.on)Spawn.frame(dt,cam);
-  Trader.frame(dt);Stops.frame(dt);Deathrun.frame(dt);this.swingLids(dt);this.weather(dt);if(this.snow&&G.live)this.snow.visible=snowAt(me.x,me.z)>.4;
+  Trader.frame(dt);Stops.frame(dt);Volcano.frame(dt);Deathrun.frame(dt);this.swingLids(dt);this.weather(dt);if(this.snow&&G.live)this.snow.visible=snowAt(me.x,me.z)>.4;
   this.placeTracers();
   while(this.proj.length<G.shots.length){const g=new THREE.Group();this.scene.add(g);g.userData={ball:this.part('ball',this.flat(0x3c4a22),0,0,0,.16,.16,.16,g),rocket:this.meshes(this.shapes('rocket',()=>Models.rocket()),g),gravity:this.meshes(this.shapes('gravity',()=>Models.weapon('gravity').body),g)};g.userData.gravity.scale.setScalar(1.7);this.proj.push(g)}
   this.proj.forEach((m,i)=>{const s=G.shots[i];m.visible=!!s;if(!s)return;const own=s.id&&!s.hurl?m.userData[s.id]||(m.userData[s.id]=this.meshes(this.shapes('nade'+s.id,()=>Models.weapon(s.id).body),m)):null;for(const k of Nades.IDS)if(m.userData[k])m.userData[k].visible=m.userData[k]===own;if(own){own.scale.setScalar(1.5);own.rotation.set(s.fuse*9,0,s.fuse*6)}m.userData.ball.visible=!s.rocket&&!s.hurl&&!own;m.userData.gravity.visible=!!s.hurl;m.userData.gravity.rotation.set(s.fuse*11,0,s.fuse*7);m.userData.gravity.scale.setScalar(s.armed===undefined?1.7:1.7+s.armed*2.6);m.userData.rocket.visible=!!s.rocket;let x=s.x,y=s.y,z=s.z;

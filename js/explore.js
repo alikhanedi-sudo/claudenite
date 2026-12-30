@@ -6,7 +6,7 @@ const Explore={
  plant(){Land.paths(this);Explore.trails(this);
   const clear=(x,z,fn,size=1.8,gap=1.6)=>this.lot(x,z,size,size,fn,gap);
   const many=(n,ok,fn,size,gap)=>{for(let i=0,t=0;i<n&&t<n*25;t++){const x=R(-SIZE+12,SIZE-12),z=R(-SIZE+12,SIZE-12);if(coastDist(x,z)>5&&ok(x,z)&&clear(x,z,fn,size,gap))i++}};
-  const cold=(x,z)=>snowAt(x,z)>.5,dry=(x,z)=>desertAt(x,z)>.5,green=(x,z)=>!cold(x,z)&&!dry(x,z),any=()=>true,tree=(x,z)=>this.tree(x,z),bush=(x,z)=>this.bush(x,z);
+  const cold=(x,z)=>snowAt(x,z)>.5,dry=(x,z)=>desertAt(x,z)>.5,green=(x,z)=>!cold(x,z)&&!dry(x,z)&&ashAt(x,z)<.4,any=()=>true,tree=(x,z)=>this.tree(x,z),bush=(x,z)=>this.bush(x,z);
   for(const[fx,fz,r,n]of FORESTS)for(let i=0,t=0;i<n*1.2&&t<n*6;t++){const a=R(0,6.283),d=Math.sqrt(Math.random())*r*1.2,x=fx+Math.cos(a)*d,z=fz+Math.sin(a)*d;if(!dry(x,z)&&clear(x,z,tree))i++}
   many(1000,green,tree);many(450,cold,tree);many(320,dry,tree);many(130,any,(x,z)=>this.bare(x,z));
   many(700,any,(x,z)=>this.rock(x,z,R(.8,this.height(x,z)>12?3.4:2.2)),3.4);many(420,dry,bush,1.4);many(900,green,bush,1.4);many(280,cold,bush,1.4);

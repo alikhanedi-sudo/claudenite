@@ -10,10 +10,11 @@ const Land={
  // Added after the roads are laid, and only well away from roads, towns and water, so every road stays as it was.
  ridge(x,z){let v=0,a=.62,f=1/34;for(let i=0;i<3;i++){const n=1-Math.abs(noise(x*f+i*17,z*f+i*9));v+=n*n*a;a*=.5;f*=2.1}return v},
  // x, z, radius, height. MOUNTAINS in world.js mostly lie where the rivers run and never rose; these stand on the widest stretches of open land.
- // Four ranges, not lone hills: each a ridge line and its highest point, a summit every 40 m or so, lower towards the ends.
- RANGES:[[50,[[-170,-262],[-90,-285],[20,-305]]],[52,[[292,-105],[300,-35],[322,50]]],[48,[[22,-125],[18,-45],[28,45],[-8,125],[-20,200]]],[46,[[-235,235],[-175,330],[-90,405]]]],
+ // Ranges, not lone hills: each a ridge line and its highest point, a summit every 40 m or so, lower towards the ends.
+ RANGES:[[54,[[-210,-262],[-140,-300],[-60,-296],[-10,-262]]],[50,[[-432,-296],[-400,-232]]],[56,[[-282,-22],[-252,28],[-206,72],[-158,128]]],[48,[[262,22],[290,70],[330,84]]],[44,[[-262,330],[-196,372]]]],
  get PEAKS(){if(this.summits)return this.summits;const out=[];for(const[top,line]of this.RANGES){const len=line.slice(1).map((p,i)=>Math.hypot(p[0]-line[i][0],p[1]-line[i][1])),all=len.reduce((a,b)=>a+b),n=Math.round(all/42);
    for(let k=0;k<=n;k++){let d=all*k/n,i=0;while(i<len.length-1&&d>len[i])d-=len[i++];const[x,z]=line[i],[tx,tz]=line[i+1],t=d/len[i],high=Math.round(top*(.66+.34*Math.sin(Math.PI*(k+.3)/(n+.6))));out.push([Math.round(x+(tx-x)*t),Math.round(z+(tz-z)*t),Math.round(high*.9+6),high])}}
+  out.push(VOLCANO);
   // lowest first, so a taller summit is never worn down by its neighbour
   return this.summits=out.sort((a,b)=>a[3]-b[3])},
  ways:[],
@@ -34,7 +35,7 @@ const Land={
  // ---- shape: rough ground ----
  // Humps and hollows across the open country between places: cover on foot, jumps in a car. Roads, towns and water stay as they were.
  rough(W){for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const x=i*STEP-SIZE,z=j*STEP-SIZE;let free=smooth((roadDist(x,z)-7)/14)*smooth((waterDist(x,z)-BANK-6)/16)*smooth((coastDist(x,z)-8)/16);for(const p of POIS)free*=smooth((Math.hypot(x-p.x,z-p.z)-p.r-10)/22);
-   if(free>0)W.heights[j*N+i]+=free*(noise(x/27+3,z/27)*5.4+noise(x/14,z/14+8)*1.4+(1-Math.abs(noise(x/44,z/44+5)))*3.2-2.2)}},
+   if(free>0){const k=j*N+i,h=W.heights[k];/* a hollow never fills with sea water */W.heights[k]=Math.max(Math.min(h,.6),h+free*(noise(x/27+3,z/27)*5.4+noise(x/14,z/14+8)*1.4+(1-Math.abs(noise(x/44,z/44+5)))*3.2-2.2))}}},
  // ---- shape: trails ----
  trails:[],
  wander(x,z,tx,tz,stop){const line=[[x,z]];let a=Math.atan2(tz-z,tx-x),bend=R(-.5,.5);for(let n=0;n<110;n++){const d=Math.hypot(tx-x,tz-z);if(d<5){line.push([tx,tz]);break}bend=clamp(bend+R(-.22,.22),-.75,.75);const to=Math.atan2(tz-z,tx-x),k=Math.min(1,d/40);a=to+bend*k;x+=Math.cos(a)*4;z+=Math.sin(a)*4;if(waterDist(x,z)<BANK+7||coastDist(x,z)<5||POIS.some(p=>p.kind!=='dome'&&Math.hypot(x-p.x,z-p.z)<p.r))break;line.push([x,z]);if(stop&&roadDist(x,z)<ROAD_HALF)break}return line},
@@ -61,8 +62,8 @@ const Land={
 {const works=World.bridgeWorks;World.bridgeWorks=function(){Land.rough(this);Land.peaks(this);works.call(this)};
  const scatter=World.scatter;World.scatter=function(mode){Land.paths(this);scatter.call(this,mode)};
  // Woods are tall, with young trees between the old ones; out in the open they stay smaller.
- World.tree=function(x,z){if(Feel.slope(x,z).s>1.15)return;const f=forestAt(x,z),y=this.height(x,z),cold=snowAt(x,z)>.5,dry=desertAt(x,z)>.5,q=Math.random(),s=dry?R(.85,1.45):q<(f>.2?.2:.3)?R(.36,.6):f>.2?R(.85,1.4):R(.62,1),n=Math.random()*4|0,
-   leafy=!cold&&!dry&&noise(x/60,z/60+4)>.05,kind=cold?'pine:'+n:dry?'cactus':leafy?'oak:'+n:'pine~:'+n,b=this.add(x,y,z,.72*s,(dry?2.6:leafy?5.6:7)*s,.72*s,'bark',{hp:dry?60:110,tree:true,hidden:true});this.put(kind,x,z,{y:y-.12,s,ry:R(0,6),owner:b})};
+ World.tree=function(x,z){if(Feel.slope(x,z).s>1.15)return;const f=forestAt(x,z),y=this.height(x,z),cold=snowAt(x,z)>.5,dry=desertAt(x,z)>.5,hot=savannaAt(x,z)>.5,wet=jungleAt(x,z)>.5,q=Math.random();if(ashAt(x,z)>.4){if(q<.35)this.bare(x,z);return}if(hot&&f<.2&&q<.35)return;const s=dry?R(.85,1.45):q<(f>.2?.2:.3)?R(.36,.6):f>.2?R(.85,1.4):R(.62,1),n=hot?5:wet&&Math.random()<.5?4:Math.random()*(wet?3:4)|0,
+   leafy=!cold&&!dry&&(hot||wet||noise(x/60,z/60+4)>.05),kind=cold?'pine:'+n:dry?'cactus':leafy?'oak:'+n:'pine~:'+n,b=this.add(x,y,z,.72*s,(dry?2.6:leafy?5.6:7)*s,.72*s,'bark',{hp:dry?60:110,tree:true,hidden:true});this.put(kind,x,z,{y:y-.12,s,ry:R(0,6),owner:b})};
  const shade=Nature.shade;Nature.shade=function(){if(!Land.wide)return shade.call(this);const c=shade.call(this),t=Land.chart(c.image);c.dispose();return this.mask=t};
  const gen=World.generate;World.generate=function(mode){Land.map=null;Land.trails=[];gen.call(this,mode)}}
 // ---- the trees themselves ----
@@ -88,12 +89,17 @@ Object.assign(Scenery,{
    for(let i=0;i<7;i++){const a=i*2.4,y=1.3+i*.28;g.rod(m,shade(bark,.8),[0,y,0],[Math.cos(a)*(.55+i%3*.2),y-.12,Math.sin(a)*(.55+i%3*.2)],.035,.01,4)}}
   for(let i=0;i<N0;i++){const k=i/(N0-1||1),r=wide*Math.pow(1-k*.86,.9)*(1+jit(i,n,2)*.16),h=(H-low)/N0*(level===2?1.15:1.75),y=low+(H-low-h*.75)*k;if(level===2){g.loft(m,shade(tone,.9+k*.25),[[y,r,r],[y+h*1.5,.03,.03]],{seg:5,flat:true,cap:false});if(snow)g.loft(m,white,[[y+h*.62,r*.6,r*.6],[y+h*1.52,.03,.03]],{seg:5,flat:true,cap:false});continue}
    this.bough(g,shade(tone,.86+k*.3),y,r,h,level?7:12,i*1.9+n);if(snow)this.bough(g,white,y+h*.26,r*.72,h*.76,level?7:12,i*1.9+n)}},
+ // Kinds 4 and 5 of oak: the jungle's palm and the savanna's flat-topped acacia.
+ tallPalm(g,level){const m='matte',n=level?7:5,p=[.72,7.4,.1];g.tube(m,'#80694a',[[0,-.2,0],[.12,2.2,0],[.4,5,.05],p],[[.27,.27],[.2,.2],[.16,.16],[.13,.13]],{seg:level?4:3,out:[0,0,1]});
+  for(let i=0;i<n;i++){const a=i*6.283/n,c=Math.cos(a),s=Math.sin(a),L=3.3,at=(t,o)=>[p[0]+c*t*L-s*o,p[1]+.1+Math.sin(t*2.4)*.7-t*t*1.7-Math.abs(o)*.35,p[2]+s*t*L+c*o],T=['#4f7d3a','#5f8f42','#456f35'][i%3];for(const e of[-1,1]){g.quad(m,e>0?T:shade(T,.85),at(0,0),at(.5,0),at(.55,e*.62),at(.1,e*.2));g.tri(m,shade(T,.92),at(.5,0),at(1,0),at(.55,e*.62))}}},
+ acacia(g,level){const m='matte',seg=[8,5,3][level],bark='#6f5a41',tops=[[1.9,5.3,.4,1.9],[-1.7,5.7,-.7,2.1],[.2,6.3,1.5,1.7],[.3,5.9,-1.7,1.6]];g.tube(m,bark,[[0,-.2,0],[.1,1.3,0],[-.05,2.7,.05]],[[.36,.36],[.27,.27],[.22,.22]],{seg,out:[0,0,1]});
+  tops.forEach(([x,y,z,r],i)=>{g.rod(m,shade(bark,.92),[0,2.5,0],[x*.9,y-.15,z*.9],.16,.06,level?3:6);const c=['#7d8b3f','#8a9445','#74823a','#828f42'][i];if(level<2)this.crown(g,c,x,y,z,r,.3,level?14:34,i+40,level?.42:.24);else g.ball(m,c,x,y,z,r*1.15,r*.34,r*1.15,{rows:3,seg:5})})},
  shroom(red){const g=new Geo(),m='matte',up=[0,1,0];for(const[x,z,h,r]of red?[[0,0,.17,.085],[.12,.05,.11,.055]]:[[0,0,.1,.07],[.09,.07,.13,.06],[-.1,.03,.07,.05]]){g.loft(m,'#e9e0cc',[[-.03,r*.34,r*.34,x,z],[h,r*.26,r*.26,x,z]],{seg:4,cap:false});g.loft(m,red?'#c4342a':'#a9713f',[[h-.012,r,r,x,z],[h+r*.42,r*.8,r*.8,x,z],[h+r*.76,r*.12,r*.12,x,z]],{seg:7});if(red)for(let i=0;i<4;i++){const a=i*1.57+x*9,q=r*.56,X=x+Math.cos(a)*q,Z=z+Math.sin(a)*q,w=r*.17,y=h+r*.62;g.quad(m,'#f6efe2',[X-w,y,Z],[X,y-.002,Z+w],[X+w,y,Z],[X,y-.002,Z-w],[up,up,up,up])}}return g},
  fern(){const g=new Geo(),up=[0,1,0];for(let i=0;i<7;i++){const a=i*.898+(i%2)*.2,c=Math.cos(a),s=Math.sin(a),L=.62+(i%3)*.12,at=(k,o,d=0)=>[c*L*k-s*o,.06+Math.sin(k*2.3)*.42*(1-(i%3)*.15)-d,s*L*k+c*o];for(let j=0;j<5;j++){const k=.12+j*.18,w=.17*Math.sin((1-j/6.5)*2.4)+.02,col=i%2?'#c2cba4':'#a4b387';for(const e of[-1,1])g.tri('matte',col,at(k,0),at(k+.17,e*w,.05),at(k+.13,0),up,up,up)}}return g},
  fallen(){const g=new Geo(),up=[0,1,0];for(let i=0;i<5;i++){const a=i*2.4+.5,r=.1+i*.085,x=Math.cos(a)*r,z=Math.sin(a)*r,q=i*1.9,c=Math.cos(q)*.075,s=Math.sin(q)*.075,y=.018+i*.006,t=['#ffffff','#e2d5c4','#fff2d8','#cfc0ae','#f3e2c6'][i];g.tri('matte',t,[x-c,y,z-s],[x-s*.55,y+.02,z+c*.55],[x+c,y+.01,z+s],up,up,up);g.tri('matte',shade(t,.9),[x-c,y,z-s],[x+c,y+.01,z+s],[x+s*.55,y+.022,z-c*.55],up,up,up)}return g},
  pebbles(){const g=new Geo();for(const[x,z,r]of[[0,0,.1],[.17,.07,.06],[-.13,.12,.075]])g.loft('matte','#ffffff',[[-.02,r,r*.85,x,z],[r*.5,r*.72,r*.62,x,z]],{seg:5,flat:true});return g},
  twig(){const g=new Geo();g.rod('matte','#6a4e36',[-.34,.03,0],[.3,.05,.08],.022,.012,4);g.rod('matte','#5d4430',[.02,.04,.03],[.2,.1,.24],.012,.005,3);g.rod('matte','#6a4e36',[-.12,.035,.02],[-.2,.09,-.17],.011,.004,3);return g}});
-{const build=Scenery.build;Scenery.build=function(k){const[full,arg]=k.split(':'),bare=full.includes('~'),kind=full.replace('~',''),hit=/^(far-|mid-)?(oak|pine)$/.exec(kind);if(!hit)return build.call(this,k);const g=new Geo(),level=hit[1]==='far-'?2:hit[1]==='mid-'||Geo.lo?1:0,n=(arg|0)%4;hit[2]==='oak'?this.tallOak(g,n,level):this.tallPine(g,n,level,!bare);return g}}
+{const build=Scenery.build;Scenery.build=function(k){const[full,arg]=k.split(':'),bare=full.includes('~'),kind=full.replace('~',''),hit=/^(far-|mid-)?(oak|pine)$/.exec(kind);if(!hit)return build.call(this,k);const g=new Geo(),level=hit[1]==='far-'?2:hit[1]==='mid-'||Geo.lo?1:0,n=(arg|0)%4;if(arg>3){if(arg>4)this.acacia(g,level);else if(level)this.tallPalm(g,level);else return this.build('palm')/* bombart.js */;return g}hit[2]==='oak'?this.tallOak(g,n,level):this.tallPine(g,n,level,!bare);return g}}
 // A bot that has stood on a steep slope for a few seconds has lost its way: it walks down and thinks again.
 {const update=Match.update;Match.update=function(dt){update.call(this,dt);if(World.flat||!G||G.phase!=='play'||Spawn.on)return;if((Land.look=(Land.look||0)-dt)<=0){Land.look=1;for(const a of G.actors){if(!a.bot||!a.alive||a.st||a.down)continue;const q=a.stood;if(q&&Math.hypot(a.x-q[0],a.z-q[1])<.8&&Feel.slope(a.x,a.z).s>.72){if(++q[2]>=3){a.descend=3.5;q[2]=0;a.bot.goal=null;a.bot.path=null}}else a.stood=[a.x,a.z,0]}}
   for(const a of G.actors)if(a.descend>0&&a.alive&&!a.st){a.descend-=dt;const S=Feel.slope(a.x,a.z);if(S.s<.3){a.descend=0;continue}const x=S.x/S.s,z=S.z/S.s;moveActor(a,-x,-z,{sprint:false,crouch:false,jump:false,up:false},dt)}}}

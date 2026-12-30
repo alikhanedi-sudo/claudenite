@@ -52,7 +52,7 @@ Object.assign(World,{
   for(const z of[z0,z1]){const s=z===z0?-1:1;this.trim(cx,y-.1,z+s*.55,door+.6,.16,.75,'stone');this.trim(cx,y+h-.22,z+s*.2,w+.5,.22,.14,'trim');this.trim(cx,y,z+s*.19,w+.1,.34,.08,'stone')}
   for(const x of[x0,x1])this.trim(x+(x===x0?-.2:.2),y+h-.22,cz,.14,.22,d+.5,'trim');
   this.add(cx,y+h,cz,w+.7,.25,d+.7,o.roof||'roof',{hp:400});
-  if(o.gable!==false){const rise=Math.min(2.6,d*.26),top=y+h+.25;this.put(this.cold(cx,cz)?'gable':'gable~:'+(Math.abs(Math.round(cx+cz))%3),cx,cz,{y:top,sx:w+1,sy:rise,sz:d+1});for(let i=0;i<4;i++)this.solid(cx,top+i*rise/4,cz,w+.7,rise/4,(d+.7)*(1-(i+.5)/4),{mat:'roof'});
+  if(o.gable!==false){const rise=Math.min(2.6,d*.26),top=y+h+.25;this.put(this.cold(cx,cz)?'gable':o.red?'gable~:0':'gable~:'+(Math.abs(Math.round(cx+cz))%3),cx,cz,{y:top,sx:w+1,sy:rise,sz:d+1});for(let i=0;i<4;i++)this.solid(cx,top+i*rise/4,cz,w+.7,rise/4,(d+.7)*(1-(i+.5)/4),{mat:'roof'});
    if(o.chimney!==false){this.add(x0+1.4,top,cz-d*.22,.8,rise+.4,.8,'brick',{hp:1e9});this.trim(x0+1.4,top+rise+.4,cz-d*.22,1,.16,1,'snow')}}
   else this.trim(cx,y+h+.25,cz,w+.3,.08,d+.3,'snow');
   // Inside: skirting, ceiling beams, a hanging lamp and curtains. Outside: corner stones, rafter ends and a door left open.
@@ -107,11 +107,9 @@ Object.assign(World,{
   this.add(x1-2.2,top,z1-2.2,2,1.1,1.6,'metal',{hp:200});this.trim(x1-2.2,top+1.1,z1-2.2,2.05,.12,1.65,'snow');
   if(o.tank){const tz=Math.min(z1-4,hall+2.4);this.put(this.cold(cx,cz)?'tank':'tank~',x1-2.4,tz,{y:top});this.solid(x1-2.4,top+1.2,tz,2.4,2.6,2.4,{mat:'metal'})}
   if(o.shop){this.add(cx,y+3,z1+.75,w*.8,.14,1.5,o.shop,{ghost:true});this.trim(cx,y+3.14,z1+.75,w*.78,.08,1.4,'snow');this.trim(cx,y+2.55,z1+.3,w*.45,.5,.08,o.shop);for(let i=-3;i<=3;i++)this.trim(cx+i*.55,y+2.68,z1+.36,.3,.24,.04,'snow')}},
- // Trees and scrub follow the biome.
- tree(x,z){const s=R(.85,1.45),y=this.height(x,z),cold=snowAt(x,z)>.5,dry=desertAt(x,z)>.5,n=Math.random()*3|0;
-  const kind=cold?'pine:'+n:dry?'cactus':noise(x/60,z/60+4)>.05?'oak:'+n:'pine~:'+n,b=this.add(x,y,z,.7*s,(dry?2.6:3.6)*s,.7*s,'bark',{hp:dry?60:90,tree:true,hidden:true});this.put(kind,x,z,{y:y-.1,s,ry:R(0,6),owner:b})},
+ // Trees (land.js) and scrub follow the climate.
  bare(x,z){const b=this.solid(x,this.height(x,z),z,.45,2.6,.45,{mat:'bark',hp:60,tree:true});this.put(this.cold(x,z)?'deadtree':'deadtree~',x,z,{ry:R(0,6),s:R(.8,1.2),owner:b})},
- rock(x,z,s){const y=this.height(x,z),b=this.add(x,y-.4,z,s*1.5,s*1.25,s*1.5,'rock',{hp:220,hidden:true});this.put(this.cold(x,z)?'rock':desertAt(x,z)>.5?'srock~':'rock~',x,z,{y,s,ry:R(0,6),owner:b})},
+ rock(x,z,s){const y=this.height(x,z),b=this.add(x,y-.4,z,s*1.5,s*1.25,s*1.5,'rock',{hp:220,hidden:true});this.put(this.cold(x,z)?'rock':ashAt(x,z)>.4?'arock~':desertAt(x,z)>.5?'srock~':'rock~',x,z,{y,s,ry:R(0,6),owner:b})},
  bush(x,z){this.put(this.cold(x,z)?'bush':desertAt(x,z)>.5?'drybush~':'bush~',x,z,{s:R(.8,1.3),ry:R(0,6)})},
  // Vehicles and street furniture. ry is a quarter turn count so the collision box matches.
  vehicle(kind,x,z,q){const[w,h,l]=kind==='bus'?[2.6,3,8.4]:kind==='truck'?[2.45,3,6.2]:[1.9,1.6,3.9],y=this.height(x,z),b=this.solid(x,y,z,q%2?l:w,h,q%2?w:l,{mat:'metal',hp:kind==='car'?250:600});const tail=this.cold(x,z)?'':'~';this.put(kind==='bus'?'bus'+tail:kind+tail+':'+(Math.random()*5|0),x,z,{y,ry:q*Math.PI/2,owner:b})},
@@ -156,10 +154,9 @@ Object.assign(World,{
 
  // ---- roads ----
  gates(p){return[[p.r+10,0],[-p.r-10,0],[0,p.r+10],[0,-p.r-10]].map(([dx,dz])=>[p.x+dx,p.z+dz]).filter(([x,z])=>coastDist(x,z)>12&&waterDist(x,z)>BANK+10)},
- LINKS:[['Leaning Lofts','Spire Square'],['Leaning Lofts','Gull Gateway'],['Leaning Lofts','Fort Frost'],['Leaning Lofts','Maple Meadows'],['Gull Gateway','Timber Thicket'],['Timber Thicket','Beacon Bay'],['Timber Thicket','Fort Frost'],
-  ['Fort Frost','Glimmer Glacier'],['Glimmer Glacier','Maple Meadows'],['Leaning Lofts','Aurora Abode'],['Maple Meadows','Aurora Abode'],['Aurora Abode','Cactus Corners'],['Spire Square','Cactus Corners'],['Spire Square','Rusty Refinery'],['Cactus Corners','Rusty Refinery'],
-  ['Spire Square','Dobra Voda'],['Dobra Voda','Rusty Refinery'],['Dobra Voda','Windmill Willows'],['Windmill Willows','Gull Gateway'],['Spire Square','Windmill Willows'],['Dobra Voda','Haddock Harbour'],['Silverleaf Heights','Spire Square'],['Iron Yards','Spire Square'],['Iron Yards','Cactus Corners'],['Iron Yards','Rusty Refinery'],['Silverleaf Heights','Dobra Voda'],['Silverleaf Heights','Windmill Willows'],
-  ['Aurora Abode','Freighter Fjord'],['Maple Meadows','Freighter Fjord'],['Cactus Corners','Mirage Market'],['Freighter Fjord','Mirage Market']],
+ LINKS:[['Leaning Lofts','Spire Square'],['Leaning Lofts','Windmill Willows'],['Leaning Lofts','Maple Meadows'],['Leaning Lofts','Gull Gateway'],['Maple Meadows','Timber Thicket'],['Timber Thicket','Haddock Harbour'],['Haddock Harbour','Gull Gateway'],['Maple Meadows','Fort Frost'],['Fort Frost','Glimmer Glacier'],
+  ['Glimmer Glacier','Freighter Fjord'],['Fort Frost','Freighter Fjord'],['Freighter Fjord','Aurora Abode'],['Fort Frost','Timber Thicket'],['Windmill Willows','Aurora Abode'],['Windmill Willows','Maple Meadows'],['Windmill Willows','Dobra Voda'],['Dobra Voda','Spire Square'],['Dobra Voda','Rusty Refinery'],['Aurora Abode','Rusty Refinery'],
+  ['Rusty Refinery','Iron Yards'],['Iron Yards','Spire Square'],['Iron Yards','Silverleaf Heights'],['Spire Square','Cactus Corners'],['Cactus Corners','Mirage Market'],['Mirage Market','Silverleaf Heights'],['Leaning Lofts','Cactus Corners'],['Gull Gateway','Beacon Bay'],['Cactus Corners','Beacon Bay']],
  // Places whose middle is built on: how far from it the streets stop.
  STUB:{lighthouse:8},
  // Shortest sensible route on a 10 m grid. Water costs extra (so bridges are short) and existing roads are preferred.
@@ -252,7 +249,7 @@ Object.assign(World,{
  scatter(mode){
   const clear=(x,z,fn,size=1.8,gap=1.6)=>this.lot(x,z,size,size,fn,gap);
   const many=(n,ok,fn,size,gap)=>{n*=1.2;for(let i=0,t=0;i<n&&t<n*25;t++){const x=R(-SIZE+12,SIZE-12),z=R(-SIZE+12,SIZE-12);if(coastDist(x,z)>5&&ok(x,z)&&clear(x,z,fn,size,gap))i++}};
-  const cold=(x,z)=>snowAt(x,z)>.5,dry=(x,z)=>desertAt(x,z)>.5,green=(x,z)=>!cold(x,z)&&!dry(x,z),any=()=>true;
+  const cold=(x,z)=>snowAt(x,z)>.5,dry=(x,z)=>desertAt(x,z)>.5,green=(x,z)=>!cold(x,z)&&!dry(x,z)&&ashAt(x,z)<.4,any=()=>true;
   // Woods first, then a loose ring round each place, then open country.
   for(const[fx,fz,r,n]of FORESTS)for(let i=0,t=0;i<n&&t<n*5;t++){const a=R(0,6.283),d=Math.sqrt(Math.random())*r*1.1,x=fx+Math.cos(a)*d,z=fz+Math.sin(a)*d;if(forestAt(x,z)>.2&&!dry(x,z)&&clear(x,z,(x,z)=>this.tree(x,z)))i++}
   for(const p of POIS)for(let i=0;i<16;i++){const a=R(0,6.283),d=p.r+R(5,20);clear(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,(x,z)=>this.tree(x,z))}
