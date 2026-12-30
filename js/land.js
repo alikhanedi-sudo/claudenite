@@ -10,7 +10,12 @@ const Land={
  // Added after the roads are laid, and only well away from roads, towns and water, so every road stays as it was.
  ridge(x,z){let v=0,a=.62,f=1/34;for(let i=0;i<3;i++){const n=1-Math.abs(noise(x*f+i*17,z*f+i*9));v+=n*n*a;a*=.5;f*=2.1}return v},
  // x, z, radius, height. MOUNTAINS in world.js mostly lie where the rivers run and never rose; these stand on the widest stretches of open land.
- PEAKS:[[296,-56,52,54],[-176,360,50,50],[16,-304,45,44],[16,-48,45,42],[-120,-248,44,46],[-88,408,38,33],[24,64,39,36],[320,40,39,38],[-200,-64,37,34],[-16,120,37,39],[-144,144,36,37],[-96,-312,34,29],[-104,-112,32,27],[-240,48,31,29],[-376,168,28,25],[-352,-168,29,25],[-320,-72,28,23]],
+ // Four ranges, not lone hills: each a ridge line and its highest point, a summit every 40 m or so, lower towards the ends.
+ RANGES:[[50,[[-170,-262],[-90,-285],[20,-305]]],[52,[[292,-105],[300,-35],[322,50]]],[48,[[22,-125],[18,-45],[28,45],[-8,125],[-20,200]]],[46,[[-235,235],[-175,330],[-90,405]]]],
+ get PEAKS(){if(this.summits)return this.summits;const out=[];for(const[top,line]of this.RANGES){const len=line.slice(1).map((p,i)=>Math.hypot(p[0]-line[i][0],p[1]-line[i][1])),all=len.reduce((a,b)=>a+b),n=Math.round(all/42);
+   for(let k=0;k<=n;k++){let d=all*k/n,i=0;while(i<len.length-1&&d>len[i])d-=len[i++];const[x,z]=line[i],[tx,tz]=line[i+1],t=d/len[i],high=Math.round(top*(.66+.34*Math.sin(Math.PI*(k+.3)/(n+.6))));out.push([Math.round(x+(tx-x)*t),Math.round(z+(tz-z)*t),Math.round(high*.9+6),high])}}
+  // lowest first, so a taller summit is never worn down by its neighbour
+  return this.summits=out.sort((a,b)=>a[3]-b[3])},
  ways:[],
  peaks(W){this.ways=[];for(const[mx,mz,r,high]of this.PEAKS){
    // the side with the nearest road gets a shoulder you can walk up

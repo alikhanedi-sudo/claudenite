@@ -51,7 +51,6 @@ World.places={
  sawmill(p){const{x,z}=p;this.lot(x-14,z-13,20,15,(a,b)=>this.building(a,b,16,11,5.2,'wood',{door:4,furnish:'store',tier:1}));this.lot(x+13,z+13,14.5,13,(a,b)=>this.building(a,b,10.5,9,3.5,'wood',{}));
   for(const[dx,dz]of[[12,-14],[20,-7],[-14,12],[-7,20],[-21,9],[10,-23]])this.lot(x+dx,z+dz,3.4,4.6,(a,b)=>{const s=this.solid(a,this.height(a,b),b,2.6,1.9,4,{mat:'wood',hp:400});this.put(this.cold(a,b)?'logs':'logs~',a,b,{owner:s})},.6);
   this.lot(x+22,z+6,3,7,(a,b)=>this.vehicle('truck',a,b,0));this.chest(x+6,this.height(x+6,z-6),z-6,1)},
- dome(p){const{x,z}=p,y=this.height(x,z);this.claim(x-9,z-9,x+9,z+9);this.building(x,z,12,12,3.6,'concrete',{gable:false,furnish:'office',tier:2,stairs:true,chest:false});this.put(this.cold(x,z)?'dome':'dome~',x,z,{y:y+3.85,sx:4.6,sy:4.6,sz:4.6});this.solid(x,y+3.85,z,7,4.2,7);this.chest(x+5,y+3.85,z-5,2);this.chest(x-4,y+.06,z+3,2)},
  maple(p){const{x,z}=p;
   this.lot(x-21,z-22,29,23,(a,b)=>this.block(a,b,26,17.5,2,'brick',{shop:'sign',balcony:false,rooms:['shop','home'],tint:'#d99a7a'}));this.lot(x+21,z+22,28,23,(a,b)=>this.block(a,b,25,17.5,2,'siding',{shop:'teal',balcony:false,rooms:['shop','office']}));
   // a modern suburb, not village cottages

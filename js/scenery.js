@@ -172,7 +172,6 @@ const Scenery={
    for(const x of[-.474,.474]){box(beam,x,.32,0,.012,.3,.15);box('#6f97b5',x*1.012,.32,0,.012,.23,.11);box(beam,x*1.025,.32,0,.008,.23,.012)}
    box(edge,0,.965,0,1.07,.07,.05,.01);g.quad(m,'#4a3428',[-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5])}
   else if(kind==='fur')this.furniture(g,arg.split('.')[0],+arg.split('.')[1]||0);
-  else if(kind==='dome'){g.ball(m,'#cfd8e2',0,0,0,1,1,1,{rows:10,seg:16});if(!bare)g.loft(m,snow,[[.72,.72,.72],[.92,.44,.44],[1.02,.02,.02]],{seg:16});box(dark,0,.55,.72,.22,.9,.3,.02,[-.75,0,0])}
   else if(kind==='tank'){rod('#8d5a3c',[0,1.2,0],[0,3.4,0],1.3,1.3,20);for(const y of[1.5,2.3,3.1])rod(dark,[0,y,0],[0,y+.07,0],1.325,1.325,20);rod(shade('#8d5a3c',.7),[0,3.4,0],[0,4.05,0],1.42,.06,20);cone(snow,3.44,1.45,.8,20);for(const x of[-.9,.9])for(const z of[-.9,.9])rod(dark,[x,0,z],[x,1.3,z],.09)}
   return g}
 };

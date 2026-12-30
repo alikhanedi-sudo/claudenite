@@ -72,7 +72,7 @@ const Cars={
   const c=G.car;if(c&&c.fuel<100&&Math.abs(c.v)<2&&Stops.pumps.some(b=>!b.dead&&Math.hypot((b.x0+b.x1)/2-c.x,(b.z0+b.z1)/2-c.z)<7)){c.fuel=Math.min(100,c.fuel+dt*30);c.filling=true}else if(c)c.filling=false},
  // ---- drawing: civilian cars made in Blender (dev/blender/cars.py), in paint, glass, chrome and rubber that mirror the sky ----
  TYPES:['hatch','sedan','suv'],PAINTS:['#e9ecef','#9aa1a9','#15171b','#a3141b','#1d4f9e','#2f6b4f','#d9a21b','#6b4a34'],
- MATS:{paint:{metalness:.5,roughness:.34,clearcoat:1,clearcoatRoughness:.05},glass:{color:'#10202b',metalness:.6,roughness:.04,transparent:true,opacity:.62,depthWrite:false},
+ MATS:{paint:{metalness:.5,roughness:.34,clearcoat:1,clearcoatRoughness:.05},glass:{color:'#10202b',metalness:.6,roughness:.04,transparent:true,opacity:.86,depthWrite:false},
   trim:{color:'#1a1b1f',roughness:.6},chrome:{color:'#d4d8de',metalness:1,roughness:.16},lamp:{color:'#dfe3e8',emissive:'#fff0cc',emissiveIntensity:.6,roughness:.15},tail:{color:'#6a0806',emissive:'#ff1808',emissiveIntensity:.35,roughness:.18},
   amber:{color:'#c25c00',roughness:.2},interior:{color:'#33353d',roughness:.8},rubber:{color:'#17171a',roughness:.92},alloy:{color:'#b9bec6',metalness:.88,roughness:.3},plate:{color:'#e4e5df',roughness:.45},dark:{color:'#0c0d10',roughness:.85}},
  protos:{},geos:{},mats:new Map(),sky:null,
@@ -112,7 +112,7 @@ const Cars={
   if(G.cars.length){const env=this.env(V.time);for(const m of this.mats.values())if(m.envMap!==env&&m.isMeshStandardMaterial){m.envMap=env;m.envMapIntensity=.9;m.needsUpdate=true}}},
  // The driver: your own character in the left seat, hands on the wheel. CarData says where each car's seat is.
  seat(v,c,dt){v.seated=true;v.o.rotation.order='YXZ';v.o.rotation.set(c.pitch,c.yaw,c.roll);v.o.position.set(c.x,c.y,c.z);
-  v.chute.visible=v.flash.visible=v.far.visible=v.hand.visible=false;v.root.visible=v.j.head.visible=true;v.root.rotation.x=0;const[x,y,z]=CarData[this.TYPES[c.kind]].seat;v.root.position.set(x,y+.08-.665,z+.15);View.ownHead(v,false);for(const m of v.j.arms)m.upper.visible=m.fore.visible=true;
+  v.chute.visible=v.flash.visible=v.far.visible=v.hand.visible=false;v.root.visible=v.j.head.visible=true;v.root.rotation.x=0;const[x,y,z]=CarData[this.TYPES[c.kind]].seat;v.root.scale.setScalar(.8);v.root.position.set(x,y+.08-.665*.8,z+.08);View.ownHead(v,false);for(const m of v.j.arms)m.upper.visible=m.fore.visible=true;
   const P=Rig.emotePose({emote:'wave',et:0}),S=Rig.SHOULDER,t=c.turn*.25;P.openR=P.openL=false;P.handL=P.handR=[0,0,0];P.hips={y:.665,x:0,z:-.05,rot:[-.12,0,0]};P.torso=[.08,0,0];P.chest=[.03,0,0];P.head=[0,c.turn*.6,0];P.shL=P.shR=[0,0];
   Rig.reach(P,1,[.15,0,.43,0,.2]);Rig.reach(P,-1,[-.15,0,.43,0,-.2]);P.armR=Rig.ik([-S[0],S[1],S[2]],[-.17,.14+t,.36],[-1,-.6,-.3]);P.armL=Rig.ik([S[0],S[1],S[2]],[.17,.14-t,.36],[1,-.6,-.3]);View.pose(v,P,dt)},
  // Speed, fuel and body, and the sound of the engine.

@@ -45,7 +45,6 @@ const POIS=[
  {n:'Windmill Willows',x:94,z:-152,r:44,h:4,kind:'farm'},
  {n:'Gull Gateway',x:-270,z:-140,r:52,h:3,kind:'airfield'},
  {n:'Timber Thicket',x:-365,z:46,r:36,h:4,kind:'sawmill'},
- {n:'Summit Station',x:-20,z:185,r:22,h:9,kind:'dome'},
  {n:'Maple Meadows',x:-200,z:220,r:54,h:3,kind:'maple'},
  {n:'Fort Frost',x:-295,z:127,r:44,h:6,kind:'fort'},
  {n:'Aurora Abode',x:57,z:266,r:36,h:5,kind:'lodge'},

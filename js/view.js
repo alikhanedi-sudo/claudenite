@@ -217,7 +217,7 @@ const View={
    if(a!==you&&d>6&&!rides&&!this.sees(a.x,a.z)){v.o.visible=false;return}
    if(rides){if(!Plane.stand(v,a,i,dt))v.o.visible=false;else if(a!==you)this.detail(v,1);return}
    if(a===me&&G.car&&a.alive){Cars.seat(v,G.car,dt);return}
-   if(v.seated){v.seated=false;v.o.rotation.set(0,0,0,'XYZ')}
+   if(v.seated){v.seated=false;v.root.scale.setScalar(1);v.o.rotation.set(0,0,0,'XYZ')}
    v.o.position.set(a.x,a.y+(a.st?0:a.rise||0),a.z);v.o.rotation.y=a.emote&&a.emote.face!==undefined?a.emote.face:a===you?G.yaw:a.yaw;if(a.emote&&G.live)a.emote.t+=dt;v.chute.visible=a.st==='glide'&&a.alive;
    const near=a===you||d<Math.min(q.detail||45,Spawn.on?26:999);v.far.visible=!near;v.root.visible=near;
    if(!a.alive)this.ownHead(v,false); // a body keeps its head, whoever was looking out of it

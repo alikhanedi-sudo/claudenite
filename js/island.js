@@ -156,12 +156,12 @@ Object.assign(World,{
 
  // ---- roads ----
  gates(p){return[[p.r+10,0],[-p.r-10,0],[0,p.r+10],[0,-p.r-10]].map(([dx,dz])=>[p.x+dx,p.z+dz]).filter(([x,z])=>coastDist(x,z)>12&&waterDist(x,z)>BANK+10)},
- LINKS:[['Leaning Lofts','Spire Square'],['Leaning Lofts','Gull Gateway'],['Leaning Lofts','Summit Station'],['Leaning Lofts','Fort Frost'],['Leaning Lofts','Maple Meadows'],['Gull Gateway','Timber Thicket'],['Timber Thicket','Beacon Bay'],['Timber Thicket','Fort Frost'],
-  ['Fort Frost','Glimmer Glacier'],['Glimmer Glacier','Maple Meadows'],['Maple Meadows','Summit Station'],['Summit Station','Aurora Abode'],['Aurora Abode','Cactus Corners'],['Spire Square','Cactus Corners'],['Spire Square','Rusty Refinery'],['Cactus Corners','Rusty Refinery'],
-  ['Spire Square','Dobra Voda'],['Dobra Voda','Rusty Refinery'],['Dobra Voda','Windmill Willows'],['Windmill Willows','Gull Gateway'],['Spire Square','Windmill Willows'],['Spire Square','Summit Station'],['Dobra Voda','Haddock Harbour'],['Silverleaf Heights','Spire Square'],['Iron Yards','Spire Square'],['Iron Yards','Cactus Corners'],['Iron Yards','Rusty Refinery'],['Silverleaf Heights','Dobra Voda'],['Silverleaf Heights','Windmill Willows'],
+ LINKS:[['Leaning Lofts','Spire Square'],['Leaning Lofts','Gull Gateway'],['Leaning Lofts','Fort Frost'],['Leaning Lofts','Maple Meadows'],['Gull Gateway','Timber Thicket'],['Timber Thicket','Beacon Bay'],['Timber Thicket','Fort Frost'],
+  ['Fort Frost','Glimmer Glacier'],['Glimmer Glacier','Maple Meadows'],['Leaning Lofts','Aurora Abode'],['Maple Meadows','Aurora Abode'],['Aurora Abode','Cactus Corners'],['Spire Square','Cactus Corners'],['Spire Square','Rusty Refinery'],['Cactus Corners','Rusty Refinery'],
+  ['Spire Square','Dobra Voda'],['Dobra Voda','Rusty Refinery'],['Dobra Voda','Windmill Willows'],['Windmill Willows','Gull Gateway'],['Spire Square','Windmill Willows'],['Dobra Voda','Haddock Harbour'],['Silverleaf Heights','Spire Square'],['Iron Yards','Spire Square'],['Iron Yards','Cactus Corners'],['Iron Yards','Rusty Refinery'],['Silverleaf Heights','Dobra Voda'],['Silverleaf Heights','Windmill Willows'],
   ['Aurora Abode','Freighter Fjord'],['Maple Meadows','Freighter Fjord'],['Cactus Corners','Mirage Market'],['Freighter Fjord','Mirage Market']],
  // Places whose middle is built on: how far from it the streets stop.
- STUB:{dome:10,lighthouse:8},
+ STUB:{lighthouse:8},
  // Shortest sensible route on a 10 m grid. Water costs extra (so bridges are short) and existing roads are preferred.
  route(from,to,used){const G=10,W=101,id=(i,j)=>j*W+i,at=i=>i*G-SIZE;
   if(!this.navCost){this.navCost=new Float32Array(W*W);this.navH=new Float32Array(W*W);for(let j=0;j<W;j++)for(let i=0;i<W;i++){const x=at(i),z=at(j),k=id(i,j);this.navH[k]=natural(x,z);const wd=waterDist(x,z);
