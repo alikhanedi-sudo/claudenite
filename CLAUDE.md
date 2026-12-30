@@ -15,7 +15,7 @@ If the live version has changes this repository lacks, fetch them first. The rep
 - storm: red. Besides the closing circle, a round one circles inside it (`Storm.roam`, 10 m/s); ask `Storm.caught(x,z)`, not the distance. `Air.red` reddens the whole world while it is up (set in sky.js)
 - land (shape: rough ground, mountain RANGES, trails, tall trees; also Land.level 0-3 = graphics tier), air (haze and colour grade inside three's fog chunk, ground shader and near displaced patch, water and mirror, litter instances, particles, light shafts, terrain occlusion culling), sky (volumetric clouds painted one slice per frame into a round map; Sky.stage follows the storm phases; glare, lightning). A shader that fails sets Art.plain and everything falls back
 - explore (Exploration mode: generates the br land with POIS emptied and no roads; empty slots give the bare-hands poses)
-- rally (Golden Rally mode: no match is built, App.play shows rally/, a separate game, in a frame over the lobby; rally/js/link.js talks back)
+- rally (Golden Rally mode: no match is built, App.play shows rally/, a separate game, in a frame over the lobby; rally/js/link.js talks back). Its cars are made by dev/blender/rallycars.py into rally/js/cardata.js; rally/js/cars.js paints the liveries (`Cars.LOOK`, invented sponsors only) and builds cage and crew
 - wild (camps, ruins and other finds between towns); owner (the ownership notice)
 - cabin (inside the plane: walking, benches, chat, lever; only the pilot flies, the user does not want players steering; the plane's own space is Plane.at/where)
 - audio/lobby.mp3 is the lobby song: 100 s loop with .25 s of itself on either side; dev/song/make.py writes it

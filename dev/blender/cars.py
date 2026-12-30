@@ -189,11 +189,11 @@ def blob(material, x, y, z, sx, sy, sz, seg=12):
 # A panel that lies on the body: a grid of rays cast at it along `axis`, lifted `off` proud of the surface.
 def patch(bvh, material, pts, axis, off, nu, nv, depth=.0):
     bm = bmesh.new()
-    d = {'f': B(0,0,-1), 'b': B(0,0,1), 'l': B(-1,0,0), 'r': B(1,0,0)}[axis]
-    def at(u, v):                                  # pts: four (a, y) corners, a = x (nose/tail) or z (sides)
+    d = {'f': B(0,0,-1), 'b': B(0,0,1), 'l': B(-1,0,0), 'r': B(1,0,0), 't': B(0,-1,0)}[axis]
+    def at(u, v):                                  # pts: four (a, y) corners, a = x (nose/tail) or z (sides); (x, z) from the top
         p0 = [lerp(pts[0][k], pts[1][k], u) for k in (0,1)]; p1 = [lerp(pts[3][k], pts[2][k], u) for k in (0,1)]
         a, y = lerp(p0[0], p1[0], v), lerp(p0[1], p1[1], v)
-        o = {'f': B(a,y,4), 'b': B(a,y,-4), 'l': B(3,y,a), 'r': B(-3,y,a)}[axis]
+        o = {'f': B(a,y,4), 'b': B(a,y,-4), 'l': B(3,y,a), 'r': B(-3,y,a), 't': B(a,4,y)}[axis]
         hit = bvh.ray_cast(o, d)
         return None if hit[0] is None else (hit[0] - d*off)
     grid = [[at(i/nu, j/nv) for i in range(nu+1)] for j in range(nv+1)]
@@ -463,4 +463,4 @@ def main():
         f.write("'use strict';\n// The civilian cars, made in Blender by dev/blender/cars.py. near is for close up, far past 35 m; a part for each material.\n")
         f.write('const CarData=' + json.dumps(data, separators=(',', ':')) + ';\n')
 
-main()
+if __name__ == '__main__': main()
