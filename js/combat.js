@@ -29,7 +29,7 @@ function dropSlot(a,i){const it=a.slots[i];if(!i||!it)return;a.slots[i]=null;if(
 function spawnLoot(x,y,z,item,air){const w=!air&&World.blocker(x,y,z,1,.45);if(w){x=Math.round(x*10)/10;y=Math.max(y,w.y1)}const l={x,y:air?y:World.ground(x,y+.6,z,.6),z,...item,wait:.8};/* no hovering in Bomb Defusal: guns lie where they fell */if(G.bomb)l.flat=R(0,6.28);G.loot.push(l);View.addLoot(l);return l}
 function rollRarity(tier){const x=Math.random()+tier*.22;return x>1.36?5:x>1.12?4:x>.93?3:x>.72?2:x>.45?1:0}
 function lootGun(x,y,z,tier,from){const put=(X,Y,Z,o)=>from?Loose.lob(o,from.x,from.y+.75,from.z,X,Y,Z,R(4.6,6)):spawnLoot(X,Y,Z,o);const zero=G.mode==='zero',id=Content.gun(tier>1?(zero?['rifle','rifle','rifle','shotgun','smg','sniper']:['rifle','rifle','shotgun','sniper','launcher','smg']):(zero?['pistol','smg','smg','rifle','rifle','shotgun','shotgun']:['pistol','smg','smg','rifle','shotgun','shotgun','sniper']));
- let r=rollRarity(tier);if(r===5&&tier<2)r=4;if(from&&r>3&&Math.random()<.88)r=Math.random()<.5?2:3; // chests rarely hold Legendary or Mythic
+ /* guns lying about are Common, Uncommon or Rare, never better; the rest comes from chests, crates, Vesna or other players */let r=from?rollRarity(tier):Math.min(2,Math.floor(Math.random()*2.6+(tier>1?.75:tier?.35:0)-.2));if(r<0)r=0;if(r===5&&tier<2)r=4;if(from&&r>3&&Math.random()<.88)r=Math.random()<.5?2:3; // chests rarely hold Legendary or Mythic
  const gun=id;put(x,y,z,{id:gun,r});const t=WEAPONS[gun].ammo;from?put(x+R(-.6,.6),y,z+R(-.6,.6),{id:'ammo',ammo:t,n:AMMO_PACK[t]*2}):put(x+1,y,z+.5,{id:'ammo',ammo:t,n:AMMO_PACK[t]*2})}
 function lootHeal(x,y,z,from){const id=Content.heal(G.mode==='zero'?['bandage','medkit','mini','mini','big','big','grenade','grenade','gravity']:['bandage','bandage','medkit','mini','mini','big','grenade','gravity']);const o={id,n:id==='mini'||id==='bandage'?3:WEAPONS[id]?.thrown?2:1};from?Loose.lob(o,from.x,from.y+.75,from.z,x,y,z,R(4.4,5.6)):spawnLoot(x,y,z,o)}
 const matCount=(a,k)=>a[MATS[k].f]||0,addMats=(a,k,n)=>a[MATS[k].f]=Math.min(MAXMATS,matCount(a,k)+n);
@@ -99,7 +99,7 @@ function moveActor(a,wx,wz,want,dt){
  const climb=grounded&&went>.004?clamp(rose/went,-1.1,1.1):0;a.grade=(a.grade||0)+(climb-(a.grade||0))*Math.min(1,dt*7);if(Math.abs(a.grade)<.004)a.grade=0;
  // A step up or down moves the body at once but the eye follows softly.
  if(!rule.noClimb){a.rise=(a.rise||0)*Math.exp(-15*dt);if(grounded&&a.vy<=0&&Math.abs(rose)>went+.07)a.rise=clamp(a.rise-rose,-.75,.6);if(Math.abs(a.rise)<.004)a.rise=0}else a.rise=0;
- if(grounded&&moved>1&&!a.slide){a.step+=moved*dt;if(a.step>2.1*(1+Math.max(0,a.grade)*.4)){a.step=0;Sound.step(me?null:a,a.crouch?.05:a.sprinting?.35:.2,a);if(!me&&dist(a,G.me)<1)return}}
+ if(grounded&&moved>1&&!a.slide){a.step+=moved*dt;if(a.step>Rig.stride(a)){a.step=0;Sound.step(me?null:a,a.crouch?.05:a.sprinting?.35:.2,a);if(!me&&dist(a,G.me)<1)return}}
  return blocked}
 
 // ---- damage and weapons ----

@@ -7,7 +7,7 @@ const Trailer={
   // the game keeps quiet while the film plays
   v.onplay=()=>this.quiet(true);v.onpause=()=>this.quiet(false);v.onerror=()=>{note.textContent='The video did not load. Check your connection, close this and try again.'};
   x.onclick=()=>{Sound.click();Lobby.closeOver()};row.append(x);box.append(v,note,row);$('dialog').replaceChildren(box);$('dialog').hidden=false;x.focus();v.play().catch(()=>{})},
- quiet(on){Sound.muted=on;Sound.volume()},
+ quiet(on){Sound.film=on;Sound.muted=on;Sound.volume()},
  // closing the dialog stops the film and its download. Unloading drops the pause event, so the sound comes back here.
  stop(){const v=$('dialog').querySelector('video');if(!v)return;v.onpause=null;v.pause();v.removeAttribute('src');v.load();v.remove();this.quiet(false)}};
 {const close=Lobby.closeOver;Lobby.closeOver=function(){Trailer.stop();close.call(this)};

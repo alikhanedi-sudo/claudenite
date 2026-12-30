@@ -3,11 +3,13 @@
 const Holds={
  // WRIST is how long the forearm shape is; REACH is how far a real one goes: a little less than the upper arm.
  WRIST:.2,REACH:.258,PULL:{rifle:-.06,smg:-.02,sniper:-.04,shotgun:-.07,pickaxe:-.05},
+ // Which way an elbow points: out to the side and a little down, so the forearm runs straight into the palm; further out under load (see Rig.pose).
+ pole(left,e,out){if(out&&!left)return e?[-1-e[2]+e[0],-.22,-.25-e[3]]:[-1,-.22,-.25];return e?left?[.85+e[1]+e[0],-.8,-.05-e[3]]:[-.85-e[2]+e[0],-.62,-.35-e[3]]:left?[.85,-.8,-.05]:[-.85,-.62,-.35]},
  drop(v){for(const k in v.grips||{})v.grips[k].visible=false;for(const m of v.j.arms){m.hand.visible=true;m.fore.scale.y=1}},
  // Which grips are in use and where, in the space of the chest. A hand on the gun turns with it; whatever the animation asks for on top
  // (reloading, pumping, working the bolt) is added as a shift. A hand letting go eases from the gun's angle into its own shape.
  solve(P,s){const V=Rig.v,{pos,rot}=P.gun,O=[0,0,0],id=s.gun||s.id,H=Grip.hold(id),out=P.hold=[],style=handling(s.gun).reload,gun=new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot));
-  for(const left of[true,false]){const far=left?P.off||0:0,arm=w=>Rig.ik([left?Rig.SHOULDER[0]:-Rig.SHOULDER[0],Rig.SHOULDER[1],Rig.SHOULDER[2]],w,left?[.5,-1,-.05]:[-.6,-.95,-.3],Rig.UPPER,this.REACH);
+  for(const left of[true,false]){const far=left?P.off||0:0,arm=w=>Rig.ik([left?Rig.SHOULDER[0]:-Rig.SHOULDER[0],Rig.SHOULDER[1],Rig.SHOULDER[2]],w,this.pole(left,s.own?null:P.elbow,GRIPS[id]?.out),Rig.UPPER,this.REACH);
    if(s.bare||far>.5){this.loose(out,left,arm(left?P.left:P.right));continue}if(left&&!P.two&&!(far<1&&s.own))continue;
    const own=left?H.L:H.R,want=left?P.left:P.right,rest=left?P.restL:P.restR,shift=V.sub(want,rest);if(!left&&P.lev)for(let i=0;i<3;i++)shift[i]+=P.lev[i];
    const off=Math.hypot(...shift),free=left?s.reloadW>0&&(style==='mag'||style==='shell')&&off>.004?ease(clamp((off-.004)/.12,0,1))||.001:0:P.rightOn>.03&&s.id!=='smg'?ease(clamp((P.rightOn-.03)/.8,0,1))||.001:0;

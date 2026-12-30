@@ -13,9 +13,27 @@ const HANDLING={
  grenade:{stow:.06,draw:.16,ads:.15,z:0,up:0,settle:12,sway:.7,bob:.9},
  heal:{stow:.07,draw:.18,ads:.15,z:0,up:0,settle:12,sway:.7,bob:.9}};
 const handling=id=>HANDLING[id]||HANDLING.heal;
+// Where the weight of the body is going. Each spring is pushed by what the feet do; the hips answer first, the chest and shoulders a moment
+// later, and the hands and the gun last, so every start, stop, turn, jump and landing runs up through the body and settles.
+const Weight={
+ KEYS:['surge','sway','whip','bob','surge2','sway2','whip2','bob2','low'],
+ create(){const B={ready:0,jump:9,up:0,yaw:null,was:false,tilt:0,lean:0};for(const k of this.KEYS)B[k]={x:0,v:0};return B},
+ step(n,a,dt,aiming,fired){const B=n.B,S=(s,to,w,z)=>Motion.spring(s,to,w,z,dt),busy=a.st||a.zip||a.mantle||a.down?0:1,T=Math.max(dt,.004);
+  // push and bank are how hard the feet drive ahead and to the left (see Anim.step)
+  S(B.surge,n.push*busy,27,.55);S(B.surge2,B.surge.x,18,.48);S(B.sway,n.bank*busy,18,.55);S(B.sway2,B.sway.x,15,.66);
+  const spin=B.yaw===null?0:clamp(Math.atan2(Math.sin(a.yaw-B.yaw),Math.cos(a.yaw-B.yaw))/T,-7,7);B.yaw=a.yaw;S(B.whip,-spin*.045*busy,17,.6);S(B.whip2,B.whip.x,13,.52);
+  // The first step opens straight into a push off the back foot instead of growing out of a standing pose.
+  if(n.speed<.9)B.set=true;else if(B.set&&n.push>.05){B.set=false;if(Math.abs(n.moveF)>.4)n.phase=Math.round(n.phase/Math.PI/2)*Math.PI*2+.5}
+  // up and down: the push-off, the float at the top, and the drop into the knees
+  const off=!a.st&&a.vy>4.5&&!B.was;if(off){B.jump=0;B.bob.v+=1.5}B.was=a.vy>4.5;B.jump+=dt;if(n.landPeak&&B.hit!==n.landPeak)B.bob.v-=3.1*n.landPeak;B.hit=n.landPeak;
+  S(B.bob,clamp(-n.vy*.012,-.12,.14)*n.air,17,.5);S(B.bob2,B.bob.x,15,.5);
+  // Gun up while there is a reason to have it up; otherwise it rests low and comes up at once when needed.
+  const hot=aiming||fired||n.t-n.shotAt<1.6||a.reload||a.crouch||n.moveF<-1.2||a.bot&&a.bot.target;B.ready=Anim.damp(B.ready,hot?1:0,hot?26:4.5,dt);
+  // what the camera feels: a slight tilt into a strafe and a lean into a start
+  B.tilt=Anim.damp(B.tilt,busy*clamp(B.sway.x*.6+n.moveS*.035,-1,1),10,dt);B.lean=Anim.damp(B.lean,busy*B.surge.x,10,dt)}};
 const Anim={
  create(seed){return{t:seed||0,phase:seed||0,item:null,key:'',down:1,aim:0,sprint:0,crouch:0,slide:0,air:0,vy:0,fall:0,land:0,landPeak:0,
-  moveF:0,moveS:0,speed:0,kick:0,recoil:0,rush:false,landT:0,swingAt:-9,swung:0,flash:0,shots:0,cd:0,shotAt:-9,throwAt:-9,cycle:0,reload:0,reloadW:0,use:0,ko:0,last:''}},
+  moveF:0,moveS:0,speed:0,B:Weight.create(),kick:0,recoil:0,rush:false,landT:0,swingAt:-9,swung:0,flash:0,shots:0,cd:0,shotAt:-9,throwAt:-9,cycle:0,reload:0,reloadW:0,use:0,ko:0,last:''}},
  // Frame-rate independent approach, and a straight ramp.
  damp(v,to,rate,dt){return v+(to-v)*(1-Math.exp(-rate*dt))},
  ramp(v,to,time,dt){const s=dt/Math.max(.01,time);return v<to?Math.min(to,v+s):Math.max(to,v-s)},
@@ -39,11 +57,11 @@ const Anim={
   n.speed=D(n.speed,Math.hypot(a.vx,a.vz),14,dt);n.moveF=D(n.moveF,a.vx*s+a.vz*c,10,dt);n.moveS=D(n.moveS,a.vx*c-a.vz*s,10,dt);
   // Weight: the body tips into the way it is being pushed, forward when setting off, back when braking, inward through a turn.
   {const t=Math.max(dt,.004),gx=(a.vx-(n.ovx??a.vx))/t,gz=(a.vz-(n.ovz??a.vz))/t,go=a.st||a.zip||a.mantle?0:1,q=clamp(n.speed/5,.25,1);n.ovx=a.vx;n.ovz=a.vz;n.push=D(n.push||0,go*clamp((gx*s+gz*c)/30,-1,1),n.push*(gx*s+gz*c)<0?16:11,dt);n.bank=D(n.bank||0,go*q*clamp((gx*c-gz*s)/26,-1,1),9,dt)}
-  n.zip=D(n.zip||0,a.zip?1:0,12,dt);
+  n.zip=D(n.zip||0,a.zip?1:0,12,dt);Weight.step(n,a,dt,aiming,fired);
   // Uphill the strides get longer, so there are fewer of them.
   n.grade=D(n.grade||0,a.st||a.slide?0:clamp(a.grade||0,-1,1),7,dt);
-  if(grounded&&!a.slide)n.phase+=dt*Math.min(n.speed,9.5)*(a.crouch?2.5:1.5)*(1-Math.max(0,n.grade)*.34)*(n.moveF<-1?-1:1);
-  {const hot=n.t-n.shotAt<.3;n.sprint=D(n.sprint,a.sprinting&&!aiming&&!hot?1:0,hot?30:11,dt)}n.crouch=D(n.crouch,a.crouch?1:0,13,dt);n.slide=D(n.slide,a.slide>0?1:0,14,dt);
+  if(grounded&&!a.slide)n.phase+=dt*Rig.gait(n).w; // as fast as the feet need to stay put on the ground
+  {const hot=n.t-n.shotAt<.3;n.sprint=D(n.sprint,a.sprinting&&!aiming&&!hot?1:0,hot?30:11,dt)}/* down with a commitment and a small settle, up with a push */Motion.spring(n.B.low,a.crouch?1:0,a.crouch?19:16,a.crouch?.66:.74,dt);n.crouch=clamp(n.B.low.x,0,1.12);n.slide=D(n.slide,a.slide>0?1:0,14,dt);
   // Short hops off kerbs and stairs should not read as jumps.
   const up=!a.st&&(a.air>.1||a.vy>2);n.air=D(n.air,up?1:0,up?16:24,dt);n.vy=D(n.vy,a.vy,18,dt);
   if(!grounded&&!a.st)n.fall=Math.min(n.fall,a.vy);
@@ -60,7 +78,7 @@ const Anim={
   return n},
  // Everything a pose needs, as plain numbers.
  state(n,a,d){const id=n.item?n.item.id:'pickaxe',k=(n.t-n.throwAt)/.42,hit=(n.t-n.swingAt)/Rig.SWEEP;
-  return{ko:n.ko>.01?n.ko:0,push:n.push||0,bank:n.bank||0,zip:n.zip||0,grade:n.grade||0,t:n.t,phase:n.phase,speed:n.speed,moveF:n.moveF,moveS:n.moveS,sprint:n.sprint,crouch:n.crouch,slide:n.slide,air:n.air,vy:n.vy,land:n.land,aim:n.aim,down:n.down,recoil:n.recoil,shots:n.shots,
+  return{ko:n.ko>.01?n.ko:0,B:n.B,push:n.push||0,bank:n.bank||0,zip:n.zip||0,grade:n.grade||0,t:n.t,phase:n.phase,speed:n.speed,moveF:n.moveF,moveS:n.moveS,sprint:n.sprint,crouch:n.crouch,slide:n.slide,air:n.air,vy:n.vy,land:n.land,aim:n.aim,down:n.down,recoil:n.recoil,shots:n.shots,
    reload:n.reload,reloadW:n.reloadW,cycle:n.cycle,use:n.use,heal:!!HEALS[id],toss:k>0&&k<1?k:0,hit:id==='pickaxe'&&hit>=0&&hit<1?Math.max(hit,1e-4):0,bite:n.bite,cut:n.cut,look:n.look||0,lookT:n.lookT||0,fromV:n.fromV,fromB:n.fromB,st:a.st==='dive'||a.st==='glide'?a.st:null,
    id,sight:d?.sight||0,fore:d?.fore||[0,0,.2],back:d?.back||0}}
 };

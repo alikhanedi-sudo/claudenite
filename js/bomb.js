@@ -117,7 +117,7 @@ const Bomb={
  // Guns only one side can buy. Deagle, SSG 08, AWP and the light machine gun are for both.
  ONLY:{usps:'mil',pistol:'sep',smg:'mil',shotgun:'mil',m4:'mil',fal:'mil',uzi:'sep',doublebarrel:'sep',rifle:'sep',svd:'sep'},
  sells(a,id){return!this.ONLY[id]||this.ONLY[id]===this.side(a)},
- why(a,id){if(!this.sells(a,id))return'Other side only';if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=100||id==='full'&&a.sh>=100&&a.helmet)return'Owned';const g=a.slots.find(s=>s?.id===id);if(WEAPONS[id]?.thrown){if(g?.n>=(Nades.LIMIT[id]||1))return'Carrying '+g.n;if(!g&&!this.room(a))return'3 kinds at most'}else if(g)return'Owned';return a.cash<this.cost(id,a)?'Too expensive':''},
+ why(a,id){if(!this.sells(a,id))return'Other side only';if(!this.canBuy(a))return'Buy time is over';if(id==='kit'&&this.side(a)!=='mil')return'Military only';if(id==='kit'&&a.kit||id==='vest'&&a.sh>=100||id==='full'&&a.sh>=100&&a.helmet)return'Owned';const g=a.slots.find(s=>s?.id===id);if(WEAPONS[id]?.thrown){if(g?.n>=(Nades.LIMIT[id]||1))return'Carrying '+g.n;if(!g&&!this.room(a))return'3 kinds at most'}else if(g)return'Owned';return a.cash<this.cost(id,a)?'Need '+this.money(this.cost(id,a)-a.cash)+' more':''},
  room:a=>[3,4,5].find(i=>!a.slots[i]),
  // Where something goes: 1 is the main gun, 2 the pistol, 3 to 5 one kind of grenade each. Nothing else fits.
  slot(a,id){return WEAPONS[id]?.thrown?(a.slots.findIndex(s=>s?.id===id)+1||(this.room(a)??-1)+1)-1:this.PRICE[id]?.[1]??1},
@@ -167,6 +167,22 @@ const Bomb={
   put(cash.children[0],this.money(me.cash));cash.classList.toggle('kit',!!me.kit);cash.classList.toggle('c4',b.c4?.by===me);end.hidden=b.phase!=='end';if(b.phase==='end'){end.className='end '+b.msg[0];put(end.children[0],b.msg[1]);put(end.children[1],b.msg[2])}const w=me.task;task.hidden=!w;if(w){task.style.setProperty('--k',(100-w.left/w.total*100)+'%');put(task,(w.kind==='plant'?'Planting ':'Defusing ')+Math.max(0,w.left).toFixed(1)+' s')}}
 };
 // ---- the shop ----
+// Whole loadouts at one press. A loadout is bought complete or not at all, and its price is on the button.
+const Kits={
+ READY:{Full:{mil:['m4','full','flash','smoke','kit'],sep:['rifle','full','flash','smoke']},Light:{mil:['smg','vest','flash'],sep:['uzi','vest','flash']},Saving:{mil:['vest'],sep:['vest']}},
+ name:id=>Bomb.GEAR[id]?Bomb.GEAR[id][0]:WEAPONS[id]?.n||id,
+ // What you hold now, as a list that can be bought again.
+ worn(a){const out=[];for(const s of a.slots)if(s&&s.id!=='pickaxe'&&Bomb.PRICE[s.id]&&s.id!==Bomb.STARTS[Bomb.side(a)])for(let i=0;i<(s.n||1);i++)out.push(s.id);if(a.sh>0)out.push(a.helmet?'full':'vest');if(a.kit)out.push('kit');return out},
+ // Tries the whole list on a copy of you: what is missing, what it costs, and the first thing that stands in the way.
+ plan(a,ids){const me={...a,slots:a.slots.map(s=>s&&{...s}),cash:1e9},need=[];let no='';const left={};for(const id of ids)left[id]=(left[id]||0)+1;
+  for(const id in left){let n=left[id];if(WEAPONS[id]?.thrown)n-=a.slots.find(s=>s?.id===id)?.n||0;for(let i=0;i<n;i++){const w=this.test(me,id);if(w==='Owned')break;if(w){no=no||(w==='Other side only'||w==='Military only'?this.name(id)+': '+w.toLowerCase():w);break}need.push(id)}}
+  const cost=1e9-me.cash;if(!no&&!need.length)no='You have it all';if(!no&&cost>a.cash)no='You are '+Bomb.money(cost-a.cash)+' short';const lose=no?[]:[1,2].filter(i=>a.slots[i]&&me.slots[i]?.id!==a.slots[i].id&&a.slots[i].id!==Bomb.STARTS[Bomb.side(a)]).map(i=>this.name(a.slots[i].id));return{need,cost,no,lose}},
+ test(me,id){const w=Bomb.why(me,id);if(w)return w;Bomb.buy(me,id);return''},
+ buy(a,ids){const p=this.plan(a,ids);if(p.no)return false;if(a===G.me)SAVE.lastKit=[...ids];for(const id of p.need)Bomb.buy(a,id);store();return true},
+ row(){const el=UI.el.bind(UI),me=G.me,s=Bomb.side(me),row=el('div','','kits'),add=(t,ids,saved)=>{const p=ids.length?this.plan(me,ids):{no:'Nothing bought yet',cost:0,need:[]},b=el('button'),list=ids.map(this.name).join(', ');b.disabled=!!p.no;b.append(el('b',t),el('span',ids.length&&p.cost?Bomb.money(p.cost):'–'),el('small',p.no||(p.lose?.length?'Replaces your '+p.lose.join(' and '):'Leaves '+Bomb.money(me.cash-p.cost))));b.title=list;b.setAttribute('aria-label',t+': '+(list||'empty')+'. '+(p.no||'Costs '+Bomb.money(p.cost)));b.onclick=()=>{if(p.lose?.length&&!b.sure){b.sure=true;b.classList.add('sure');b.querySelector('small').textContent='Press again: '+p.lose.join(' and ')+' will be gone';return}if(this.buy(me,ids))Buy.show()};row.append(b);return b};
+  add('Rebuy last',SAVE.lastKit||[]);for(const n in this.READY)add(n,this.READY[n][s]);
+  (SAVE.kits||[]).forEach((k,i)=>{const w=el('span','','kit');row.append(w);w.append(add([...new Set(k)].slice(0,3).map(this.name).join(' + ')||'Loadout '+(i+1),k,true));const x=el('button','✕','drop');x.setAttribute('aria-label','Delete saved loadout '+(i+1));x.onclick=()=>{SAVE.kits.splice(i,1);store();Buy.show()};w.append(x)});
+  const now=this.worn(me),b=el('button','','save');b.disabled=!now.length||(SAVE.kits||[]).length>=3;b.append(el('b','＋ Save mine'),el('small',(SAVE.kits||[]).length>=3?'3 saved already':now.length?'Keep what I hold as a loadout':'Buy something first'));b.onclick=()=>{SAVE.kits=[...(SAVE.kits||[]),now];store();Buy.show()};row.append(b);return row}};
 const Buy={on:false,
  // the gear has no 3D model, so it gets a drawing
  ART:(()=>{const vest='<path d="M20 5l5-2c1 6 13 6 14 0l5 2c0 8 2 11 6 14l-2 25H16l-2-25c4-3 6-6 6-14z" fill="#6f7650"/><path d="M19 24h26v16H19z" fill="#565c3e"/><path d="M21 27h6v10h-6zM29 27h6v10h-6zM37 27h6v10h-6z" fill="#7f875d"/><path d="M26 14h12v5H26z" fill="#8fb4d8"/>';return{vest,
@@ -176,10 +192,10 @@ const Buy={on:false,
  close(){if(!this.on)return;this.on=false;$('buymenu').hidden=true;PC.lock()},
  show(){let m=$('buymenu');const el=UI.el.bind(UI),me=G.me;if(!m){m=el('div');m.id='buymenu';m.className='ui';m.hidden=true;$('arena').append(m)}
   const head=el('header'),x=el('button','Done','ghost'),grid=el('div','','buygrid');x.onclick=()=>this.close();head.append(el('h2','Buy'),el('b',Bomb.money(me.cash)),x);
-  const card=(id,name,sub)=>{const b=el('button'),no=Bomb.why(me,id),i=el('img');b.disabled=!!no;i.src=this.ART[id]?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">'+this.ART[id]+'</svg>'):UI.icon(id,0);i.alt='';b.append(i);b.append(el('b',name),el('span',Bomb.money(Bomb.cost(id,me))),el('small',no||sub));b.onclick=()=>{if(Bomb.buy(me,id))this.show()};return b};
+  const card=(id,name,sub)=>{const b=el('button'),no=Bomb.why(me,id),i=el('img');b.disabled=!!no;i.src=this.ART[id]?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">'+this.ART[id]+'</svg>'):UI.icon(id,0);i.alt='';b.append(i);b.append(el('b',name),el('span',Bomb.money(Bomb.cost(id,me))),el('small',no||sub));if(!no)b.title='Leaves '+Bomb.money(me.cash-Bomb.cost(id,me));b.onclick=()=>{if(Bomb.buy(me,id)){SAVE.lastKit=Kits.worn(me);store();this.show()}};return b};
   const kind=id=>({knife:'knife',smg:'SMG',launcher:'grenade'})[classOf(id)]||classOf(id);
   grid.append(...Object.keys(Bomb.GEAR).map(id=>card(id,Bomb.GEAR[id][0],Bomb.GEAR[id][2])),...Object.keys(Bomb.PRICE).filter(id=>Bomb.sells(me,id)).sort((a,b)=>Bomb.cost(a)-Bomb.cost(b)).map(id=>card(id,WEAPONS[id].n,Nades.SAYS[id]||kind(id)+' · kill pays $'+Bomb.KILL[classOf(id)])));
-  m.replaceChildren(head,grid)}};
+  m.replaceChildren(head,el('h3','Quick buy'),Kits.row(),el('h3','One by one'),grid)}};
 
 // ---- plugging into the game ----
 {const on=()=>!!(G&&G.bomb),busy=a=>on()&&(G.bomb.phase==='buy'||!!a.task);
@@ -213,7 +229,7 @@ const Buy={on:false,
    body:[[-.2,.16,.3,-.7,.45,.25,0,0],[-.42,.36,.12,-.9,-.6,1.05,-.15,-.65],[-.12,.28,.44,-.2,.2,1.35,.2,.2],[.14,.12,.34,.05,.95,1.5,.3,.7]],
    body2:[[-.2,.16,.3,-.7,.45,.25,0,0],[.1,.24,.27,-.3,1.1,-1.05,.1,.6],[-.1,.27,.45,-.2,.5,-1.35,.15,0],[-.46,.34,.26,-.3,-.5,-1.5,0,-.6]]};Object.defineProperty(Rig,'TOOL',{get:()=>on()&&App.running?knife:tool});
   const hold=Grip.hold;Grip.hold=function(id){return hold.call(this,id==='pickaxe'&&Rig.TOOL.one?'knife':id)}}
- addEventListener('keydown',e=>{if(!on()||!App.running||e.repeat)return;const k=e.key.toLowerCase();if(Buy.on&&(k==='escape'||k===SAVE.keys.creative||k===SAVE.keys.use)){Buy.close();e.stopImmediatePropagation();e.preventDefault()}else if(!Buy.on&&k===SAVE.keys.creative&&!App.paused())Buy.open()},true);
+ addEventListener('keydown',e=>{if(!on()||!App.running||e.repeat)return;const k=Keys.of(e);if(Buy.on&&(k==='escape'||k===SAVE.keys.creative||k===SAVE.keys.use)){Buy.close();e.stopImmediatePropagation();e.preventDefault()}else if(!Buy.on&&k===SAVE.keys.creative&&!App.paused())Buy.open()},true);
  // The knife is the pickaxe slot with another model. It is not for sale.
  PICKAXES['pickaxe-knife']={n:'Combat knife',npc:true,about:'Issued in Bomb Defusal.'};
  Guns['pickaxe-knife']=A=>{const g=new Geo(),S='#c9d0d8',D='#23272c';g.rod('matte',D,[0,0,-.105],[0,0,.03],.0165,.015,12);for(let i=0;i<5;i++)g.rod('matte','#30363d',[0,0,-.09+i*.024],[0,0,-.081+i*.024],.0182,.0182,12);g.ball('metal',S,0,0,-.108,.017,.02,.01,{rows:6,seg:12});

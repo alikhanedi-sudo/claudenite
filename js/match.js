@@ -4,7 +4,7 @@ const PHASES=[[75,60,340],[50,45,200],[35,32,105],[25,22,48],[15,16,14],[10,14,6
 const NAMES='Ash Birch Cobalt Dune Ember Flint Gale Harbor Indigo Juniper Kestrel Lark Moss Nettle Onyx Pike Quill Rook Sable Teal Umber Vale Wren'.split(' ');
 const Match={
  create(demo,mode){Spawn.end();
-  mode=mode||'br';const creative=mode==='creative',alone=creative||mode==='deathrun'||mode==='bomb';if(!demo)World.generate(creative?(SAVE.creativeMap==='island'?'br':SAVE.creativeMap):mode);
+  mode=mode||'br';const creative=mode==='creative',alone=creative||mode==='deathrun'||mode==='bomb'||mode==='explore';if(!demo)World.generate(creative?(SAVE.creativeMap==='island'?'br':SAVE.creativeMap):mode);
   // Every flight comes in from somewhere new: at least 60 degrees away from the one before.
   const old=SAVE.route,ang=typeof old==='number'&&isFinite(old)?(old+R(1.05,5.23))%6.283:R(0,6.283);if(!demo&&!alone){SAVE.route=ang;store()}
   const dx=Math.cos(ang),dz=Math.sin(ang);
@@ -14,14 +14,19 @@ const Match={
   Recoil.clear();G.me=makeActor('You',SAVE.skin,null);G.me.outfit=Styles.of(SAVE.outfit);G.actors.push(G.me);
   if(demo){View.build();return}
   View.ready=false;for(let i=0;i<(alone?0:Teams.players(Party.modes.includes(mode)?Teams.size():1)-1);i++){const a=makeActor(NAMES[i%NAMES.length]+(i>=NAMES.length?' II':''),[0x8a4b3a,0x56704a,0x6a5a8c,0x8c7a3a,0x3f6f7a,0x7a4a64][i%6],true);Bots.setup(a,i);G.actors.push(a)}
+  // Everyone picks a place this flight passes, and a moment to jump that gets them there. So what they tell you in the plane is true.
+  if(!alone)for(const a of G.actors)if(a.bot){const b=a.bot;for(let t=0;t<60&&Math.abs(b.land.x*dz-b.land.z*dx)>150;t++){const p=pick([...POIS,...World.homes.map(c=>({x:c[0],z:c[1]}))]);b.land={x:p.x+R(-20,20),z:p.z+R(-20,20)}}b.jumpAt=clamp((b.land.x*dx+b.land.z*dz+SHIP_R-60)/(SHIP_R*2-160)+R(-.02,.02),.03,.95)}
   if(!alone)for(const s of World.spots){if(s.tier>0||Math.random()<.75)lootGun(s.x,s.y,s.z,s.tier);if(Math.random()<.7)lootHeal(s.x-1,s.y,s.z-.6)}
   Party.enlist();Teams.form()},
  // Everyone waits on Spawn Island until they board the plane, or a minute has passed.
  stage(){Spawn.start()},
  // The side of the map the plane comes from, in the same words as the compass and the map.
  origin(){return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(((Math.atan2(G.ship.dz,G.ship.dx)*180/Math.PI-90+720)%360)/45)%8]},
- leave(){Spawn.end();G.phase='play';for(const a of G.actors){a.st='ship';a.vx=a.vy=a.vz=0;a.mantle=null}G.pitch=-.2;G.yaw=Math.atan2(G.ship.dx,G.ship.dz);this.nextPhase();say('Flying in from the '+this.origin()+'. Stand by');G.ship.d=-120;G.ship.x=G.ship.dx*(-120-SHIP_R);G.ship.z=G.ship.dz*(-120-SHIP_R)},
- leap(a){a.st='dive';Plane.exit(a);if(a===G.me)G.boot=null;a.vx=a.vy=a.vz=0;if(a===G.me){say('Steer to your landing spot');Sound.noise(900,.8,.5)}},
+ leave(){Spawn.end();G.phase='play';for(const a of G.actors){a.st='ship';a.vx=a.vy=a.vz=0;a.mantle=null}G.pitch=-.2;G.yaw=Math.atan2(G.ship.dx,G.ship.dz);this.nextPhase();say('Flying in from the '+this.origin()+'. The ramp opens soon');for(const[i,a]of G.actors.entries()){a.leaving=0;if(a.bot&&!(a.cab?.sit>.9))a.cab={x:Cabin.spot(i).s*.6,z:Cabin.spot(i).z,k:1,yaw:0,v:0,px:0,sit:1}}if(!Cabin.c)Cabin.c={x:0,z:8.4,vx:0,vz:0,step:0};G.yaw=Math.atan2(G.ship.dx,G.ship.dz)+(Cabin.c.z>2?Math.PI:0);G.pitch=-.06;G.ship.d=-120;G.ship.x=G.ship.dx*(-120-SHIP_R);G.ship.z=G.ship.dz*(-120-SHIP_R)},
+ // When a bot gets up from the bench and goes. It takes a few seconds to reach the end of the ramp.
+ ready(a,dt){const h=G.ship,b=a.bot,run=Plane.SPEED*((a.cab?.z??0)+17)/6.2;if(a.leaving)return(a.leaving-=dt)<=0&&(a.leaving=0,true);if(h.d<60)return false;
+  if(h.d+run>60+b.jumpAt*(SHIP_R*2-160))a.leaving=((a.cab?.z??0)+17)/6.2+.45;return false},
+ leap(a){a.leaving=0;a.st='dive';Plane.exit(a);if(a===G.me){G.boot=null;Cabin.c=null;Talk.close()}a.vx=a.vy=a.vz=0;if(a===G.me){say('Steer to your landing spot');Sound.noise(900,.8,.5)}},
  fly(a,wx,wz,dt){const above=a.y-World.ground(a.x,a.y,a.z,0),glide=above<32;a.st=glide?'glide':'dive';
   const len=Math.hypot(wx,wz)||1,speed=glide?13:24;a.x=clamp(a.x+wx/Math.max(1,len)*speed*dt,-LIMIT,LIMIT);a.z=clamp(a.z+wz/Math.max(1,len)*speed*dt,-LIMIT,LIMIT);a.y-=(glide?9:25)*dt;
   const g=World.ground(a.x,a.y+2,a.z,.5);if(a.y<=g){a.y=g;a.st=null;a.vy=0;if(a===G.me)Sound.step(null,.6)}},
@@ -45,10 +50,11 @@ const Match={
   if(G.run){Deathrun.update(dt);return}
   if(G.bomb){Bomb.update(dt);return}
   if(G.mode==='creative'){this.sandbox(dt);return}
+  if(G.mode==='explore'){Explore.update(dt);return}
   if(G.phase==='lobby'){Spawn.update(dt);return}
-  if(h.d<SHIP_R*2+420){h.d+=54*dt;h.x=h.dx*(h.d-SHIP_R);h.z=h.dz*(h.d-SHIP_R)}
+  if(h.d<SHIP_R*2+420){const v=Plane.SPEED*dt;h.d+=v;h.x=h.dx*(h.d-SHIP_R);h.z=h.dz*(h.d-SHIP_R)}
   Party.update(dt);
-  for(const a of G.actors)if(a.st==='ship'){a.x=h.x;a.z=h.z;a.y=SHIP_Y;if(a.bot?h.d>60+a.bot.jumpAt*(SHIP_R*2-160):Plane.boot(dt))this.leap(a)}
+  for(const a of G.actors)if(a.st==='ship'){a.x=h.x;a.z=h.z;a.y=SHIP_Y;if(a.bot?this.ready(a,dt):Plane.boot(dt))this.leap(a)}
   // storm
   if(me.st!=='ship'||!me.alive){s.t-=dt;if(s.t<=0){if(!s.shrinking){s.shrinking=true;s.t=PHASES[s.i][1];s.fx=s.x;s.fz=s.z;s.fr=s.r;say('The storm is moving')}else{s.x=s.nx;s.z=s.nz;s.r=s.nr;this.nextPhase()}}
    if(s.shrinking){const k=1-clamp(s.t/PHASES[s.i][1],0,1);s.x=s.fx+(s.nx-s.fx)*k;s.z=s.fz+(s.nz-s.fz)*k;s.r=s.fr+(s.nr-s.fr)*k}}

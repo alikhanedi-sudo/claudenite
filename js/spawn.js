@@ -10,7 +10,7 @@ const RIVERS=[[1.7,[[1094,262],[1100,282],[1130,300],[1148,335],[1135,380],[1138
  [4.4,[[718,800],[738,880],[742,940]]]].map(([w,l])=>[w,l.map(p=>P(...p))]);
 const PONDS=[[1120,862,7],[1611,738,7.5]].map(([x,y,r])=>[...P(x,y),r]);
 const Spawn={
- on:false,Y:30,ST:2,X0:-104+OFF[0],Z0:-92+OFF[1],W:105,H:93,WAIT:60,LEVEL:-.4,g:null,boxes:[],
+ on:false,Y:30,ST:2,X0:-104+OFF[0],Z0:-92+OFF[1],W:105,H:93,WAIT:90,LEVEL:-.4,g:null,boxes:[],
  HOME:P(1225,670),RUN:P(1390,1022),U:[.383,.9237],
  // Mountains: where, how wide, how high. Level ground is kept for the depot and the range.
  HILLS:[[...P(955,385),21,16],[...P(1225,372),20,14],[...P(1352,520),16,9],[...P(1688,905),15,11],[...P(865,742),14,10],[...P(1530,640),8,3.5]],
@@ -40,18 +40,18 @@ const Spawn={
  start(){this.make();this.on=true;this.left=false;G.timer=this.WAIT;G.takeoff=null;const m0=G.me;this.kit=JSON.stringify([m0.slots,m0.ammo,m0.mats,m0.sel,m0.brick,m0.metal]);this.told=false;this.ball={x:this.HOME[0]+7,y:this.Y+3,z:this.HOME[1]-6,vx:0,vy:0,vz:0,spin:0};this.plant();this.arm();for(const[x,y,z,w,h,d]of this.solids())this.boxes.push(World.add(x,this.Y+y,z,w,h,d,'metal',{hp:1e9,hidden:true}));
   const solid=(x,z,w,h)=>this.boxes.push(World.add(x,this.height(x,z)-.4,z,w,h+.4,w,'metal',{hp:1e9,hidden:true}));for(const d of this.deco){if(/oak|pine/.test(d.k))solid(d.x,d.z,.55*d.s,4);else if(/rock/.test(d.k))solid(d.x,d.z,1.5*d.s,.95*d.s);else if(/logs/.test(d.k))solid(d.x,d.z,2,1.1)}
   G.actors.forEach((a,i)=>{const r=i?R(4.5,19):7,q=i?i*2.39996:Math.atan2(this.RUN[1]-this.HOME[1],this.RUN[0]-this.HOME[0]);a.st=null;a.x=this.HOME[0]+Math.cos(q)*r;a.z=this.HOME[1]+Math.sin(q)*r;a.y=this.height(a.x,a.z);a.yaw=R(0,6.283);a.aboard=false;if(a.bot)a.bot.walk={x:a.x,z:a.z,wait:R(0,5),go:Math.random()<.8?R(9,54):99,stuck:0}});
-  G.yaw=Math.atan2(this.RUN[0]-G.me.x,this.RUN[1]-G.me.z);G.pitch=-.12;this.view();say('Board the plane when you are ready')},
+  G.yaw=Math.atan2(this.RUN[0]-G.me.x,this.RUN[1]-G.me.z);G.pitch=-.12;this.view();for(const a of G.actors){a.cab=null;a.leaving=0}Cabin.c=null;Cabin.pull=0;say('Walk up the ramp into the plane when you are ready')},
  end(){if(!this.on)return;this.on=false;for(const t of this.targets)if(t.span){t.b.z0=t.span[0];t.b.z1=t.span[1]}for(const b of this.boxes)World.remove(b);this.boxes=[];this.strip();G.shots=[];for(const l of G.loot)if(l.z<-600){l.gone=true;View.removeLoot(l)}G.loot=G.loot.filter(l=>!l.gone);for(const a of G.actors)if(a.bot)a.slots=[{id:'pickaxe',r:0},null,null,null,null,null],a.sel=0;if(this.g){this.g.parent&&this.g.parent.remove(this.g);this.g=null}if(this.gear&&Plane.g)Plane.g.remove(this.gear);for(const a of G.actors){a.emote=null;a.aboard=false}G.takeoff=null;$('goplane').hidden=true;View.meadowAt=null;if(View.tufts)View.tufts.visible=false},
  // ---- each step ----
  SPOTS:[[740,870],[1120,905],[1590,790],[1000,440],[797,530],[1225,640],[1260,700],[1360,870],[1480,960],[1450,850],[1540,840],[1590,830],[1020,900],[1560,900],[1640,650],[1000,740],[1300,560]].map(p=>P(...p)),
- update(dt){const me=G.me,T=G.takeoff;if(T){T.t+=dt;if(T.t>=4.3){this.end();Match.leave()}return}
+ update(dt){const me=G.me,T=G.takeoff;if(T){T.t+=dt;T.gone=T.t>1.6;if(T.t>=4.8){this.end();Match.leave()}return}
   for(const a of G.actors){if(a.aboard)continue;if(a.bot)this.wander(a,dt);
    const g=World.ground(a.x,a.y,a.z,.45);for(const p of this.PADS)if(Math.hypot(a.x-p[0],a.z-p[1])<1.25&&a.y<=g+.12&&a.vy<=0){a.vy=15;a.y+=.1;if(dist(a,me)<30){Sound.tone(330,.12,a===me?.22:.06);Sound.tone(620,.22,a===me?.16:.04)}}
    if(a.y<-1.5){a.x=this.HOME[0]+R(-3,3);a.z=this.HOME[1]+7+R(-2,2);a.y=this.Y+3;a.vx=a.vy=a.vz=0;a.mantle=null;if(a===me){say('Mind the edge!');Sound.noise(900,.8,.6)}}
-   tickActor(a,dt);const[lx,lz]=this.local(a.x,a.z);if(Math.abs(lx)<2.5&&lz>-13.6&&lz<-7&&a.y>this.Y+.3){if(a===me){this.board('You are aboard. Wheels up!');return}this.enter(a)}}
+   tickActor(a,dt);const[lx,lz]=this.local(a.x,a.z);if(Math.abs(lx)<2.5&&lz>(a===me?-12:-13.6)&&lz<-7&&a.y>this.Y+.3)this.enter(a)}
   this.kick(dt);this.practice(dt);tickShots(dt);Match.pickups(dt);G.timer-=dt;const s=Math.ceil(G.timer);if(s!==this.last&&s<=5&&s>0)Sound.tone(s===1?880:660,.12,.12);this.last=s;if(G.timer<=0)this.board('Time is up. Everybody aboard!')},
- enter(a){a.aboard=true;a.st='lobby';a.emote=null},
- board(t){const had=me=>me.slots.some((q,i)=>i&&q);if(had(G.me))t+=' Practice gear stays here.';this.strip();G.shots=[];for(const a of G.actors){this.enter(a);a.vx=a.vy=a.vz=0}G.takeoff={t:0};App.release?.();say(t);Sound.ramp()},
+ enter(a){const[lx,lz]=this.local(a.x,a.z);a.aboard=true;a.st='lobby';a.emote=null;a.mantle=null;if(a===G.me){if(!Cabin.c){Cabin.enter();say('Pull the red lever at the front to take off')}}else a.cab=lz<-2&&lz>-16&&Math.abs(lx)<3?{x:lx,z:lz,k:0,yaw:0,v:0,px:lx,sit:0}:null},
+ board(t){const had=me=>me.slots.some((q,i)=>i&&q);if(had(G.me))t+=' Practice gear stays here.';this.strip();G.shots=[];Talk.close();for(const[i,a]of G.actors.entries()){if(a===G.me&&!a.aboard){Cabin.c={x:0,z:7.6,vx:0,vz:0,step:0};G.yaw=Plane.heading()+Math.PI;G.pitch=-.05}if(!a.aboard)this.enter(a);if(a.bot&&!(a.cab?.sit>.5))a.cab={x:Cabin.spot(i).s*.6,z:Cabin.spot(i).z,k:1,yaw:0,v:0,px:0,sit:1};a.vx=a.vy=a.vz=0}G.takeoff={t:0};App.release?.();say(t);Sound.ramp()},
  aboard(){return G.actors.reduce((n,a)=>n+(a.aboard?1:0),0)},
  // Other players stroll between the sights, dance a little, and board one by one.
  wander(a,dt){const w=a.bot.walk,left=this.WAIT-G.timer;if(!w.boarding&&left>w.go){w.boarding=1;a.emote=null;w.wait=0;w.lane=w.toLane=null;a.slots[1]=null;a.sel=0;[w.x,w.z]=this.world(R(-1.2,1.2),-21)}
@@ -184,25 +184,25 @@ void main(){ float d = max( 0.0, -v.y ); float s = n( vec2( v.x * 1.6, sqrt( d )
   this.chevrons=[0,1,2,3].map(i=>{const a=new Geo();a.prism('matte','#ffc43d',[[.9,0],[-.1,1],[-.7,1],[.3,0],[-.7,-1],[-.1,-1]],.12);const q=new THREE.Group();V.meshes(V.shapes('spawn-chev',()=>a),q,false);q.children.forEach(c=>c.material=V.glow(0xffc43d));q.rotation.set(0,Math.atan2(this.U[0],this.U[1]),Math.PI/2);g.add(q);return q});
   this.gear=new THREE.Group();V.meshes(V.shapes('spawn-gear',()=>this.wheels()),this.gear,sh);Plane.g.add(this.gear)},
  // The plane waits on the runway, then rolls off the end of the island.
- plane(dt){const s=Plane.g,T=G.takeoff,u=T?Math.max(0,T.t-1.15):0,z=u*u*9.5,past=Math.max(0,z-this.edge+8),dip=past>0?-3.2*Math.sin(Math.min(1,past/45)*Math.PI)+past*past*.0016:0,p=this.world(0,z);this.t=(this.t||0)+dt;s.visible=true;s.rotation.set(0,Math.atan2(this.U[0],this.U[1]),0);s.position.set(p[0],this.Y+2.25+dip,p[1]);this.gone=z;
-  this.rev=(this.rev||0)+dt*(T?9+u*12:5);for(const q of Plane.props)q.rotation.z=this.rev;const o=T?1-ease(T.t/1.1):1;Plane.open=o;Plane.door.rotation.x=.265-o*.56;Plane.lid.rotation.x=.265-o*.9;Plane.arms.visible=o>.97;Plane.lamps[0].visible=!!T;Plane.lamps[1].visible=!T;
-  if(T&&!T.roar&&T.t>1){T.roar=true;Sound.noise(320,3,.9)}const d=Math.hypot(G.me.x-p[0],G.me.z-p[1]);Sound.engine(App.paused()?0:T?1:clamp(1-d/95,0,1)*.45);
+ plane(dt){const s=Plane.g,T=G.takeoff,u=T?Math.max(0,T.t-1.5):0,z=u*u*9.5,past=Math.max(0,z-this.edge+8),dip=past>0?-3.2*Math.sin(Math.min(1,past/45)*Math.PI)+past*past*.0016:0,p=this.world(0,z);this.t=(this.t||0)+dt;s.visible=true;s.rotation.set(0,Math.atan2(this.U[0],this.U[1]),0);s.position.set(p[0],this.Y+2.25+dip,p[1]);this.gone=z;
+  this.rev=(this.rev||0)+dt*(T?9+u*12:5);for(const q of Plane.props)q.rotation.z=this.rev;const o=T?1-ease((T.t-.25)/1.15):1;Cabin.frame(dt);Plane.open=o;Plane.door.rotation.x=.265-o*.56;Plane.lid.rotation.x=.265-o*.9;Plane.arms.visible=o>.97;Plane.lamps[0].visible=!!T;Plane.lamps[1].visible=!T;
+  if(T&&!T.roar&&T.t>1){T.roar=true;Sound.noise(320,3,.9)}const d=Cabin.on?0:Math.hypot(G.me.x-p[0],G.me.z-p[1]);Sound.engine(App.paused()?0:T?1:clamp(1-d/95,0,1)*.45);
   // The pilot greets everyone at the foot of the ramp. For now.
   const v=Plane.pilot;v.o.visible=!T;if(!T){const w=this.world(3.5,-17.5),near=d<34;v.o.position.set(w[0],this.Y+.05,w[1]);v.o.rotation.y=near?Math.atan2(G.me.x-w[0],G.me.z-w[1]):Math.atan2(-this.U[0],-this.U[1]);View.pose(v,Rig.emotePose({emote:near&&this.t%7<2.6?'wave':'stand',et:this.t}),dt)}},
- camera(cam){const T=G.takeoff;if(!T)return;const a=this.world(17,-31),p=this.world(0,this.gone*.86+4),k=ease(T.t/4);cam.position.set(a[0],this.Y+5.5+k*3.5,a[1]);cam.lookAt(p[0],Plane.g.position.y+1.5,p[1])},
+ camera(cam){const T=G.takeoff;if(!T||T.t<1.1)return;const a=this.world(17,-31),p=this.world(0,this.gone*.86+4),k=ease(T.t/4);cam.position.set(a[0],this.Y+5.5+k*3.5,a[1]);cam.lookAt(p[0],Plane.g.position.y+1.5,p[1])},
  frame(dt,cam){const g=this.g,t=this.t||0,me=G.me;if(!g)return;if(this.cleared!==View.chunkAt){this.cleared=View.chunkAt;for(const m of View.chunks)m.visible=false}if(View.snow)View.snow.visible=false;
   this.flow.value=t%200;this.surf.material.opacity=.34+Math.sin(t*1.7)*.08;const fog=View.scene.fog,near=SAVE.perf||SAVE.potato;fog.near=near?220:380;fog.far=near?1000:1650;
   for(const o of this.targets){o.g.position.z=o.z;o.tilt=Math.max(0,o.tilt-dt*3);o.g.rotation.z=Math.sin(o.tilt*9)*o.tilt*.45}
   const b=this.ball,q=this.ballMesh;q.position.set(b.x,b.y-this.Y,b.z);q.rotation.x+=b.vz*dt*2;q.rotation.z-=b.vx*dt*2;
-  const T=!!G.takeoff;this.beam.visible=!T;this.beam.material.opacity=.15+Math.sin(t*3)*.05;this.chevrons.forEach((c,i)=>{const k=(t*.8+i/4)%1,w=this.world(0,-29+k*11);c.visible=!T;c.position.set(w[0],.35+Math.sin(k*Math.PI)*.35,w[1]);c.scale.setScalar(.35+Math.sin(k*Math.PI)*.55)});
+  const T=!!G.takeoff;this.beam.visible=!T&&!Cabin.c;this.beam.material.opacity=.15+Math.sin(t*3)*.05;this.chevrons.forEach((c,i)=>{const k=(t*.8+i/4)%1,w=this.world(0,-29+k*11);c.visible=!T&&!Cabin.c;c.position.set(w[0],.35+Math.sin(k*Math.PI)*.35,w[1]);c.scale.setScalar(.35+Math.sin(k*Math.PI)*.55)});
   if(View.tufts){View.tufts.visible=View.blooms.visible=true;View.sowMeadow(me.x,me.z)}this.pointer(cam)},
  grassy(x,z){return this.inside(x,z)&&this.grid(this.F,x,z)>1&&this.grid(this.V,x,z)>1.6&&!(Math.abs(this.local(x,z)[0])<10&&this.local(x,z)[1]>-46)&&Math.hypot(x-this.HOME[0],z-this.HOME[1])>6.5&&this.grid(this.T,x,z)<6&&!(Math.abs(x-this.DEPOT[0]+2)<20&&Math.abs(z-this.DEPOT[1])<13)&&!(Math.abs(x-this.RANGE[0])<19&&Math.abs(z-this.RANGE[1])<7.6)},
  // The marker that always points to the plane, held at the screen edge when it is out of view.
- pointer(cam){const e=$('goplane'),show=!G.takeoff&&App.running&&!App.paused();e.hidden=!show;if(!show)return;const r=this.world(0,-15),v=this.tmp||(this.tmp=new THREE.Vector3()),w=Fast.w,h=Fast.h,d=Math.max(0,Math.hypot(G.me.x-r[0],G.me.z-r[1])-2);
+ pointer(cam){const e=$('goplane'),show=!G.takeoff&&!Cabin.c&&App.running&&!App.paused();e.hidden=!show;if(!show)return;const r=this.world(0,-15),v=this.tmp||(this.tmp=new THREE.Vector3()),w=Fast.w,h=Fast.h,d=Math.max(0,Math.hypot(G.me.x-r[0],G.me.z-r[1])-2);
   let turn=Math.atan2(r[0]-G.me.x,r[1]-G.me.z)-G.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));v.set(r[0],this.Y+4.5,r[1]).project(cam);e.hidden=!(Math.abs(turn)<1.3&&v.z<1&&Math.abs(v.x)<1);if(e.hidden)return; // only while the plane is on screen
   let x=(v.x+1)/2*w,y=(1-v.y)/2*h;const px=x;x=clamp(x,w*.36,w*.62);y=clamp(y,h*.33,h*.55);
   e.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%)';const side=px<x-2?-1:px>x+2?1:0;if(e.side!==side){e.side=side;$('goarrow').textContent=side<0?'◀':side>0?'▶':'▼'}const m=Math.round(d)+' m';if($('godist').textContent!==m)$('godist').textContent=m},
- timer(){return G.takeoff?'Taking off':'Auto start '+Math.ceil(Math.max(0,G.timer))+'s · '+this.aboard()+'/'+G.actors.length+' aboard'},
+ timer(){return G.takeoff?'Taking off':'Leaves in '+Math.ceil(Math.max(0,G.timer))+'s · '+this.aboard()+'/'+G.actors.length+' aboard'},
  roar(){return this.lip?clamp(1-Math.hypot(G.me.x-this.lip[0],G.me.z-this.lip[1])/48,0,1)*.2*SAVE.ambience/100:0},
  // ---- maps ----
  base(){if(this.pic)return this.pic;this.make();const c=document.createElement('canvas');c.width=c.height=500;const g=c.getContext('2d');for(let y=0;y<250;y++)for(let x=0;x<250;x++){const X=x-125+.5+OFF[0],Z=y-125+.5+OFF[1];if(!this.inside(X,Z))continue;const f=this.grid(this.F,X,Z),w=this.grid(this.V,X,Z),s=1+(this.grid(this.T,X-1.5,Z-1.5)-this.grid(this.T,X+1.5,Z+1.5))*-.12;let q=w<.7?[72,160,200]:w<2?[216,196,140]:f<1.2?[126,110,74]:Math.abs(X-this.DEPOT[0])<14&&Math.abs(Z-this.DEPOT[1])<9?[178,74,56]:Math.abs(X-this.RANGE[0])<17&&Math.abs(Z-this.RANGE[1])<6.5?[214,194,140]:(this.grid(this.T,X,Z)>7?[150,148,140]:[127,166,78]).map(v=>v*clamp(s,.75,1.25));g.fillStyle='rgb('+q.map(v=>v|0)+')';g.fillRect(x*2,y*2,2,2)}

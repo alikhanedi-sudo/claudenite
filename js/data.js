@@ -37,9 +37,9 @@ const DEFAULTS={zero:false,magnet:true,quickDrop:true,tips:'new',bots:'normal',f
  mini:2,bombMap:'any',route:null,quality:'medium',renderScale:100,fps:0,viewDist:100,shadows:'auto',textures:true,effects:true,aa:true,perf:false,autoRes:true,brightness:100,contrast:100,fov:70,fov3:40,view:'third',name:'Player',owner:'',vmX:0,vmY:0,vmZ:0,xp:-1,quests:{},party:[],seenNotes:'',rankUp:0,loadout:[],
  toggleSprint:false,toggleCrouch:false,holdAim:false,res:0,weather:100,showFps:false,showMap:true,showCompass:true,showFeed:true,showBar:true,ambience:80,autoPickup:false,holdSwap:false,sortItems:false,pref:['','','','',''],prompts:true,hud:100,resetPiece:true,
  sensX:100,sensY:100,sensAds:65,sensScope:30,zoom:4.5,sensBuild:100,
- device:'',potato:false,assist:true,assistStrength:100,auto:true,joySize:100,joyFixed:false,compact:true,autoHop:true,speedo:false,touch:100,opacity:90,btn:{},layout:{},
+ device:'',input:'auto',board:'',lefty:false,invertY:false,bob:100,autoSprint:false,tapRun:true,haptics:true,sensTouch:100,joyDead:20,autoPause:true,potato:false,assist:true,assistStrength:100,auto:true,joySize:100,joyFixed:false,compact:true,autoHop:true,speedo:false,touch:100,opacity:90,btn:{},layout:{},
  volume:80,music:30,sfx:100,steps:100,uiVol:80,soundViz:false,muteBlur:true,
- colorblind:'off',textSize:100,hitMarkers:true,dmgNumbers:true,lowShake:false,lowFlash:false,
+ colorblind:'off',textSize:100,hitMarkers:true,dmgNumbers:true,lowShake:false,lowFlash:false,calm:!!(globalThis.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),guides:{},kits:[],lastKit:[],
  crossColor:'#ffffff',crossMode:'default',crossShape:'auto',crossLen:6,crossGap:0,crossThick:2,crossDot:false,crossEdge:false,crossAlpha:100,played:0,wins:0,kos:0,best:0,history:[],keys:{...DEFAULT_KEYS}};
 const SAVE=JSON.parse(JSON.stringify(DEFAULTS));
 try{const s=JSON.parse(localStorage.getItem('storm-save')||'{}');

@@ -41,5 +41,5 @@ const Bend={
    const l=j.legs[i],[t,k]=h.legs[i];t.rotation.set(l.leg.rotation.x*.5,l.leg.rotation.y*.5,l.leg.rotation.z*.5);k.rotation.set(l.shin.rotation.x*.5,l.shin.rotation.y*.5,l.shin.rotation.z*.5)}
   const on=j.arms[0].upper.visible;for(const m of v.sleeves)m.visible=on}
 };
-{const surface=View.surface;View.surface=function(name){if(name!=='bend')return surface.call(this,name);const k='sbend'+(this.textured?'':'#f'),m=this.mats[k];if(m)return m;const n=this.lit({vertexColors:true,roughness:.85,metalness:0,skinning:true});return this.mats[k]=this.textured?Finish.material(n):n};
+{const surface=View.surface;View.surface=function(name){if(name!=='bend')return surface.call(this,name);const k='sbend'+(this.textured?'':'#f'),m=this.mats[k];if(m)return m;const n=this.lit({vertexColors:true,roughness:.85,metalness:0,skinning:true});return this.mats[k]=Air.flesh(this.textured?Finish.material(n):n)};
  const pose=View.pose;View.pose=function(v,P,dt){pose.call(this,v,P,dt);Bend.follow(v)}}

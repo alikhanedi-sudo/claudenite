@@ -1,0 +1,22 @@
+'use strict';
+// The highway: two police cars that hunt you between the woods, and barriers across the lanes.
+const Chase={on:false,bust:0,cool:0,
+ init(scene){this.cars=[0,1].map(()=>{const c=Cars.make(3);c.cop=true;c.root.visible=false;c.s=-1e6;c.x=c.z=c.y=c.vx=c.vz=c.yaw=c.speed=c.vl=c.steerV=c.spin=c.pitch=c.roll=0;c.rpm=.1;c.sus=c.sv=0;c.u=0;scene.add(c.root);return c});
+  const g=World.merge([[Cars.box(2.1,.32,.09).translate(0,.82,0),'#f1efe9'],[Cars.box(.42,.33,.1).translate(-.72,.82,0),'#d4351c'],[Cars.box(.42,.33,.1).translate(.12,.82,0),'#d4351c'],[Cars.box(.3,.33,.1).translate(.9,.82,0),'#d4351c'],[Cars.box(.08,.9,.08).translate(-.8,.45,0),'#3b3e44'],[Cars.box(.08,.9,.08).translate(.8,.45,0),'#3b3e44'],[Cars.box(.1,.08,.8).translate(-.8,.05,0),'#3b3e44'],[Cars.box(.1,.08,.8).translate(.8,.05,0),'#3b3e44']]),m=Surf.add(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}),{scale:.5,bump:.3,rough:.3});
+  this.bars=[];for(let i=0;i<14;i++){const q=new THREE.Mesh(g,m);q.castShadow=q.receiveShadow=true;q.visible=false;scene.add(q);this.bars.push({q,v:null})}this.block=null},
+ reset(){this.on=false;this.bust=0;this.cool=0;this.block=null;for(const c of this.cars){c.root.visible=false;c.s=-1e6}for(const b of this.bars)b.q.visible=false;document.body.classList.remove('hunt')},
+ gap(at){return Math.sin(at*12.9898)>0?4.3:-4.3},
+ next(s){const o=hwy(s)[0];for(const d of[650,1150,1500])if(o+d>s-15)return o+d;return null},
+ spawn(p){this.on=true;this.bust=0;toast('POLICE! Reach the woods');document.body.classList.add('hunt');this.cars.forEach((c,i)=>{const s=p.s-38-i*12;Object.assign(c,{s,x:roadX(s)+(i?3:-3),z:-s,u:i?3:-3,yaw:Math.atan(roadX(s+.5)-roadX(s-.5)),y:height(i?3:-3,s),air:false,pm:null,lt:0,side:i?1:-1});const v=Math.max(p.speed,22);c.vx=Math.sin(c.yaw)*v;c.vz=-Math.cos(c.yaw)*v;c.root.visible=true})},
+ ai(c,dt,p){const gap=p.s-c.s;c.lt-=dt;if(c.lt<=0){c.lt=1.6+Math.random()*2.4;c.ram=Math.random()<.45}const near=Math.abs(gap)<7,want=clamp(p.u+c.side*(near&&c.ram?1:3.3),-8,8),look=8+c.speed*.32,dx=roadX(c.s+look)+want-c.x;let d=Math.atan2(dx,look)-c.yaw;const top=this.on?clamp(p.speed+(gap>1?Math.min(8,Math.sqrt(12*(gap-1))):Math.max(-9,(gap-1)*1.2)),0,40):0;drive(c,dt,{steer:clamp(d*3.4,-1,1),gas:c.speed<top&&!(p.speed<6&&gap<3)?1:0,brake:this.on&&p.speed<6&&gap<-4&&c.speed<6?.6:c.speed>top+.8?1:0,hand:0},41)},
+ frame(dt,p){const[a,b]=hwy(p.s),in_=p.s>a+45&&p.s<b;this.cool-=dt;if(!this.on&&in_&&this.cool<=0)this.spawn(p);
+  if(this.on&&p.s>b+25){this.on=false;this.cool=6;toast('ESCAPED');Link.escaped();Snd.beep(660,.2);document.body.classList.remove('hunt')}
+  if(this.on){let close=0;for(const c of this.cars){if(Math.hypot(c.x-p.x,c.z-p.z)<7)close=1;if(p.s-c.s>90||p.s-c.s<-32){const s=p.s-(p.s-c.s>90?60:42),v=clamp(p.speed+8,10,34);c.yaw=Math.atan(roadX(s+.5)-roadX(s-.5));c.vx=Math.sin(c.yaw)*v;c.vz=-Math.cos(c.yaw)*v;c.s=s;c.x=roadX(s)+c.side*3;c.z=-s;c.pm=null}}this.bust=clamp(this.bust+(close&&p.speed<9?dt/2.6:-dt/3),0,1);
+   if(this.bust>=1){this.on=false;this.bust=0;this.cool=9;p.vx=p.vz=0;G.held=3;toast('BUSTED');Snd.hit(.6);document.body.classList.remove('hunt')}}
+  for(const c of this.cars)if(c.root.visible){this.ai(c,dt,p);if(!this.on&&(Math.abs(p.s-c.s)>140))c.root.visible=false}
+  // barriers
+  const at=in_?this.next(p.s):null;if(at!==null&&at!==this.block&&at-p.s<330){this.block=at;const g=this.gap(at),t=Math.atan(roadX(at+.5)-roadX(at-.5));let i=0;for(let u=-8.1;u<8.6;u+=2.3){if(Math.abs(u-g)<3)continue;const o=this.bars[i++];o.v=null;o.u=u;o.q.visible=true;o.q.position.set(roadX(at)+u,height(u,at),-at);o.q.rotation.set(0,-t,0)}for(;i<this.bars.length;i++)this.bars[i].q.visible=false}
+  for(const o of this.bars)if(o.q.visible){const q=o.q;if(o.v){o.v[1]-=9.81*dt;q.position.x+=o.v[0]*dt;q.position.y=Math.max(q.position.y+o.v[1]*dt,.1);q.position.z+=o.v[2]*dt;if(q.position.y>.11){q.rotation.x+=o.v[3]*dt;q.rotation.z+=o.v[3]*.6*dt}else{o.v[0]*=.9;o.v[2]*=.9;o.v[1]=0}}
+   else for(const c of G.all)if(c.root.visible&&Math.abs(c.z-q.position.z)<2.3&&Math.abs(c.x-q.position.x)<1.9&&c.speed>1){o.v=[c.vx*.75+(Math.random()-.5)*5,3+Math.random()*3,c.vz*.85,(Math.random()-.5)*12];if(c===p){p.vx*=.72;p.vz*=.72;G.hit=1;Snd.hit(.8)}else{c.vx*=.9;c.vz*=.9}break}if(q.position.z>-p.s+60)q.visible=false}},
+ lights(t){const M=this.cars[0].lights,on=this.on?1:0;for(const c of this.cars){const f=(t*2.4)%1;c.lights[0].emissiveIntensity=on*(f<.5?9:.3);c.lights[1].emissiveIntensity=on*(f<.5?.3:9)}}
+};

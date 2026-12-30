@@ -33,12 +33,12 @@
    K.pouch(t,-.1,.13,.145,.085,.085,.05,L);K.pouch(t,.1,.13,.145,.085,.085,.05,L);t.rod('metal',B,[.105,.235,.146],[.105,.235,.162],.027,.027,14);t.ball('matte','#f1ead6',.105,.235,.162,.022,.022,.003,{rows:3,seg:12});t.rod('matte','#c23b2a',[.105,.235,.166],[.116,.247,.166],.002,.002,4);
    K.elbows(J,L);K.bracer(J,L,B);K.tail(J,'#b5512e',{side:-1})}});
  Object.assign(EMOTES,{salute:{n:'Sharp Salute',pose:1.1,price:100},shrug:{n:'No Idea',pose:.7,price:100},pushup:{n:'Push-ups',pose:.3,price:200},disco:{n:'Mirrorball',pose:.02,price:200},twist:{n:'The Twist',pose:.25,price:150},sprinkler:{n:'Sprinkler',pose:.45,price:150},backslide:{n:'Backslide',pose:.28,price:300},shred:{n:'Rock Out',pose:.2,price:250},flex:{n:'Show-off',pose:.8,price:100},
-  kazak:{n:'Mountain Dance',pose:.33,price:300}});
+  kazak:{n:'Lezginka',pose:7,price:300},gopak:{n:'Gopak',pose:.6,price:300}});
  // A pose may bring a prop. It lives beside the hands, in the upper body's space, with its length laid along a direction.
  {const pose=View.pose;View.pose=function(v,P,dt){pose.call(this,v,P,dt);const p=P.prop,id=p?p.id:'';
   if(id!==(v.propId||'')){if(v.prop)v.prop.parent.remove(v.prop);v.propId=id;v.prop=id?this.gun(id,0):null;if(v.prop)v.hand.parent.add(v.prop)}
   if(p){const[x,y]=p.along,V=(a,b,c)=>new THREE.Vector3(a,b,c).normalize();v.prop.position.set(...p.at);v.prop.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,0,1),V(y,-x,0),V(x,y,0)))}}}
- const old=Rig.emotePose;Rig.emotePose=function(s){const id=s.emote;if(!['salute','shrug','pushup','kazak','disco','twist','sprinkler','backslide','shred','flex'].includes(id))return old.call(this,s);
+ const old=Rig.emotePose;Rig.emotePose=function(s){const id=s.emote;if(!['salute','shrug','pushup','kazak','disco','twist','sprinkler','backslide','shred','flex','gopak'].includes(id))return old.call(this,s);
   const t=s.et||0,S=this.SHOULDER,H=this.HIP,sin=Math.sin,cos=Math.cos,P=old.call(this,{emote:'wave',et:0});
   let R,L,pr=[-1,-.6,-.4],pl=[1,-.6,-.4],fl=[.1,0,0],fr=[-.1,0,0];P.shL=[0,0];P.shR=[0,0];P.handL=[0,0,0];P.handR=[0,0,0];P.openL=P.openR=false;
   if(id==='salute'){const T=t%3.6,k=ease(clamp(T/.24,0,1))*(1-ease(clamp((T-2.5)/.3,0,1))),snap=Math.exp(-Math.max(0,T-.24)*11)*sin(Math.max(0,T-.24)*40)*.02*(T<2.5?1:0),br=sin(t*2)*.006;
@@ -76,11 +76,43 @@
    // both biceps to the front, then a turn side-on for the big chest
    P.hips={y:H-.03-k*.03,x:0,z:0,rot:[0,k*.5,0]};P.torso=[-.04,k*.25,0];P.chest=[-.14+squeeze,k*.2,0];P.head=[-.08,-k*.75,.08*(1-k)];P.shL=P.shR=[.035+squeeze,0];
    R=m([-.37,.66+squeeze,.06],[.04,.2,.27]);L=m([.37,.66+squeeze,.06],[.14,.19,.25]);pr=m([-1,-.55,0],[-1,-.3,0]);pl=m([1,-.55,0],[1,-.6,-.1]);P.handR=[-.6*(1-k),0,.5*(1-k)];P.handL=[-.6*(1-k),0,-.5*(1-k)];fl=[.15,0,k*.1,0,.2];fr=[-.15,k*.02,-.02,k*.4,-.2]}
-  else{// proud chest, one arm out and one across, quick feet up on the toes, and the arms change over every four beats
-   const w=t*8.2,bar=(t*8.2)/(Math.PI*4),n=Math.floor(bar),u=bar-n,sw=ease(clamp(u/.22,0,1)),side=n%2?1:-1,m=side*(sw*2-1),a=sin(w),q=Math.abs(cos(w));
-   P.hips={y:H-.02+q*.022,x:a*.02,z:0,rot:[0,m*.3+a*.05,-a*.03]};P.torso=[-.05,-m*.08,0];P.chest=[-.14,m*.1,0];P.head=[-.05,m*.55,0];P.shL=P.shR=[.03,0];
-   const out=k=>[.56*k+.17*(1-k),.44+.03*q,.08*k+.33*(1-k)],lk=(m+1)/2,rk=1-lk,lo=out(lk),ro=out(rk);L=lo;R=[-ro[0],ro[1],ro[2]];pl=[1,.25,-.35];pr=[-1,.25,-.35];P.handL=[0,0,-.25*lk];P.handR=[0,0,.25*rk];
-   const st=k=>Math.max(0,k);fl=[.1+a*.05,.02+st(a)*.09,.02+cos(w)*.12,.45+st(a)*.15,.1];fr=[-.1+a*.05,.02+st(-a)*.09,.02-cos(w)*.12,.45+st(-a)*.15,-.1]}
+  else if(id==='gopak'){// Gopak. 32 beats of .45s, the length of its music: squat kicks, heel digs, side kicks, a turn, split jumps, fast kicks.
+   const b=(t/.45)%32,mix=(a,c,k)=>a.map((v,i)=>v+(c[i]-v)*k),part=b<8?0:b<12?1:b<16?2:b<20?3:b<24?4:b<28?5:b<31?6:7,from=[0,8,12,16,20,24,28,31][part],k=ease(clamp((b-from)/.4,0,1));
+   const fold=[[.11,.25,.27],[-.11,.31,.25]],hips=[[-.23,.03,.06],[.23,.03,.06]],wide=[[-.78,.46,.06],[.78,.46,.06]],up=[[-.55,.8,.08],[.55,.8,.08]];
+   const arms=[fold,hips,wide,fold,wide,up,fold,wide],was=arms[(part+7)%8],now=arms[part];R=mix(was[0],now[0],k);L=mix(was[1],now[1],k);
+   const low=part===0||part===2||part===3||part===6,rate=part===6?2:1,n=Math.floor(b*rate),u=b*rate-n,side=n%2?-1:1,kick=ease(clamp(u/.3,0,1))*(1-ease(clamp((u-.65)/.35,0,1)));
+   let x=0,turn=0,y=H-.05,lean=0,f;
+   if(low){// down on one foot, the other leg thrown out straight, changing every beat
+    const out=part===3;y=.47+Math.sin(u*Math.PI)*.09;lean=out?0:-.06;f=s=>s===side?(out?[s*(.14+kick*.66),.05+kick*.24,.05,-.3*kick,s*(.3+kick*.6)]:[s*.11,.05+kick*.27,.08+kick*.7,-.55*kick,s*.1]):[s*.12,.05,-.02,.6,s*.3]}
+   else if(part===1){// up again: heel dug out to one side, then the other
+    y=H-.09+Math.sin(u*Math.PI)*.05;x=-side*.06*kick;f=s=>s===side?[s*(.12+kick*.34),kick*.03,kick*.16,-.55*kick,s*.45*kick]:[s*.11,0,0,0,s*.15]}
+   else if(part===4){turn=Math.PI*4*ease((b-20)/4);const a=Math.sin(b*Math.PI*2);y=H-.07+Math.abs(a)*.05;const c=Math.cos(turn),d=Math.sin(turn);
+    f=s=>{const X=s*.1,Z=Math.cos(b*Math.PI*2)*s*.09;return[X*c+Z*d,Math.max(0,a*s)*.14+.03,Z*c-X*d,.5,turn+s*.15]}}
+   else if(part===5){// a leap every two beats, legs flung apart
+    const j=(b%2)/2,air=j<.3?0:Math.sin((j-.3)/.7*Math.PI);y=j<.3?H-.12-Math.sin(j/.3*Math.PI)*.2:H-.12+air*.5;f=s=>[s*(.12+air*.5),air*.6,air*.12,air*.7,s*(.2+air*.4)]}
+   else{// the finish: low, one heel out, arms thrown wide
+    y=H-.09-k*.34;f=s=>s>0?[.12+k*.5,.04*k,k*.3,-.6*k,.6*k]:[-.12,.04*k,-.1*k,.6*k,-.3]}
+   const bounce=Math.abs(Math.sin(b*Math.PI));P.hips={y,x,z:0,rot:[0,turn,x*.3]};P.torso=[lean,0,0];P.chest=[-.09,0,0];P.head=[-.08,part===1?side*.2*kick:0,part===1?-side*.14*kick:0];P.shL=P.shR=[.02,0];
+   const lift=low?bounce*.02:0;R=[R[0],R[1]+lift,R[2]];L=[L[0],L[1]+lift,L[2]];pr=part===1?[-1,0,-.5]:[-1,-.35,-.2];pl=part===1?[1,0,-.5]:[1,-.35,-.2];P.openL=P.openR=part===4||part===7;fl=f(1);fr=f(-1)}
+  else{// Lezginka. 32 beats of .42s, the length of its music: glide one way, glide back, the eagle, sharp changes, two turns, down on a knee, up on the toes.
+   const b=(t/.42)%32,mix=(a,c,k)=>a.map((v,i)=>v+(c[i]-v)*k);
+   // arms: out is straight to the side at the shoulder; in is bent across the chest; both in fists
+   const out=s=>[s*.8,.47,.03],across=s=>[-s*.03,.36,.25],wing=s=>[s*.76,.6,.02],high=s=>[s*.5,.82,.1];
+   const RO=[out(-1),across(1),-.55,.3],LO=[across(-1),out(1),.55,-.3],WING=[wing(-1),wing(1),0,0];
+   // from this beat on: [beat, right hand, left hand, head turn, body turn]
+   const keys=[[0,...RO],[8,...LO],[16,...WING],[20,...RO],[21,...LO],[22,...RO],[23,...LO],[24,...WING],[28,...RO],[30,high(-1),across(1),.25,0]];
+   let n=keys.length-1;while(keys[n][0]>b)n--;const A=keys[(n+keys.length-1)%keys.length],B=keys[n],k=ease(clamp((b-B[0])/.35,0,1));
+   const hand=mix(A[1],B[1],k),hand2=mix(A[2],B[2],k),look=A[3]+(B[3]-A[3])*k;
+   const eagle=b>=16&&b<20,spin=b>=24&&b<28,drop=ease(clamp((b-28)/.3,0,1))*(1-ease(clamp((b-30)/.3,0,1))),tall=ease(clamp((b-30.2)/.4,0,1))*(1-ease(clamp((b-31.6)/.4,0,1)));
+   const x=b<8?.4*sin(b*Math.PI/8):b<16?-.4*sin((b-8)*Math.PI/8):0,turn=A[4]+(B[4]-A[4])*k+(spin?Math.PI*4*ease((b-24)/4):0)+(eagle?sin((b-16)*Math.PI/2)*.45:0);
+   // three small quick steps to the beat, all of it on the balls of the feet
+   const w=b*3*Math.PI,a=sin(w),busy=(1-drop)*(1-tall),lift=(eagle?.13:.075)*busy,q=Math.abs(cos(w));
+   P.hips={y:H-.035+q*.014*busy-drop*.37+tall*.055-(eagle?.05:0),x,z:0,rot:[0,turn,-a*.018*busy]};
+   P.torso=[-.04,0,0];P.chest=[-.11-tall*.04,A[3]*.0+look*.12,0];P.head=[-.1,look,0];P.shL=P.shR=[.03,0];
+   const bob=eagle?sin(b*Math.PI)*.09:sin(w)*.008*busy;R=[hand[0],hand[1]+bob,hand[2]];L=[hand2[0],hand2[1]+bob,hand2[2]];pr=[-1,.2,-.35];pl=[1,.2,-.35];P.handR=[0,0,.12];P.handL=[0,0,-.12];
+   const foot=s=>{const up=Math.max(0,a*s),kn=drop*(s<0?1:0),fx=s*(.085+drop*.05),fz=cos(w)*s*.075*busy+drop*(s<0?-.44:.24),c=cos(turn),d=sin(turn);
+    return[x+fx*c+fz*d,up*lift+tall*.085+kn*.05+(1-drop)*.03,fz*c-fx*d,(.5+up*.3)*(1-drop)+tall*.45+kn*1.15,turn+s*.12]};
+   fl=foot(1);fr=foot(-1)}
   if(fl){delete P.footL;delete P.footR;this.reach(P,1,fl);this.reach(P,-1,fr)}
   P.armR=this.ik([-S[0],S[1]+P.shR[0],S[2]+P.shR[1]],R,pr);P.armL=this.ik([S[0],S[1]+P.shL[0],S[2]+P.shL[1]],L,pl);return P}}
 BOTWEAR.push('nobody','smog','');

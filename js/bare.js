@@ -11,7 +11,7 @@ const Bare={
    f=sin(ph),power=(1-s.crouch*.45)*(1-back*.45)*(1-side*.35),b=sin(s.t*1.8),w=sin(s.t*.55);
   const stand=e=>[.06+e*w*.03+b*.008,.24+b*.015,.13+b*.008,.05],
    stride=e=>{const x=e*f,ahead=Math.max(0,x),behind=Math.max(0,-x);
-    const walk=[.02+x*.42,.3+ahead*.28,.11,.08],jog=[-.12+x*(.78+sp*.24)*power,1.38+ahead*.42-behind*.22+sp*.12,.15+behind*.07,.14+ahead*.3];return M(walk,jog,run)};
+    const walk=[.02+x*.42,.3+ahead*.28,.11,.08],jog=[-.08+x*(.7+sp*.27)*power,1.34+ahead*.1-behind*(.2+sp*.05),.17+behind*.03,.02+ahead*.1];return M(walk,jog,run)};
   let L=M(stand(1),stride(1),go),R=M(stand(-1),stride(-1),go);
   // Low and ready when crouching.
   const c=s.crouch*(1-run*.5);L=M(L,[.42+f*.2*go,1.25,.24,.3],c);R=M(R,[.42-f*.2*go,1.25,.24,.3],c);
@@ -36,6 +36,9 @@ const Bare={
     const q=ph+(e>0?Math.PI:0),x=sin(q),A=P['leg'+n],B=P['shin'+n],U=Math.max(0,s.grade||0),thigh=-((.6+sp*.2)*(1+U*.45)*x+.16+sp*.1+U*.3),knee=.16+(1.6+sp*.45+U*.35)*Math.pow(Math.max(0,cos(q-.6)),1.15);A[0]+=(thigh-A[0])*d;B[0]+=(knee-B[0])*d;if(d>0)P['foot'+n]=[d*(Math.max(0,-x)*.45-Math.max(0,x)*.2),0,0];reach=Math.max(reach,.02+Rig.THIGH*cos(A[0])+.36*cos(A[0]+B[0])+.125)}
    // Hips ride on the standing leg and float between steps.
    P.hips.y+=(Math.max(reach,.875+Math.abs(f)*(.045+sp*.02))-P.hips.y)*d}
+  // The arm angles are measured from straight down, not from the back: at a run the back leans far forward, and without this
+  // the arm in front hung under the body while the other one flew up behind.
+  const tilt=(P.hips.rot[0]+P.torso[0]+P.chest[0])*go*floor*(1-s.crouch);L=[L[0]+tilt,L[1],L[2],L[3]];R=[R[0]+tilt,R[1],R[2],R[3]];
   P.shL=[sp*.012+c*.01,L[0]*.02];P.shR=[sp*.012+c*.01,R[0]*.02];// Palms face the body, thumbs up when the forearm is level.
   P.handL=[.05-f*.08*go,-1.25,.05];P.handR=[.05+f*.08*go,1.25,-.05];
   const wide=s.air*clamp((-s.vy-11)/9,0,1)>.5||s.slide>.5;P.openL=P.openR=wide;this.limb(P,1,L);this.limb(P,-1,R);return P}};
@@ -44,6 +47,6 @@ const Bare={
 // First person: where your own fists are, in front of the eyes. Low and out of the way when standing, up into view in turn when running,
 // out to the sides in a fall. They belong to the body, so they mostly stay put while you look up and down.
 Bare.view=function(s){const V=Rig.v,go=clamp(s.speed/5.5,0,1)*(1-s.air)*(1-s.slide),run=clamp((s.speed-2.2)/3.6,0,1)*(1-s.air)*(1-s.slide),f=Math.sin(s.phase)*(s.moveF<-1?.5:1),fall=s.air*clamp((-s.vy-11)/9,0,1),b=Math.sin(s.t*1.8)*.004,tip=Body.pitch*(1-run*.55);
- const hand=(e,i)=>{const ahead=e*f*.5+.5,lead=(f<0?-1:1)*e>0;let p=[e*.21,-.43+b,.27];const to=(q,k)=>{p=V.mix(p,q,k)};to([e*(.24-ahead*.045),-.47+ahead*.1,.24+ahead*.1],go);to([e*(.25-ahead*.115),-.47+ahead*.265+s.sprint*ahead*.03,.25+ahead*.15],run);
+ const hand=(e,i)=>{const ahead=e*f*.5+.5,lead=(f<0?-1:1)*e>0;let p=[e*.21,-.43+b,.27];const to=(q,k)=>{p=V.mix(p,q,k)};to([e*(.24-ahead*.045),-.47+ahead*.1,.24+ahead*.1],go);to([e*(.29-ahead*.09),-.49+ahead*(.26+s.sprint*.03),.17+ahead*(.17+s.sprint*.02)],run);
   to(lead?[e*.17,-.265,.38]:[e*.27,-.42,.28],s.air*(1-fall));to([e*(.4+Math.cos(s.t*3.4+i*2)*.015),-.24+Math.sin(s.t*3.4+i*2)*.025,.34],fall);to([e*.3,-.3,.34],s.slide);p[1]-=s.land*.07;return Rig.at([0,0,0],[tip,0,0],p)};
  return{gun:{pos:[0,0,0],rot:[0,0,0]},left:hand(1,0),right:hand(-1,1)}};

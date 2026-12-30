@@ -56,6 +56,10 @@ const Art={
  artPos = modelMatrix * artPos;
  vec3 artN = abs( objectNormal );
  vUv = ( artN.y > 0.5 ? artPos.xz : ( artN.x > 0.5 ? artPos.zy : artPos.xy ) ) * 0.31;
+ vFoot = 9.0;
+ #ifdef USE_INSTANCING
+  float artTall = length( instanceMatrix[1].xyz ); if( artN.y < 0.5 && artTall > 1.1 ) vFoot = ( position.y + 0.5 ) * artTall;
+ #endif
 #endif`,
  modelVertex:`
  vec3 artN = abs( objectNormal );
@@ -71,10 +75,12 @@ const Art={
  vec4 artFar = texture2D( artGround, vArtWorld / 53.0 );
  float artD = dot( artNear, vSplat ) + dot( artFar, vSplat ) - 0.5;
  diffuseColor.rgb *= 0.08 + artD * 1.84;`,
- worldMaterial(m){if(this.plain||!m.map)return m;m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+Art.worldVertex)};return m},
+ worldMaterial(m){if(this.plain||!m.map)return m;m.onBeforeCompile=s=>{s.vertexShader='varying float vFoot;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+Art.worldVertex);
+   // walls darken where they meet the floor, and the worn parts of a texture are smoother than the rest
+   s.fragmentShader='varying float vFoot;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb *= 1.0 - 0.34 * exp( - max( vFoot, 0.0 ) * 1.9 );').replace('#include <roughnessmap_fragment>','float roughnessFactor = clamp( roughness * ( 1.2 - 0.34 * texelColor.g * texelColor.g ), 0.05, 1.0 );')};return m},
  paintMaterial(m){if(this.plain)return m;m.onBeforeCompile=s=>{s.uniforms.artPaint={value:Art.texture('paint')};
    s.vertexShader='varying vec2 vPaintUv;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+Art.modelVertex);
-   s.fragmentShader='uniform sampler2D artPaint;\nvarying vec2 vPaintUv;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>'+Art.modelFragment)};return m},
+   s.fragmentShader='uniform sampler2D artPaint;\nvarying vec2 vPaintUv;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>'+Art.modelFragment).replace('#include <roughnessmap_fragment>','float roughnessFactor = clamp( roughness * ( 0.8 + 0.4 * texture2D( artPaint, vPaintUv * 2.3 ).r ), 0.05, 1.0 );')};return m},
  groundMaterial(m){if(this.plain)return m;m.onBeforeCompile=s=>{s.uniforms.artGround={value:Art.texture('ground')};
    s.vertexShader='attribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vArtWorld;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vSplat = splat;\n vArtWorld = position.xz;');
    s.fragmentShader='uniform sampler2D artGround;\nvarying vec4 vSplat;\nvarying vec2 vArtWorld;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>'+Art.groundFragment)};return m},

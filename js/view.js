@@ -12,7 +12,7 @@ const View={
  lit(o){if(!SAVE.potato)return new THREE.MeshStandardMaterial(o);const{roughness,metalness,...plain}=o;return new THREE.MeshLambertMaterial(plain)},
  // Instanced scenery shares one material per texture and carries its colour per instance.
  material(name,inst){const[c,k]=this.SKINS[name]||[name,'noise'],key=(inst?'i'+k:'m'+name)+(this.textured?'':'#f');if(this.mats[key])return this.mats[key];
-  const mat=this.mats[key]=Art.worldMaterial(this.lit({color:new THREE.Color(inst?'#ffffff':c),map:this.textured?this.skinTexture(k):null,roughness:.92}));if(k==='window')Object.assign(mat,{transparent:true,opacity:.5,depthWrite:false});return mat},
+  const mat=this.mats[key]=Art.worldMaterial(this.lit({color:new THREE.Color(inst?'#ffffff':c),map:this.textured?this.skinTexture(k):null,roughness:.92}));if(k==='window')Object.assign(mat,{roughness:.16,transparent:true,opacity:.5,depthWrite:false});return mat},
  flat(color){const k='f'+color;return this.mats[k]||(this.mats[k]=this.lit({color,roughness:.8}))},
  glow(color){const k='g'+color;return this.mats[k]||(this.mats[k]=new THREE.MeshBasicMaterial({color}))},
  part(geo,mat,x,y,z,sx,sy,sz,parent){const m=new THREE.Mesh(this.geo[geo],mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;(parent||this.scene).add(m);return m},
@@ -20,11 +20,11 @@ const View={
  instances(list,geometry,material,shadow,size=125){
   const chunks=new Map();for(const i of list){const k=Math.floor(i.x/size)*100+Math.floor(i.z/size);(chunks.get(k)||chunks.set(k,[]).get(k)).push(i)}
   const dummy=new THREE.Object3D(),tint=new THREE.Color(),out=[];
-  for(const items of chunks.values()){const g=Fast.share(geometry),mesh=new THREE.InstancedMesh(g,material,items.length);let cx=0,cy=0,cz=0,far=0;for(const i of items){cx+=i.x/items.length;cy+=i.y/items.length;cz+=i.z/items.length}
-   items.forEach((i,n)=>{dummy.position.set(i.x,i.y,i.z);dummy.rotation.set(0,i.ry||0,0);dummy.scale.set(i.sx,i.sy,i.sz);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);if(i.color)mesh.setColorAt(n,tint.set(i.color));far=Math.max(far,Math.hypot(i.x-cx,i.y-cy,i.z-cz)+Math.max(i.sx,i.sy,i.sz)*8);if(i.owner)(i.owner.inst||(i.owner.inst=[])).push([mesh,n])});
+  for(const items of chunks.values()){const g=Fast.share(geometry),mesh=new THREE.InstancedMesh(g,material,items.length);let cx=0,cy=0,cz=0,far=0,top=-1e9;if(!geometry.boundingBox)geometry.computeBoundingBox();for(const i of items){cx+=i.x/items.length;cy+=i.y/items.length;cz+=i.z/items.length}
+   items.forEach((i,n)=>{dummy.position.set(i.x,i.y,i.z);dummy.rotation.set(0,i.ry||0,0);dummy.scale.set(i.sx,i.sy,i.sz);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);if(i.color)mesh.setColorAt(n,tint.set(i.color));top=Math.max(top,i.y+i.sy*geometry.boundingBox.max.y);far=Math.max(far,Math.hypot(i.x-cx,i.y-cy,i.z-cz)+Math.max(i.sx,i.sy,i.sz)*8);if(i.owner)(i.owner.inst||(i.owner.inst=[])).push([mesh,n])});
    if(!geometry.boundingSphere)geometry.computeBoundingSphere();const own=geometry.boundingSphere,all=own.center.length()+own.radius;
    // This three.js leaves culling off for instanced models. The sphere must hold every whole model, or one would vanish at the screen edge.
-   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),items.reduce((r,i)=>Math.max(r,Math.hypot(i.x-cx,i.y-cy,i.z-cz)+all*Math.max(i.sx,i.sy,i.sz)),0));mesh.frustumCulled=true;mesh.userData.culled=true;mesh.castShadow=shadow!==false;mesh.receiveShadow=true;Object.assign(mesh.userData,{x:cx,z:cz,r:far});mesh.matrixAutoUpdate=false;this.scene.add(mesh);this.chunks.push(mesh);out.push(mesh)}
+   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),items.reduce((r,i)=>Math.max(r,Math.hypot(i.x-cx,i.y-cy,i.z-cz)+all*Math.max(i.sx,i.sy,i.sz)),0));mesh.frustumCulled=true;mesh.userData.culled=true;mesh.castShadow=shadow!==false;mesh.receiveShadow=true;Object.assign(mesh.userData,{x:cx,z:cz,r:far,top});mesh.matrixAutoUpdate=false;this.scene.add(mesh);this.chunks.push(mesh);out.push(mesh)}
   return out},
  // Ground colour: biome, then forest floor, beach, cliffs and roadside, all blended.
  groundColor(x,z,h){this.splat=[0,0,0,1];
@@ -53,7 +53,7 @@ const View={
     const c=this.groundColor(x,z,h),v=1+noise(x/9,z/9)*.05;col.push(c.r*v,c.g*v,c.b*v);splat.push(...this.splat)}
    for(let j=0;j<d;j++)for(let i=0;i<w;i++){const p=j*(w+1)+i,q=p+1,r=p+w+1,s=r+1;idx.push(p,r,q,r,s,q)}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('splat',new THREE.Float32BufferAttribute(splat,4));g.setIndex(idx);g.computeBoundingSphere();
-   const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.userData.own=true;m.matrixAutoUpdate=false;this.scene.add(m)}
+   const m=new THREE.Mesh(g,mat);m.renderOrder=1;/* after everything that stands on it */m.receiveShadow=true;m.userData.own=true;m.matrixAutoUpdate=false;this.scene.add(m)}
   const ripple=this.textured?Art.texture('water'):null;if(ripple)ripple.repeat.set(420,420);this.ripple=ripple;const water=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),World.sea?new THREE.MeshBasicMaterial({color:0xff6a1e,map:ripple}):this.lit({color:0x3484a6,map:ripple,transparent:!SAVE.potato,opacity:SAVE.potato?1:.86,roughness:.2,metalness:.15}));water.rotation.x=-Math.PI/2;water.position.y=WATER;water.userData.own=true;this.scene.add(water)},
  // Road ribbons, grouped by map square. Bridges get a plank deck with sides.
  roads(){if(World.flat)return;const tiles=new Map(),c=new THREE.Color();
@@ -107,25 +107,27 @@ const View={
   if(this.scene){this.scene.traverse(o=>{if(o.isInstancedMesh||o.userData.own)Fast.free(o);if(o.isLight)o.shadow?.map?.dispose?.();if(o.skeleton)o.skeleton.dispose?.()})}
   const scene=this.scene=new THREE.Scene(),q=this.quality();Fast.scene(scene);this.chunkAt=null;
   this.ren.setPixelRatio(this.ratio(q));this.ren.shadowMap.enabled=q.shadow>0;
-  const time=this.time=keep||(World.sea?this.TIMES.box:G.mode==='creative'||!G.live?this.TIMES.day:World.mode==='bomb'?Bomb.map.time:pick(Object.values(this.TIMES).slice(0,3))),[sky,sunC,sunI,amb,sx,sy]=time;
+  const time=this.time=keep||(World.sea?this.TIMES.box:G.mode==='creative'||!G.live?this.TIMES.day:World.mode==='bomb'?Bomb.map.time:Air.pick()),[sky,sunC,sunI,amb,sx,sy]=time;
   scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(new THREE.Color(sky),q.view*.35,q.view*1.25);
   this.hemi=new THREE.HemisphereLight(World.sea?0xe2dcff:0xcfe4ff,World.sea?0xff7a3a:0x8b7a5e,amb);scene.add(this.hemi);this.paintSky(time);
   const sun=this.sun=new THREE.DirectionalLight(sunC,sunI);this.sunAt=[sx,sy];sun.castShadow=q.shadow>0;sun.shadow.mapSize.set(q.shadow||512,q.shadow||512);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;const c=sun.shadow.camera;c.left=c.bottom=-35;c.right=c.top=35;c.far=160;scene.add(sun,sun.target);
   const fill=new THREE.DirectionalLight(0x9fc4ff,.2);fill.position.set(-sx,30,-40);if(!SAVE.potato)scene.add(fill);
   this.chunks=[];this.terrain();this.roads();
   // scenery
-  const byKind={},fine={},cell=SAVE.quality==='high'&&!SAVE.perf?90:62;for(const b of World.boxes){b.inst=null;if(b.hidden||b.built||b.dead||SAVE.potato&&b.ghost&&(b.x1-b.x0)*(b.y1-b.y0)*(b.z1-b.z0)<1.2)continue;const[color,kind]=this.SKINS[b.mat]||[b.mat,'noise'],set=b.ghost&&(b.x1-b.x0)*(b.y1-b.y0)*(b.z1-b.z0)<1.2?fine:byKind;(set[kind]||(set[kind]=[])).push({x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,z:(b.z0+b.z1)/2,sx:b.x1-b.x0,sy:b.y1-b.y0,sz:b.z1-b.z0,color,owner:b})}
+  const byKind={},fine={},rooms={},near=SAVE.potato?14:26,cell=SAVE.quality==='high'&&!SAVE.perf?90:62;for(const b of World.boxes){b.inst=null;if(b.hidden||b.built||b.dead||SAVE.potato&&b.ghost&&(b.x1-b.x0)*(b.y1-b.y0)*(b.z1-b.z0)<1.2)continue;const[color,kind]=this.SKINS[b.mat]||[b.mat,'noise'],set=b.inside?rooms[Math.round((b.y0-1)/4)]||(rooms[Math.round((b.y0-1)/4)]={}):b.ghost&&(b.x1-b.x0)*(b.y1-b.y0)*(b.z1-b.z0)<1.2?fine:byKind;(set[kind]||(set[kind]=[])).push({x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,z:(b.z0+b.z1)/2,sx:b.x1-b.x0,sy:b.y1-b.y0,sz:b.z1-b.z0,color,owner:b})}
   const skinOf=k=>this.material(Object.keys(this.SKINS).find(n=>this.SKINS[n][1]===k),true),details=[];for(const k in byKind)this.instances(byKind[k],this.geo.box,skinOf(k),true,125);for(const k in fine)for(const m of this.instances(fine[k],this.geo.box,skinOf(k),false,62)){m.userData.range=40;details.push(m)}
+  // What is inside a building is kept storey by storey, so that a tower does not draw ten floors of furniture for somebody in the street.
+  for(const f in rooms)for(const k in rooms[f])for(const m of this.instances(rooms[f][k],this.geo.box,skinOf(k),false,30)){m.userData.range=near;m.userData.floor=f*4+1;details.push(m)}
   const byModel={};for(const d of World.deco){if(d.owner&&d.owner.dead||SAVE.potato&&/bush/.test(d.k))continue;(byModel[d.k]||(byModel[d.k]=[])).push(d)}
-  const small=[],indoors=[],paint=this.mats.scenery||(this.mats.scenery=this.painted(this.lit({vertexColors:true,roughness:.9,side:THREE.DoubleSide})));const props=[],posts=[],model=k=>this.shapes('v'+k,()=>Scenery.make(k))[0][1];for(const k in byModel){if(SAVE.potato&&/^(pine|oak|cactus)/.test(k)){this.instances(byModel[k],this.shapes('v'+'far-'+k,()=>Scenery.make('far-'+k))[0][1],paint,false);continue}const bushy=/bush/.test(k),veg=/^(pine|oak|cactus)/.test(k);if(!bushy&&!veg){(/^fur:/.test(k)?indoors:/^(fence|pole|bench|lamp|d-)/.test(k)?posts:props).push(...byModel[k]);continue}const part=[0,model(k)],made=this.instances(byModel[k],part[1],paint,!bushy,veg?70:cell);if(bushy)small.push(...made);
-   // Trees get a much lighter stand-in for the distance.
-   if(veg){for(const m of made)m.userData.lod=1;for(const m of this.instances(byModel[k],this.shapes('v'+'far-'+k,()=>Scenery.make('far-'+k))[0][1],paint,false,70))m.userData.lod=2}}
+  const small=[],indoors=[],paint=this.mats.scenery||(this.mats.scenery=this.sway(this.painted(this.lit({vertexColors:true,roughness:.9,side:THREE.DoubleSide}))));const props=[],posts=[],model=k=>this.shapes('v'+k,()=>Scenery.make(k))[0][1];for(const k in byModel){if(SAVE.potato&&/^(pine|oak|cactus)/.test(k)){this.instances(byModel[k],this.shapes('v'+'far-'+k,()=>Scenery.make('far-'+k))[0][1],paint,false);continue}const bushy=/bush/.test(k),veg=/^(pine|oak|cactus)/.test(k);if(!bushy&&!veg){(/^fur:/.test(k)?indoors:/^(fence|pole|bench|lamp|d-)/.test(k)?posts:props).push(...byModel[k]);continue}const part=[0,model(k)],made=this.instances(byModel[k],part[1],paint,!bushy,veg?48:cell);if(bushy)small.push(...made);
+   // Trees get a lighter stand-in in the middle distance and a very light one beyond. band: from and to how many metres it shows.
+   if(veg){const tall=/^(oak|pine)/.test(k),near=tall?[0,14,24,34][Land.level]:q.view*.3,mid=q.view*.3;for(const m of made)m.userData.band=[0,near];const more=(pre,a,b)=>{for(const m of this.instances(byModel[k],this.shapes('v'+pre+k,()=>pre==='mid-'?Kit.level(true,()=>Scenery.make(pre+k)):Scenery.make(pre+k))[0][1],paint,false,48))m.userData.band=[a,b]};if(tall)more('mid-',near,mid);more('far-',tall?mid:near,1e9)}}
   // Batched and single models each keep a material of their own, so the graphics driver never has to swap between two versions of one.
-  const solid=this.mats.props||(this.mats.props=this.painted(this.lit({vertexColors:true,roughness:.9,side:THREE.DoubleSide})));Fast.merge(props,model,solid,true,cell);small.push(...Fast.merge(posts,model,solid,true,cell));
+  const solid=this.mats.props||(this.mats.props=this.painted(this.lit({vertexColors:true,roughness:.9,side:THREE.DoubleSide})));for(const m of Fast.merge(props,model,solid,true,cell))m.userData.far=q.view*.62;small.push(...Fast.merge(posts,model,solid,true,cell));
   // furniture is under a roof: no shadow to work out, and nothing to draw once the walls hide it
-  for(const m of Fast.merge(indoors,model,solid,false,cell)){m.userData.range=75;small.push(m)}
+  {const by=new Map();for(const d of indoors){const f=Math.round((d.y-1)/4);(by.get(f)||by.set(f,[]).get(f)).push(d)}for(const[f,list]of by)for(const m of Fast.merge(list,model,solid,false,30)){m.userData.range=near;m.userData.floor=f*4+1;small.push(m)}}
   this.small=small.concat(details);this.meadow(q);
-  this.snowfall(q);
+  this.snowfall(q);Air.build(time);
   // chests, airship, storm, lobby deck
   for(const ch of World.chests)if(!ch.supply)this.chest(ch);
   this.stormWall=Storm.build(scene);
@@ -165,7 +167,7 @@ const View={
  // The first person view model and its pose are in guns.js.
  addLoot(l){if(!this.ready||!this.scene||!this.lootMeshes||this.lootMeshes.has(l))return;const g=new THREE.Group();g.position.set(l.x,l.y+.45,l.z);
   if(l.id==='ammo')g.ammo=true;else if(l.id==='wood')g.wood=l.mat||'wood';
-  else{const flat=Fast.flat(l.id,l.r||0),m=flat?this.meshes(flat,null,false):this.gun(l.id,l.r||0,false);m.position.z=-.2;m.scale.setScalar(1.15);g.add(m);this.scene.add(g);if(!HEALS[l.id]&&!WEAPONS[l.id]?.thrown&&l.flat===undefined)g.glow=RARITY[l.r].c}
+  else{const flat=Fast.flat(l.id,l.r||0),m=flat?this.meshes(flat,null,false):this.gun(l.id,l.r||0,false,true);m.position.z=-.2;m.scale.setScalar(1.15);g.add(m);this.scene.add(g);if(!HEALS[l.id]&&!WEAPONS[l.id]?.thrown&&l.flat===undefined)g.glow=RARITY[l.r].c}
   this.lootMeshes.set(l,g);Fast.batches().dirty=true},
  removeLoot(l){const g=this.lootMeshes&&this.lootMeshes.get(l);if(g){this.scene.remove(g);this.lootMeshes.delete(l);Fast.batches().dirty=true}},
  removeBox(b){if(b.mesh)this.scene.remove(b.mesh);if(b.inst){const m=new THREE.Matrix4().makeScale(0,0,0);for(const[mesh,n]of b.inst){mesh.setMatrixAt(n,m);if(mesh.isInstancedMesh)Fast.touch(mesh.instanceMatrix,n*16,16)}}},
@@ -179,7 +181,12 @@ const View={
   if(v&&v.gun&&v.o.visible&&v.root.visible&&v.hand.visible){const u=v.gun.userData;v.gun.updateWorldMatrix(true,false);v.gun.localToWorld(p.set(0,u.bore,u.muzzle));return{x:p.x,y:p.y,z:p.z}}
   // too far away to have a posed gun, or looking down a scope: about chest height, just ahead
   return{x:a.x+Math.sin(a.yaw)*.8-Math.cos(a.yaw)*.15,y:a.y+eye(a)-.35,z:a.z+Math.cos(a.yaw)*.8+Math.sin(a.yaw)*.15}},
- puff(x,y,z,color){for(let i=0;i<3;i++){const m=this.spawn('p'+color,()=>new THREE.Mesh(this.geo.box,this.glow(color)),.22);if(!m)return;m.position.set(x+R(-.15,.15),y+R(-.1,.2),z+R(-.15,.15));m.scale.setScalar(R(.05,.13))}},
+ // Impact and trail bits live on the graphics card: one draw call for all of them, and nothing to move here after they are thrown.
+ sparks(){let P=this.bits;if(P&&P.parent===this.scene)return P;const N=600,g=new THREE.BufferGeometry(),u={t:{value:0},px:{value:400}},size=new THREE.Vector2();
+  for(const[k,n]of[['position',3],['speed',3],['tint',3],['born',2]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(N*n),n));
+  P=this.bits=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:u,vertexShader:'uniform float t,px;attribute vec3 speed,tint;attribute vec2 born;varying vec3 c;void main(){float a=t-born.x;c=tint;vec4 m=modelViewMatrix*vec4(position+speed*a-vec3(0.,4.*a*a,0.),1.);gl_Position=projectionMatrix*m;gl_PointSize=born.y*px*projectionMatrix[1][1]/-m.z;if(a>.22||born.y==0.)gl_Position=vec4(2.,2.,2.,1.);}',fragmentShader:'varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}'}));
+  P.onBeforeRender=r=>{u.t.value=performance.now()/1000;u.px.value=r.getDrawingBufferSize(size).y/2};P.frustumCulled=false;P.userData={own:true,next:0};this.scene.add(P);return P},
+ puff(x,y,z,color){const P=this.sparks(),A=P.geometry.attributes,c=this.tmpColor.set(color),now=performance.now()/1000;for(let i=0;i<6;i++){const n=P.userData.next=(P.userData.next+1)%A.born.count;A.position.setXYZ(n,x+R(-.12,.12),y+R(-.08,.15),z+R(-.12,.12));A.speed.setXYZ(n,R(-1.2,1.2),R(-.3,1.8),R(-1.2,1.2));A.tint.setXYZ(n,c.r,c.g,c.b);A.born.setXY(n,now,R(.04,.11))}for(const k in A)A[k].needsUpdate=true},
  boom(p,radius,color=0xffa53a){const m=this.spawn('boom'+color,()=>new THREE.Mesh(this.geo.ball,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8,depthWrite:false})),.4);if(m){m.position.set(p.x,p.y,p.z);m.userData.r=radius}for(let i=0;i<5;i++)this.puff(p.x+R(-2,2),p.y+R(0,2),p.z+R(-2,2),0x55504a)},
  dropActor(a){this.puff(a.x,a.y+1,a.z,0x8fd8ff);this.puff(a.x,a.y+1.6,a.z,0xffffff)},
  addActor(a){this.actors.push(this.fighter(a))},
@@ -187,24 +194,26 @@ const View={
   if(!G.live){Lobby.frame(dt,w,h);return}
   const you=G.me,me=G.spec&&G.spec.alive?G.spec:you,look=me===you?G.yaw:me.yaw,tip=me===you?G.pitch:-.1,q=this.q||(this.q=this.quality()),cam=this.cam,el=this.ren.domElement,pr=this.ren.getPixelRatio();
   if(el.width!==Math.floor(w*pr)||el.height!==Math.floor(h*pr)){this.ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-  const scoped=me===you&&Scope.on(me),seen=App.seen(),eyes=seen==='first'&&(me===you||!!G.bomb),base=me.st==='ship'?64:me.st||G.car&&me===you?Math.max(56,SAVE.fov3):eyes?SAVE.fov:SAVE.fov3,fov=me===you&&G.aim?(scoped?Zoom.fov():eyes?SAVE.fov*.7:base*.8):base+(me.sprinting||me.slide||me.zip?(eyes?7:4):0)+(me===you&&!me.st&&!G.car?clamp((Math.hypot(me.vx,me.vz)-9.6)*.9,0,6):0)+(scoped?0:(this.punch=(this.punch||0)*Math.exp(-11*dt)));if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*13);cam.updateProjectionMatrix()}
+  const scoped=me===you&&Scope.on(me),seen=App.seen(),eyes=seen==='first'&&(me===you||!!G.bomb),base=me.st==='ship'?64:me.st||G.car&&me===you?Math.max(56,SAVE.fov3):eyes?SAVE.fov:SAVE.fov3,fov=me===you&&G.aim?(scoped?Zoom.fov():eyes?SAVE.fov*.7:base*.8):base+(me.sprinting||me.slide||me.zip?(eyes?7:4)*(SAVE.calm?.4:1):0)+(me===you&&!SAVE.calm&&this.actors[0]?clamp(this.actors[0].anim.B.lean,-.6,.8)*2.2:0)+(me===you&&!me.st&&!G.car?clamp((Math.hypot(me.vx,me.vz)-9.6)*.9,0,6):0)+(scoped?0:(this.punch=(this.punch||0)*Math.exp(-11*dt)));if(Math.abs(cam.fov-fov)>.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*13);cam.updateProjectionMatrix()}
   const d=dirOf(look+(me.kickX||0),clamp(tip+me.kick,-1.3,1.3)),first=(seen==='first'||scoped)&&!me.st&&!me.down&&(me===you||!!G.bomb)&&!G.car&&!me.emote;
   const ground=me.y+(me.st?0:me.rise||0);this.eyeY=this.eyeY===undefined?eye(me):this.eyeY+(eye(me)-this.eyeY)*Math.min(1,dt*12);
   let tight=false;
   Plane.frame(dt);
-  {let px=me.x,py=ground+this.eyeY+(first?0:.55),pz=me.z,back=first?0:G.aim&&me===you?2.7:me.st==='ship'?43:me.st?9:G.car&&me===you?8:4.6;
+  {let px=me.x,py=ground+this.eyeY+(first?0:.55),pz=me.z,back=first?0:Cabin.inside?2.5:G.aim&&me===you?2.7:me.st==='ship'?43:me.st?9:G.car&&me===you?8:4.6;
    if(!first&&!me.st){px-=Math.cos(look)*.75;pz+=Math.sin(look)*.75}
    if(back&&me.st!=='ship'){const hit=World.ray(px,py,pz,-d.x,-d.y,-d.z,back+.3);back=Math.max(.3,Math.min(back,hit.t-.3))}
-   tight=!first&&!me.st&&back<1.15;if(!me.st&&me===you&&this.actors[0])py-=this.actors[0].anim.land*(first?.13:.17);
+   tight=!first&&!me.st&&back<1.15;if(!me.st&&me===you&&this.actors[0])py-=this.actors[0].anim.land*(SAVE.calm?.05:first?.13:.17);
    cam.position.set(px-d.x*back,Math.max(py-d.y*back,World.height(px-d.x*back,pz-d.z*back)+.25),pz-d.z*back);
    if(me.st==='ship'&&me===G.me)Plane.camera(cam,d);
-   else cam.lookAt(px+d.x*20,py+d.y*20,pz+d.z*20)}
+   else{cam.lookAt(px+d.x*20,py+d.y*20,pz+d.z*20);
+    // The body's weight in the camera: it tilts a degree or so into a strafe and round the crosshair, so aim is never touched. None while aiming.
+    const B=me===you&&!me.st&&!SAVE.calm&&this.actors[0]?.anim.B;if(B)cam.rotateZ(-B.tilt*SAVE.bob/100*(first?.02:.012)*(1-ease(this.actors[0].anim.aim)))}}
   // Your own gun and chest are closer to the eye than anything else ever is.
   {const near=first?.06:.15;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}}
-  if(Spawn.on)Spawn.camera(cam);
+  if(Cabin.inside)Cabin.hold(cam);if(Spawn.on)Spawn.camera(cam);
   // In a crowd only the three nearest people in view get the full model. The extra metre stops two of them trading places back and forth.
   const full=Math.min(q.close,G.actors.filter(a=>a!==you&&a.alive&&!a.removed&&this.sees(a.x,a.z)).map(a=>dist(a,me)*(scoped?Math.min(1,cam.fov/60):1)).sort((a,b)=>a-b)[3]??q.close);
-  G.actors.forEach((a,i)=>{const v=this.actors[i],d=dist(a,me)*(scoped?Math.min(1,cam.fov/60):1);if(a.removed){v.o.visible=false;return}const rides=a.st==='ship'&&G.live;v.o.visible=a.st!=='lobby'&&dist(a,me)<q.view&&(a.alive||(a.rag?a.rag.t<Ragdoll.LIFE:v.fall<1.6))&&(a.st!=='ship'||rides);if(!v.o.visible)return;
+  G.actors.forEach((a,i)=>{const v=this.actors[i],d=dist(a,me)*(scoped?Math.min(1,cam.fov/60):1);if(a.removed){v.o.visible=false;return}const rides=(a.st==='ship'||!!a.aboard&&a!==me&&a.st==='lobby')&&G.live;v.o.visible=(a.st!=='lobby'||rides&&!G.takeoff?.gone)&&dist(a,me)<q.view&&(a.alive||(a.rag?a.rag.t<Ragdoll.LIFE:v.fall<1.6))&&(a.st!=='ship'||rides);if(rides&&a!==you)v.o.visible=true;if(!v.o.visible)return;
    if(a!==you&&d>6&&!rides&&!this.sees(a.x,a.z)){v.o.visible=false;return}
    if(rides){if(!Plane.stand(v,a,i,dt))v.o.visible=false;else if(a!==you)this.detail(v,1);return}
    v.o.position.set(a.x,a.y+(a.st?0:a.rise||0),a.z);v.o.rotation.y=a.emote&&a.emote.face!==undefined?a.emote.face:a===you?G.yaw:a.yaw;if(a.emote&&G.live)a.emote.t+=dt;v.chute.visible=a.st==='glide'&&a.alive;
@@ -233,13 +242,14 @@ const View={
    let room=this.lootMeshes.size?6:999;for(const reach of[25,65])for(const l of G.loot)if(room&&!l.gone&&Math.abs(l.x-me.x)<reach&&Math.abs(l.z-me.z)<reach&&!this.lootMeshes.has(l)){this.addLoot(l);room--}if(!room)this.lootAt=0}
   Fast.loot(this.lootMeshes,performance.now()*.0015);
   // In the air you can see much further: thin out the haze and keep towns and woods visible.
-  const high=G.live&&(!!me.st||Spawn.on),short=SAVE.perf&&!high,reach=high?q.view*2.6:q.view*(short?1:1.2),fog=this.scene.fog,near=high?q.view*1.4:q.view*(short?.45:.35),far=high?q.view*4.2:q.view*(short?1.05:1.25);fog.near+=(near-fog.near)*Math.min(1,dt*3);fog.far+=(far-fog.far)*Math.min(1,dt*3);
+  const high=G.live&&(!!me.st||Spawn.on||Cabin.inside),short=SAVE.perf&&!high,reach=high?q.view*2.6:q.view*(short?1:1.2),fog=this.scene.fog,near=high?q.view*1.4:q.view*(short?.45:.35),far=high?q.view*4.2:q.view*(short?1.05:1.25);fog.near+=(near-fog.near)*Math.min(1,dt*3);fog.far+=(far-fog.far)*Math.min(1,dt*3);
   // The camera itself stops at the fog, so ground and roads beyond it are never drawn.
   const clip=high?2600:Math.max(reach,fog.far)+25;if(cam.far!==clip){cam.far=clip;cam.updateProjectionMatrix();if(this.sky)this.sky.scale.setScalar(Math.min(1200,clip*.9))}
   const at=this.chunkAt;if(!at||at.n!==this.chunks.length||at.high!==high||at.reach!==reach||Math.abs(at.x-me.x)+Math.abs(at.z-me.z)>1){this.chunkAt={x:me.x,z:me.z,high,reach,n:this.chunks.length};
-   for(const m of this.chunks){const u=m.userData,d=Math.hypot(u.x-me.x,u.z-me.z)-u.r;m.visible=d<reach&&(!u.lod||(u.lod===1)===(!high&&d<q.view*.3))}
-   for(const m of this.small){const u=m.userData;if(high||Math.hypot(u.x-me.x,u.z-me.z)-u.r>(u.range||q.view*.45))m.visible=false}
+   for(const m of this.chunks){const u=m.userData,d=Math.hypot(u.x-me.x,u.z-me.z)-u.r;u.on=d<(u.far&&!high?Math.min(reach,u.far):reach)&&(!u.band||(high?u.band[1]===1e9:Math.max(0,d)>=u.band[0]&&Math.max(0,d)<u.band[1]))}
+   for(const m of this.small){const u=m.userData;if(high||Math.hypot(u.x-me.x,u.z-me.z)-u.r>(u.range||q.view*.4)||u.floor!==undefined&&Math.abs(me.y+.5-u.floor)>5.5)u.on=false}
    for(const c of World.chests)if(c.view&&!c.supply)c.view.g.visible=Math.abs(c.x-me.x)<90&&Math.abs(c.z-me.z)<90}
+  if(!high&&Land.island)Air.behind(cam,me);for(const m of this.chunks){const u=m.userData;m.visible=u.on&&(high||!u.hid)}
   if(this.tufts){this.tufts.visible=this.blooms.visible=!high;if(!high&&G.live)this.sowMeadow(me.x,me.z)}
   if(Spawn.on)Spawn.frame(dt,cam);
   Trader.frame(dt);Stops.frame(dt);Deathrun.frame(dt);this.swingLids(dt);this.weather(dt);if(this.snow&&G.live)this.snow.visible=snowAt(me.x,me.z)>.4;
@@ -255,6 +265,6 @@ const View={
   this.preview();
   for(const c of G.cars){let g=this.cars.get(c);if(!g){g=this.meshes(this.shapes('vbuggy',()=>Scenery.make('buggy')),this.scene);this.cars.set(c,g)}g.position.set(c.x,c.y,c.z);g.rotation.y=c.yaw}
   for(const[c,g]of this.cars)if(!G.cars.includes(c)){this.scene.remove(g);this.cars.delete(c)}
-  this.ren.render(this.scene,cam);},
+  Air.frame(dt,cam,me,high);this.ren.render(this.scene,cam);},
  // See-through outline of the piece you are about to place.
  };

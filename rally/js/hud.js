@@ -1,0 +1,20 @@
+'use strict';
+// Dashboard, pace notes, gaps and the 16:9 stage.
+const Hud={
+ init(){const s=$('#dial'),N='http://www.w3.org/2000/svg',el=(t,a,x)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;s.append(e);return e},P=(v,r)=>{const a=(135+v/8*270)*Math.PI/180;return[100+Math.cos(a)*r,100+Math.sin(a)*r]},arc=(a,b,r)=>{const p=P(a,r),q=P(b,r);return`M${p}A${r} ${r} 0 ${(b-a)/8*270>180?1:0} 1 ${q}`};this.arc=arc;
+  el('circle',{cx:100,cy:100,r:97,fill:'#0d1016b8',stroke:'#ffffff30'});el('path',{d:arc(0,8,84),stroke:'#ffffff26','stroke-width':9,fill:'none'});this.fill=el('path',{d:arc(0,.1,84),stroke:'#f3f0ea','stroke-width':9,fill:'none'});el('path',{d:arc(6.6,8,91.5),stroke:'#ff4a26','stroke-width':3.5,fill:'none'});
+  for(let i=0;i<=16;i++){const v=i/2,a=P(v,79),b=P(v,i&1?74:69);el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:v>=6.5?'#ff6a48':'#f3f0ea','stroke-width':i&1?1.2:2.4});if(!(i&1)){const t=P(v,58);el('text',{x:t[0],y:t[1]+4,'text-anchor':'middle','font-size':12,fill:v>=6.5?'#ff8a6e':'#cfd3da'},v)}}
+  this.needle=el('path',{d:'M97.6 112L99.2 24h1.6L102.4 112z',fill:'#ff5a2c'});el('circle',{cx:100,cy:100,r:33,fill:'#14171d',stroke:'#ffffff40','stroke-width':1.5});this.gear=el('text',{x:100,y:116,'text-anchor':'middle','font-size':46,'font-weight':800,fill:'#ffb35c'},'N');el('text',{x:100,y:150,'text-anchor':'middle','font-size':9,fill:'#b9bec8'},'rpm ×1000');
+  this.rows=G.cars.map((c,i)=>{const r=document.createElement('div');r.innerHTML='<i></i><b></b><span></span>';r.firstChild.style.background=c.color;$('#gaps').append(r);return r});this.t=0},
+ frame(dt){const p=G.cars[G.pick],mph=S.units==='mph',rpm=(1100+p.rpm*6300)/1000;$('#speed').textContent=Math.round(Math.min(p.speed,TOP)*3.6*(mph?.6214:1));$('#unit').textContent=S.units;this.gear.textContent=G.mode==='count'?'N':p.gear;this.needle.setAttribute('transform',`rotate(${-135+rpm/8*270} 100 100)`);this.fill.setAttribute('d',this.arc(0,Math.max(.1,rpm),84));this.fill.setAttribute('stroke',rpm>6.6?'#ff5a2c':'#f3f0ea');
+  $('#limit').classList.toggle('on',p.speed>TOP-.5);this.t-=dt;if(this.t>0)return;this.t=.12;
+  $('#dist').textContent=Math.max(0,(p.s-G.s0)/1000).toFixed(2)+' km';const t=G.clock-G.kmT;$('#split').textContent=t.toFixed(1)+' s';$('#bk').textContent=best.km?best.km.toFixed(1)+' s':'–';
+  const o=[...G.cars].sort((a,b)=>b.s-a.s);$('#pos').textContent=o.indexOf(p)+1;o.forEach((c,i)=>{const r=this.rows[i],g=(c.s-p.s)/Math.max(p.speed,8);r.className=c===p?'me':'';r.children[0].style.background=c.color;r.children[1].textContent=c.name;r.children[2].textContent=c===p?'':(g>0?'+':'−')+Math.abs(g).toFixed(1)});
+  if(Chase.on){const e=hwy(p.s)[1];$('#hunt b').textContent='Woods in '+(Math.max(0,e-p.s)/1000).toFixed(2)+' km';$('#bust').style.width=Chase.bust*100+'%'}
+  // pace note: the sharpest bend coming up, or the jump
+  const J=jumpNear(p.s+110),jd=J+LIP-p.s;let k=0,at=0;for(let d=25;d<=150;d+=8){const q=roadX(p.s+d+6)-2*roadX(p.s+d)+roadX(p.s+d-6);if(Math.abs(q)>Math.abs(k)*1.04){k=q;at=d}}k/=36;const a=Math.abs(k),sev=a>.0056?3:a>.0042?4:a>.0029?5:6,n=$('#note');
+  if(jd>0&&jd<240){n.dataset.k='jump';$('#ntext').textContent='Jump';$('#nsub').textContent=Math.round(jd/10)*10+' m';$('#nico').setAttribute('d','M4 34L22 22L28 24M22 18Q34 4 44 26M38 23L44 27L47 20')}
+  else{n.dataset.k=sev;$('#ntext').textContent=a<.0011?'Flat out':(k>0?'Right ':'Left ')+sev;$('#nsub').textContent=a<.0011?'':Math.round(at/10)*10+' m';const w=clamp(a/.0062,.12,1)*22,x=k>0?1:-1;$('#nico').setAttribute('d',a<.0011?'M25 42V8M17 16L25 7L33 16':`M${25-x*w*.5} 42V28Q${25-x*w*.5} 14 ${25+x*w*.75} 11M${25+x*(w*.75-8)} 4L${25+x*(w*.75+1)} 11L${25+x*(w*.75-7)} 19`)}},
+ // Always 16:9. A phone held upright gets the picture turned, so it fills the screen when held sideways.
+ stage(){const st=$('#stage'),W=innerWidth,H=innerHeight,turn=touch&&H>W,a=turn?H:W,b=turn?W:H,w=Math.min(a,b*16/9),h=w*9/16;st.style.width=w+'px';st.style.height=h+'px';st.style.fontSize=clamp(h/36,10.5,34)+'px';st.style.transform=`translate(-50%,-50%)${turn?' rotate(90deg)':''}`;return[w,h]}
+};

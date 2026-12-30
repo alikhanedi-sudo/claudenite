@@ -1,5 +1,5 @@
 'use strict';
-// Accounts. Signing in is done by Claude itself, so there is no password to forget or steal; here live the player accounts on top of that:
+// Accounts. The player accounts (signing in with a password is in login.js):
 // a username with a tag, an avatar, a profile, friends, and switching between several accounts that each keep their own progress.
 const Accounts={
  MAX:5,LIST:'claudenite-accounts',cur:'s1',list:[],uid:null,db:null,live:null,cards:new Map(),busy:false,note:'',
@@ -46,7 +46,7 @@ const Accounts={
  safe(c){if(!c||typeof c!=='object'||typeof c.i!=='string'||!/^[a-z0-9]{6,14}$/.test(c.i))return null;const n=(v,max=1e7)=>Number.isFinite(+v)?clamp(Math.round(+v),0,max):0;return{i:c.i,n:this.clean(c.n)||'Player',o:OUTFITS[c.o]?c.o:'ranger',l:Math.max(1,n(c.l,9999)),w:n(c.w),k:n(c.k),p:n(c.p),b:n(c.b,99),r:n(c.r,999),t:this.times(c.t),m:n(c.m,1e14),at:n(c.at,1e14),d:Array.isArray(c.d)?c.d.filter(x=>BADGES[x]):[]}},
  async publish(){if(!this.db||!this.uid||this.live===false)return;const c=this.card(),sig=JSON.stringify({...c,at:0})+this.friends().map(f=>f.i)+[...this.seen.values()].map(q=>q.i+q.n+q.f);if(sig===this.sent)return;
   try{const d=this.db.doc('players/'+this.uid),snap=await d.get();if(snap.metadata?.fromCache)return;const cards={...(snap.exists&&snap.data().cards||{})};for(const k in cards)if(!this.all().some(a=>a.id===k))delete cards[k];cards[c.i]={...c,f:this.friends().map(f=>f.i).slice(0,60)};await d.set({cards,met:this.met(snap.exists&&snap.data().met)});this.sent=sig;this.live=true}catch(e){this.live=false}},
- async connected(db,uid){this.db=db;this.uid=uid;await this.sync();await this.look();if(!App.running)Lobby.refresh();Account.greet();this.clash()},
+ async connected(db,uid){this.db=db;this.uid=uid;await this.sync();await this.look();if(!App.running)Lobby.refresh();this.clash()},
  // Read everyone's public cards once in a while, and bring friends up to date.
  async look(now){if(!this.db||!now&&Date.now()-(this.looked||0)<20000)return;try{const snap=await this.db.collection('players').limit(500).get();this.looked=Date.now();this.cards.clear();for(const d of snap.docs){const o=d.data();if(!o||typeof o.cards!=='object')continue;for(const k in o.cards){const c=this.safe(o.cards[k]);if(c&&c.i===k){c.f=Array.isArray(o.cards[k].f)?o.cards[k].f.filter(x=>typeof x==='string'):[];c.own=d.id===this.uid;c.saved=true;this.cards.set(c.i,c)}}}
    for(const d of snap.docs)for(const q of Array.isArray(d.data()?.met)?d.data().met.slice(0,60):[]){const c=this.safe(q);if(!c||this.list.some(a=>a.id===c.i))continue;const was=this.cards.get(c.i);if(was&&(was.saved||was.at>=c.at))continue;c.f=Array.isArray(q.f)?q.f.filter(x=>typeof x==='string'):[];this.cards.set(c.i,c)}
@@ -69,7 +69,7 @@ const Accounts={
  owner(name,id=this.me()?.id){const n=this.plain(this.clean(name));if(this.list.some(a=>!a.gone&&a.id!==id&&this.plain(a.name||'')===n))return{own:true};return[...this.cards.values()].find(c=>c.i!==id&&!this.list.some(a=>a.id===c.i)&&this.plain(c.n)===n)||null},
  async free(name,id){const n=this.plain(this.clean(name));if(n==='player')return'Pick a name of your own.';if(this.db)await Promise.race([this.look(true),new Promise(r=>setTimeout(r,5000))]);const o=this.owner(name,id);return!o?'':o.own?'You already use that name on another account.':'That name is taken. Try another one.'},
  // Two people picked the same name while one was offline: whoever had it first keeps it, the other picks again.
- clash(){const a=this.me(),o=a&&SAVE.name!=='Player'&&this.owner(SAVE.name,a.id);if(!o||o.own||App.running||!$('dialog').hidden||!$('device').hidden)return;if((o.m||0)<a.made||(o.m||0)===a.made&&o.i<a.id){const was=SAVE.name;Lobby.rename();Lobby.toast('Another player had the name '+was+' first. Pick a new one.')}},
+ clash(){const a=this.me(),o=a&&SAVE.name!=='Player'&&this.owner(SAVE.name,a.id);if(!o||o.own||App.running||!$('dialog').hidden)return;if((o.m||0)<a.made||(o.m||0)===a.made&&o.i<a.id){const was=SAVE.name;Lobby.rename();Lobby.toast('Another player had the name '+was+' first. Pick a new one.')}},
  // People who may only view the game cannot save a profile. Whoever met them keeps a copy next to their own, so they can still be found later.
  met(old){const l=new Map();for(const c of Array.isArray(old)?old:[]){const s=this.safe(c);if(s)l.set(s.i,{...s,f:Array.isArray(c.f)?c.f.filter(x=>typeof x==='string').slice(0,30):[]})}for(const c of this.seen.values()){const own=this.cards.get(c.i);if(own?.saved)l.delete(c.i);else l.set(c.i,{...c,f:c.f.slice(0,30)})}return[...l.values()].sort((a,b)=>b.at-a.at).slice(0,60)},
  // ---- friends ----
@@ -141,13 +141,11 @@ const Account={
     Lobby.closeOver();Lobby.refresh();Lobby.toast('Welcome, '+n+' #'+Accounts.tag(Accounts.me().id));if(!first){this.tab='Profile';this.draw()}},ok=this.btn(first?'Create account':'Create',done,'buy go');
   f.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done();if(e.key==='Escape')Lobby.closeOver()};
   row.append(this.btn(first?'Not now':'Cancel',()=>{if(first){Accounts.me().asked=true;Accounts.keep()}Lobby.closeOver()},'ghost'),ok);
-  box.append(el('h2',first?'Create your account':'New account'),el('p',first?'Pick a username. You keep everything you already have, and there is no password'+(window.claude?.use?': Claude signs you in.':'.'):'It starts fresh, with its own coins, outfits and levels.','note'),f,msg,row);$('dialog').replaceChildren(box);$('dialog').hidden=false;f.focus({preventScroll:true})},
- greet(){const a=Accounts.me();if(a&&!a.asked&&!App.running&&$('device').hidden&&$('dialog').hidden){if(SAVE.name!=='Player'){a.asked=true;Accounts.keep();return}this.make(true)}}
+  box.append(el('h2',first?'Create your account':'New account'),el('p',first?'Pick a username. You keep everything you already have, and there is no password'+(window.claude?.use?': Claude signs you in.':'.'):'It starts fresh, with its own coins, outfits and levels.','note'),f,msg,row);$('dialog').replaceChildren(box);$('dialog').hidden=false;f.focus({preventScroll:true})}
 };
 // ---- hooks ----
 {const rename=Lobby.rename;Lobby.rename=function(){rename.call(this);const f=$('dialog').querySelector('input'),go=$('dialog').querySelector('.go');if(!f||!go)return;const old=go.onclick;go.onclick=async e=>{const n=Accounts.clean(f.value);if(n.length<3){Lobby.toast('Use at least 3 letters or numbers');return}go.disabled=true;let no='';try{no=n===SAVE.name&&!Accounts.owner(n)?'':await Accounts.free(n)}finally{go.disabled=false}if(no){Lobby.toast(no);f.focus();return}if(!go.isConnected)return;f.value=n;old?.call(go,e);Accounts.touch();Accounts.sync();if(!$('page').hidden&&$('ptitle').textContent==='Account')Account.draw()};f.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go.onclick(e);if(e.key==='Escape')this.closeOver()}};
  const page=Lobby.page;Lobby.page=function(n){if(n==='Account')Account.open();else page.call(this,n)};
  const notes=Lobby.notes;Lobby.notes=function(){const n=notes.call(this);for(const c of Accounts.asking().slice(0,3))n.unshift(['friend'+c.i,c.n+' sent you a friend request','Tap to accept or decline',()=>Account.open('Notifications')]);return n};
  const more=Lobby.more;Lobby.more=function(){more.call(this);if($('drop').hidden)return;const b=UI.el('button');const n=Accounts.count();b.append(UI.el('b','Account and friends'));if(n)b.append(UI.el('i',String(n),'count'));b.onclick=()=>{Sound.click();Account.open()};$('drop').prepend(b)};
- const bind=Lobby.bind;Lobby.bind=function(){bind.call(this);$('nametag').onclick=()=>{Sound.start();Sound.click();Account.open('Profile')};$('nametag').setAttribute('aria-label','Open your account')};
- const set=PC.set;PC.set=function(d){set.call(this,d);setTimeout(()=>{if(!window.claude?.use||Accounts.uid)Account.greet()},350);setTimeout(()=>Account.greet(),9000)}}
+ const bind=Lobby.bind;Lobby.bind=function(){bind.call(this);$('nametag').onclick=()=>{Sound.start();Sound.click();Account.open('Profile')};$('nametag').setAttribute('aria-label','Open your account')};}

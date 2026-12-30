@@ -42,7 +42,7 @@ const Body={
   over(reach*1.02,-.8,pull);if(pull.some(v=>v)){const b=View.tmp.set(...pull),l=b.length();b.transformDirection(m.up.copy(m.in).invert()).multiplyScalar(l);const by=b.toArray();E.gun.pos=V.add(E.gun.pos,by);for(const n of['left','right','restL','restR'])if(E[n])E[n]=V.add(E[n],by)}
   P.hips.x=(P.hips.x||0)+move[0];P.hips.y+=move[1];P.hips.z=(P.hips.z||0)+move[2];X[12]+=move[0];X[13]+=move[1];X[14]+=move[2];
   // Feet stay where they were: only the knees and hips give.
-  feet.forEach((f,i)=>Rig.reach(P,i?-1:1,f));
+  feet.forEach((f,i)=>{const n=i?'footR':'footL',roll=P[n];Rig.reach(P,i?-1:1,f);if(roll)P[n]=roll});
   // ---- from the eyes' space into the chest's ----
   m.in.premultiply(m.up.copy(C).invert());const into=w=>View.tmp.set(...w).applyMatrix4(m.in).toArray(),away=w=>View.tmp.set(...w).transformDirection(m.in).toArray();
   const g=E.gun;m.up.makeRotationFromEuler(m.e.set(...g.rot,'XYZ')).premultiply(m.in);m.e.setFromRotationMatrix(m.up,'XYZ');

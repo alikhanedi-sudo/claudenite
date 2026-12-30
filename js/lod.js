@@ -19,7 +19,7 @@
  const frame=View.frame;View.beat=0;View.scale=1;View.slow=0;View.fast=0;View.pace=1/60;
  View.frame=function(dt,w,h){const yaw=G.spec&&G.spec.alive?G.spec.yaw:G.yaw,sm=this.ren.shadowMap;this.beat++;this.facing=[Math.sin(yaw),Math.cos(yaw),Math.tan(this.cam.fov*Math.PI/360)*this.cam.aspect*1.12];
   // The sun barely moves between two frames, so its shadows are drawn on every other one.
-  sm.autoUpdate=!G.live||SAVE.quality==='high';if(this.beat&1)sm.needsUpdate=true;if(G.live&&dt>0)this.pacing(dt);return frame.call(this,dt,w,h)};
+  sm.autoUpdate=!G.live;if(this.beat&1)sm.needsUpdate=true;if(G.live&&dt>0)this.pacing(dt);return frame.call(this,dt,w,h)};
  // Too slow for a second: draw a slightly smaller picture. Smooth for a good while: go back up.
  View.pacing=function(dt){if(!SAVE.autoRes){if(this.scale!==1){this.scale=1;this.ren.setPixelRatio(this.ratio(this.quality()))}return}
   this.pace+=(dt-this.pace)*.06;const goal=1/Math.min(SAVE.fps||60,60);if(this.pace>goal*1.42){this.slow+=dt;this.fast=0}else if(this.pace<goal*1.12){this.fast+=dt;this.slow=0}else this.slow=Math.max(0,this.slow-dt);

@@ -8,7 +8,7 @@ const Zip={
  footing(x,z){if(World.height(x,z)<2||coastDist(x,z)<8)return false;const S=Feel.slope(x,z);return S.s<.75&&!World.near(x,z,1.6).some(b=>!b.ghost&&b.x1>x-1.5&&b.x0<x+1.5&&b.z1>z-1.5&&b.z0<z+1.5)},
  clear(a,b,len,sag){const L={a,b,len,sag};for(let t=2;t<len-2;t+=1.5){const p=this.at(L,t);if(p.y-World.height(p.x,p.z)<(t<9||t>len-9?2:4))return false;for(const o of World.near(p.x,p.z,1))if(!o.ghost&&o.x1>p.x-.8&&o.x0<p.x+.8&&o.z1>p.z-.8&&o.z0<p.z+.8&&o.y1>p.y-2.5&&o.y0<p.y+.4)return false}return true},
  plan(){this.lines=[];if(World.flat)return;const used={},cand=[];
-  for(const[mx,mz,mr,mh]of[...MESAS,...MOUNTAINS])for(const p of POIS){const d=Math.hypot(p.x-mx,p.z-mz);if(d>70&&d<230&&mh>p.h+6)cand.push({mx,mz,mr,p,d})}
+  for(const[mx,mz,mr,mh]of[...MESAS,...MOUNTAINS,...Land.PEAKS])for(const p of POIS){const d=Math.hypot(p.x-mx,p.z-mz);if(d>70&&d<230&&mh>p.h+6)cand.push({mx,mz,mr,p,d})}
   cand.sort((a,b)=>a.d-b.d);
   for(const c of cand){if(this.lines.length>=10)break;const key=c.mx+','+c.mz;if(used[key]||(used[c.p.n]||0)>=2)continue;const L=this.fit(c);if(!L)continue;used[key]=1;used[c.p.n]=(used[c.p.n]||0)+1;this.lines.push(L);
    for(const e of[L.a,L.b])World.add(e.x,e.y-this.TALL,e.z,.34,this.TALL+.5,.34,'metal',{hp:1e9})}},

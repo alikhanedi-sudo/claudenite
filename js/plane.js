@@ -45,29 +45,32 @@ const Plane={g:null,props:[],step:0,t:0,open:0,HIT:2.15,END:3.05,SEAT:-6.5,EDGE:
   for(const z of[-6,-1,4,9])for(const x of[-.55,.55])V.part('box',V.glow(0xfff0cf),x,5.22,z,.22,.06,2.2,s).castShadow=false;
   const made=V.made;V.made=1;const a=this.captain=makeActor('Pilot',0x59633f,null);Object.assign(a,{outfit:'pilot',st:null});const v=this.pilot=V.fighter(a);V.made=made;v.o.visible=v.chute.visible=v.flash.visible=v.hand.visible=v.far.visible=false;this.step=0;this.open=0;this.shake=0},
  // ---- where things are ---- from plane space to the world
- at(p){const h=G.ship;return[h.x+h.dz*p[0]+h.dx*p[2],this.g.position.y+p[1],h.z-h.dx*p[0]+h.dz*p[2]]},
- heading(){return Math.atan2(G.ship.dx,G.ship.dz)},
+ SPEED:46,
+ // Middle of the plane and the way its nose points: x, y, z, and the direction.
+ where(){if(Spawn.on){const w=Spawn.world(0,G.takeoff?Spawn.gone||0:0);return[w[0],G.takeoff?this.g.position.y:Spawn.Y+2.25,w[1],Spawn.U[0],Spawn.U[1]]}const h=G.ship;return[h.x,SHIP_Y+Math.sin(G.t*1.1)*.1,h.z,h.dx,h.dz]},
+ at(p){const[x,y,z,ux,uz]=this.where();return[x+uz*p[0]+ux*p[2],y+p[1],z-ux*p[0]+uz*p[2]]},
+ heading(){const w=this.where();return Math.atan2(w[3],w[4])},
  seat(i){return i?[(i%2?1:-1)*1.5,0,-4.9+((i-1)>>1)*1.45]:[0,0,this.SEAT]},
  aboard(){return SAVE.potato?6:SAVE.perf?9:15},
  // Where someone leaves the plane: off the lip of the ramp, or wherever the boot sent them.
- exit(a){const p=a===G.me&&G.boot&&G.boot.hit?this.flight(G.boot.t):[R(-1.4,1.4),-2.2,-17],h=G.ship;a.x=h.x+h.dz*p[0]+h.dx*p[2];a.z=h.z-h.dx*p[0]+h.dz*p[2];a.y=SHIP_Y+p[1]},
+ exit(a){const p=a===G.me&&G.boot&&G.boot.hit?this.flight(G.boot.t):[a===G.me&&Cabin.c?Cabin.c.x:R(-1.4,1.4),-2.2,-17],h=G.ship;a.x=h.x+h.dz*p[0]+h.dx*p[2];a.z=h.z-h.dx*p[0]+h.dz*p[2];a.y=SHIP_Y+p[1]},
  flight(t){const u=Math.max(0,t-this.HIT);return[0,2.6*u-5*u*u,this.SEAT-10*u-9*u*u]},
  // ---- the boot ---- called each match step while you are still aboard; true once you have left
- boot(dt){if(!G.boot){if(G.ship.d<this.EDGE-54*this.END)return false;G.boot={t:0,hit:false};say('Pilot: “End of the line, pal.”');Sound.noise(260,.25,.7);return false}
+ boot(dt){if(!G.boot){if(G.ship.d<this.EDGE-this.SPEED*this.END)return false;G.boot={t:0,hit:false};say('Pilot: “End of the line, pal.”');Sound.noise(260,.25,.7);return false}
   const b=G.boot,was=b.t;b.t+=dt;for(let k=.3;k<1.4;k+=.36)if(was<k&&b.t>=k)Sound.noise(300,.09,.5);
   if(!b.hit&&b.t>=this.HIT){b.hit=true;this.shake=1;Sound.boot();say('Kicked off the plane!')}return b.t>=this.END},
  // ---- picture ----
- frame(dt){const h=G.ship,s=this.g;if(!s)return;if(Spawn.on){Spawn.plane(dt);return}const on=G.live&&G.phase!=='lobby'&&!G.run&&G.mode!=='creative'&&h.d<SHIP_R*2+400,me=G.me,fly=on?0:Supply.plane(dt),riding=on&&me.st==='ship';if(on)s.visible=true;if(!on||!G.boot)this.pilot.o.visible=false;
+ frame(dt){const h=G.ship,s=this.g;if(!s)return;if(Spawn.on){Spawn.plane(dt);return}const on=G.live&&G.phase!=='lobby'&&!G.run&&G.mode!=='creative'&&h.d<SHIP_R*2+400,me=G.me,fly=on?0:Supply.plane(dt),riding=on&&(me.st==='ship'||Cabin.inside);if(on)s.visible=true;if(!on||!G.boot)this.pilot.o.visible=false;
   Sound.engine(App.paused()?0:!on?fly:riding?1:clamp(1-Math.hypot(h.x-me.x,h.z-me.z,SHIP_Y-me.y)/260,0,1)*.8);if(!on)return;
-  const t=this.t+=dt;s.position.set(h.x,SHIP_Y+Math.sin(t*1.1)*.1,h.z);s.rotation.y=this.heading();for(const p of this.props)p.rotation.z=t*23;
+  const t=this.t+=dt;s.position.set(...this.where().slice(0,3));s.rotation.y=this.heading();Cabin.frame(dt);for(const p of this.props)p.rotation.z=t*23;
   const o=this.open=ease((h.d+85)/125);this.door.rotation.x=.265-o*.56;this.lid.rotation.x=.265-o*.9;this.arms.visible=o>.97;const go=h.d>50;this.lamps[0].visible=!go;this.lamps[1].visible=go;
   this.shake=Math.max(0,this.shake-dt*3.2);if(!riding)return;
   if(this.step<1&&h.d>-85){this.step=1;Sound.ramp()}
   if(this.step<2&&go){this.step=2;Sound.buzz();say('Green light! Jump when you like')}
-  if(this.step<3&&h.d>this.EDGE-54*(this.END+4)){this.step=3;Sound.buzz();say('Last chance to jump on your own')}
+  if(this.step<3&&h.d>this.EDGE-this.SPEED*(this.END+4)){this.step=3;Sound.buzz();say('Last chance to jump on your own')}
   if(G.boot)this.act(dt)},
  // Stand a passenger in the hold, facing the ramp. False when there is no room to draw them.
- stand(v,a,i,dt){if(i>=this.aboard()||!this.g.visible)return false;const me=a===G.me,b=me&&G.boot,p=b?this.flight(b.t):this.seat(i),u=b?b.t-this.HIT:-1;v.o.position.set(...this.at(p));v.o.rotation.y=this.heading()+Math.PI+(b?0:Math.sin(i*2.7+this.t*.4)*.25);
+ stand(v,a,i,dt){if(a!==G.me)return Cabin.seated(v,a,i,dt);if(!G.boot)return false;View.ownHead(v,false);if(i>=this.aboard()||!this.g.visible)return false;const me=a===G.me,b=me&&G.boot,p=b?this.flight(b.t):this.seat(i),u=b?b.t-this.HIT:-1;v.o.position.set(...this.at(p));v.o.rotation.y=this.heading()+Math.PI+(b?0:Math.sin(i*2.7+this.t*.4)*.25);
   v.chute.visible=v.flash.visible=v.far.visible=false;v.root.visible=v.j.head.visible=true;v.hand.visible=!(u>0);for(const m of v.j.arms)m.upper.visible=m.fore.visible=true;
   const s={...a,st:null,air:u>0?1:0,vx:0,vy:u>0?-16:0,vz:0,emote:null};Anim.step(v.anim,s,held(a),dt,false);View.hold(v);const P=Rig.pose({...Anim.state(v.anim,s,v.gun?.userData),pitch:0});
   let spin=0;if(u>0){spin=u*6.4;const S=Rig.SHOULDER,w=Math.sin(u*26);P.armR=Rig.ik([-S[0],S[1],S[2]],[-.5,.65+w*.25,.1-w*.2],[-1,-.4,-.3]);P.armL=Rig.ik([S[0],S[1],S[2]],[.5,.65-w*.25,.1+w*.2],[1,-.4,-.3]);P.legL=[-.5+w*.7,0,.18];P.legR=[-.5-w*.7,0,-.18];P.torso=[-.25,0,0]}
@@ -83,5 +86,4 @@ const Plane={g:null,props:[],step:0,t:0,open:0,HIT:2.15,END:3.05,SEAT:-6.5,EDGE:
  // The camera while aboard: inside for the ramp, behind the plane for the ride, three quick shots for the boot.
  camera(cam,d){const put=(p,l)=>{const q=this.shake*this.shake*.09,j=()=>(Math.random()-.5)*q;cam.position.set(...this.at([p[0]+j(),p[1]+j(),p[2]+j()]));cam.lookAt(...this.at(l))},h=G.ship,b=G.boot;
   if(b){const u=b.t;if(u<1.42){const k=u/1.42;put([.95-.25*k,1.25,-9.1+.35*k],[-.1,1.3,-4])}else if(u<this.HIT+.12)put([2.35,1.25,-7.9],[0,1,-6.1]);else{const p=this.flight(u);put([2.5,.5,-15.5-(u-this.HIT)*7],[p[0],p[1]*.8+.9,p[2]*.85-1.2])}return}
-  if(h.d<62){const k=ease((h.d+120)/180);put([0,2.35-.25*k,3.6-3.6*k],[0,1.35-.25*k,-12]);return}
   const flat=Math.hypot(d.x,d.z)||1,back=40;cam.position.set(h.x-d.x/flat*back,SHIP_Y+clamp(1.4-d.y*back*.36,-6,13),h.z-d.z/flat*back);cam.lookAt(cam.position.x+d.x*20,cam.position.y+d.y*20,cam.position.z+d.z*20)}};

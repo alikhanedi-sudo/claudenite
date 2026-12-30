@@ -3,6 +3,8 @@
 Object.assign(World,{
  cold(x,z){return snowAt(x,z)>.5},
  put(k,x,z,o={}){const y=o.y??this.height(x,z),s=o.s||1;const it={k,x,y,z,ry:o.ry||0,sx:o.sx||s,sy:o.sy||s,sz:o.sz||s,owner:o.owner};
+  // No two crates, barrels or pots quite alike: a little size and turn from where each stands. Looks only, the same every time; hitboxes stay.
+  if(/^(barrel|crate|d-pot|d-bin)/.test(k)){const n=q=>{const v=Math.sin(x*12.9898+z*78.233+y*37.7+q)*43758.5453;return(v-Math.floor(v))*2-1},w=1+n(1)*.07;it.sx*=w;it.sz*=w;it.sy*=1+n(2)*.08;it.ry+=n(3)*.14}
   // Invisible blocks default to stone; one under a prop takes the prop's material instead.
   if(o.owner&&o.owner.mat==='rock'&&!/rock/.test(k))o.owner.mat=/bench/.test(k)?'wood':'metal';this.deco.push(it);return it},
  solid(x,y,z,w,h,d,opt){return this.add(x,y,z,w,h,d,'rock',Object.assign({hidden:true,hp:1e9},opt))},
@@ -11,6 +13,8 @@ Object.assign(World,{
   if(mat==='glass'&&h>.8&&Math.min(w,d)<.1&&Math.max(w,d)<3){const flat=d<w,L=Math.max(w,d),T=Math.min(w,d)+.04,bar=(o,by,l,bh)=>this.add(flat?x+o:x,by,flat?z:z+o,flat?l:T,bh,flat?T:l,'trim',{ghost:true});
    for(const e of[-.5,.5])bar(e*L,y,.08,h);bar(0,y,.05,h);for(const by of[y-.03,y+h*.62,y+h-.05])bar(0,by,L+.08,.07)}
   return this.add(x,y,z,w,h,d,mat,{ghost:true})},
+ // A bit of trim that can only be seen from inside.
+ indoor(...a){const b=this.trim(...a);if(b)b.inside=1;return b},
  wall(x1,z1,x2,z2,y,h,mat,opt){const len=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(len/3.2)),ax=Math.abs(x2-x1)>Math.abs(z2-z1);
   for(let i=0;i<n;i++){const t=(i+.5)/n,s=len/n;this.add(x1+(x2-x1)*t,y,z1+(z2-z1)*t,ax?s:.35,h,ax?.35:s,mat,opt)}},
  chest(x,y,z,tier){this.chests.push({x,y,z,tier})},
@@ -19,7 +23,9 @@ Object.assign(World,{
  // face: 0 looks toward +z, 1 toward +x, -1 toward -x, 2 toward -z.
  piece(name,cx,y,cz,w,h,d,mat,hp,face=0){const b=this.add(cx,y,cz,w,h,d,mat,{hp,hidden:true}),side=Math.abs(face)===1;this.put('fur:'+name+'.'+(Math.abs(Math.round(cx*3+cz))%3),cx,cz,{y,sx:side?d:w,sy:h,sz:side?w:d,ry:face*Math.PI/2,owner:b});return b},
  // Furniture sets. (x,z) is the room centre, w and d its inner size.
- furnish(kind,x,y,z,w,d,open){const L=x-w/2,Rt=x+w/2,B=z-d/2,F=z+d/2,a=(name,px,py,pz,sx,sy,sz,m,face,hp)=>this.piece(name,px,y+py,pz,sx,sy,sz,m,hp||60,face),t=(px,py,pz,sx,sy,sz,m)=>this.trim(px,y+py,pz,sx,sy,sz,m),
+ furnish(kind,x,y,z,w,d,open,ways=[]){const L=x-w/2,Rt=x+w/2,B=z-d/2,F=z+d/2,
+   // nothing stands in a way through: ways are the clear spots in front of doors and openings
+   shut=(px,pz,sx,sz)=>ways.some(q=>px+sx/2>q[0]&&px-sx/2<q[1]&&pz+sz/2>q[2]&&pz-sz/2<q[3]),a=(name,px,py,pz,sx,sy,sz,m,face,hp)=>shut(px,pz,sx,sz)?null:this.piece(name,px,y+py,pz,sx,sy,sz,m,hp||60,face),t=(px,py,pz,sx,sy,sz,m)=>py>.1&&shut(px,pz,Math.max(sx,.8),Math.max(sz,.8))?null:this.indoor(px,y+py,pz,sx,sy,sz,m),
    rug=(px,pz,sx,sz)=>{t(px,.005,pz,sx,.02,sz,'rug');t(px,.012,pz,sx-.3,.02,sz-.3,'fabric');t(px,.018,pz,sx-.6,.02,sz-.6,'rug')},art=(px,py,pz)=>{if(open)return;t(px,py,pz,.05,.82,1.06,'wood');t(px+.02,py+.08,pz,.05,.66,.9,'picture');t(px+.035,py+.08,pz+.12,.04,.3,.36,'teal')};
   if(kind==='home'){rug(x,z,w*.45,d*.42);a('sofa',L+1.2,0,B+.6,2,1,.9,'fabric',0);a('table',x,0,z,1.2,.55,.7,'wood',0);
    a('cabinet',Rt-.45,0,z,.55,.6,1.4,'wood',-1);a('monitor',Rt-.4,.62,z,.14,.72,1.2,'dark',-1,30);
@@ -27,6 +33,9 @@ Object.assign(World,{
   else if(kind==='bed'){a('bed',L+1.1,0,B+1.2,1.6,.62,2.1,'wood',0);a('cabinet',Rt-.5,0,B+.9,.7,2,1.4,'wood',-1);a('cabinet',L+2.3,0,B+.4,.5,.55,.5,'wood',0);t(L+2.3,.56,B+.4,.08,.24,.08,'dark');t(L+2.3,.78,B+.4,.3,.24,.3,'lamp');rug(x,z+.6,1.8,1.4);art(L-.05,1.3,z+d/2-.9)}
   else if(kind==='shop'){for(const[px,f]of[[L+.45,1],[Rt-.45,-1]])a('shelf',px,0,z,.6,1.9,d*.55,'wood',f);a('counter',x,0,B+1,w*.4,1,.8,'wood',0);a('table',x,0,z+.6,1.6,.9,.8,'plank',0);for(let i=-1;i<=1;i++)t(x+i*.45,.92,z+.6,.3,.2,.3,['sign','teal','hay'][i+1])}
   else if(kind==='office'){for(const px of[x-w*.22,x+w*.22]){a('desk',px,0,B+1,1.6,.8,.8,'plank',0);a('monitor',px,.8,B+.85,.7,.5,.2,'dark',0,30);t(px,.81,B+1.2,.55,.04,.18,'dark');a('chair',px,0,B+1.8,.6,.95,.6,'fabric',0)}a('lockers',Rt-.35,0,z+.5,.5,1.7,2,'metal',-1)}
+  // what fills up a big room: something to read, somewhere to sit, a plant
+  else if(kind==='extra'){a('shelf',L+.4,0,F-1.6,.5,1.9,1.7,'wood',1);a('table',x+w*.16,0,F-1.7,1.1,.75,1.1,'wood',0);a('chair',x+w*.16-1.05,0,F-1.7,.55,.95,.55,'fabric',1);a('chair',x+w*.16+1.05,0,F-1.7,.55,.95,.55,'fabric',-1);if(!shut(Rt-.45,B+.5,.6,.6)){this.add(Rt-.45,y,B+.5,.4,.42,.4,'brick',{hp:30});this.trim(Rt-.45,y+.42,B+.5,.12,.5,.12,'bark');for(const[p,q,r]of[[0,.8,0],[.16,.62,.1],[-.15,.66,-.1],[.05,.55,-.17]])this.trim(Rt-.45+p,y+q,B+.5+r,.3,.26,.3,'teal')}}
+  else if(kind==='bath'){a('counter',Rt-.45,0,z,.6,.9,1.3,'plank',-1);t(Rt-.05,1.15,z,.04,.8,.9,'glass');if(!shut(L+1.1,B+.55,1.7,.85))this.add(L+1.1,y,B+.55,1.7,.62,.85,'appliance',{hp:90});t(L+1.1,.5,B+.55,1.45,.13,.6,'cobalt');t(L+.4,.62,B+.55,.06,.3,.06,'metal');if(!shut(L+2.7,B+.45,.8,.8))this.add(L+2.7,y,B+.45,.5,.45,.6,'appliance',{hp:60});t(L+2.7,.4,B+.2,.5,.55,.2,'appliance');rug(x,z+.3,1.3,.9);a('cabinet',L+.4,0,F-.7,.6,1.6,1,'wood',1)}
   else if(kind==='store'){for(const px of[L+.7,Rt-.7])for(let i=0;i<2;i++){const pz=B+1.4+i*(d-2.8);a('crate',px,0,pz,1,.95,1.6,'plank',0);a('crate',px,.95,pz,.9,.8,.9,'wood',0)}for(let i=0;i<3;i++)a('drum',x-.8+i*.8,0,B+.8,.75,1.1,.75,'rust',0,120)}},
  // A walk-in building with a doorway front and back, windows, furniture and a snowy roof.
  building(cx,cz,w,d,h,mat,o={}){const y=this.height(cx,cz),x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2,door=o.door||2.2;
@@ -59,29 +68,44 @@ Object.assign(World,{
   if(o.stairs){for(let i=1;i<=Math.ceil((h+.25)/.4);i++)this.add(x1+1,y,z1-i*.7+.35,1.4,Math.min(h+.25,i*.4),.7,'stone',{hp:400})}
   if(o.chest!==false)this.chest(x0+1.2,y+.06,cz+.9,o.tier||0);
   this.spot(cx+R(-.5,.5),y+.06,cz+d*.28,o.tier)},
- // Several storeys with a real staircase inside, window bays, balconies and a walkable roof.
- block(cx,cz,w,d,floors,mat,o={}){const y=this.height(cx,cz),x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2,S=4,steps=11,rise=S/steps,run=.45,L=steps*run,bays=Math.max(3,Math.round(w/3.4)),bw=w/bays;
+ // Several storeys: an open staircase along the back wall, a hall beside it, and rooms with doorways between them. Walkable roof.
+ // The flights lie side by side and take turns, up one way and back the other, so you step off one right where the next begins.
+ block(cx,cz,w,d,floors,mat,o={}){const y=this.height(cx,cz),x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2,S=4,steps=16,rise=S/steps,run=.4,L=steps*run,wide=1.8,bays=Math.max(3,Math.round(w/3.4)),bw=w/bays,mid=bays>>1,sx=x0+1.3,
+   lane=f=>z0+.3+(f%2?wide+.12:0),hall=z0+2*wide+.5,zw=d>13?hall+1.9:hall,deep=z1-zw,rows=deep>9.5?2:1,zm=zw+deep*.5,cols=Math.max(1,Math.round(w/8)),
+   // walls between rooms stand where two window bays meet, so none ends in a window or behind a door
+   cuts=[...new Set(Array.from({length:cols-1},(_,i)=>Math.round((i+1)*bays/cols)))].filter(k=>k>0&&k<bays).map(k=>x0+k*bw),edge=[x0,...cuts,x1],sideZ=rows===2?zw+deep*.25:zw+deep*.5;
   this.add(cx,y-1.2,cz,w,1.26,d,'stone',{hp:1e9});this.feet.push([x0,z0,w,d,o.tint||'#c9a89a']);
-  const slab=(ly,hx0,hx1,hz0,hz1)=>{const a=(ax,bx,az,bz)=>{if(bx-ax>.05&&bz-az>.05)this.add((ax+bx)/2,ly-.22,(az+bz)/2,bx-ax,.22,bz-az,ly>y+floors*S-.1?(this.cold(cx,cz)?'snow':'concrete'):'plank',{hp:1e9})};a(x0,x1,z0,hz0);a(x0,x1,hz1,z1);a(x0,hx0,hz0,hz1);a(hx1,x1,hz0,hz1)};
-  for(let f=0;f<floors;f++){const fy=y+f*S,odd=f%2,sz=z0+(odd?1.95:.35),front=f===0&&o.shop;
-   for(let i=0;i<steps;i++){const px=odd?x0+1.2+L-(i+.5)*run:x0+1.2+(i+.5)*run;this.add(px,fy,sz+.75,run,(i+1)*rise,1.5,'stone',{hp:1e9})}
-   slab(fy+S,x0+(odd?1.2:.35),x0+(odd?1.7:1.2)+L,sz,sz+1.5);
-   for(const[z,s]of[[z0,-1],[z1,1]])for(let b=0;b<bays;b++){const bx=x0+(b+.5)*bw,mid=b===(bays>>1),door=mid&&(f===0||s>0&&o.balcony!==false),gap=front&&s>0?bw-.5:door?1.7:1.5,side=(bw-gap)/2;
+  let ways=[];const slab=(ly,hx0,hx1,hz0,hz1)=>{const a=(ax,bx,az,bz)=>{if(bx-ax>.05&&bz-az>.05)this.add((ax+bx)/2,ly-.22,(az+bz)/2,bx-ax,.22,bz-az,ly>y+floors*S-.1?(this.cold(cx,cz)?'snow':'concrete'):'plank',{hp:1e9})};a(x0,x1,z0,hz0);a(x0,x1,hz1,z1);a(x0,hx0,hz0,hz1);a(hx1,x1,hz0,hz1)};
+  // an inside wall with an opening in it, wide enough to run through
+  const inner=(ax,az,bx,bz,fy,gapAt,gap=1.7)=>{const alongX=Math.abs(bx-ax)>Math.abs(bz-az),l=alongX?bx-ax:bz-az,g=clamp(gapAt-(alongX?ax:az),gap/2+.3,l-gap/2-.3),part=(p,q,y0,h)=>{if(q-p>.06)this.add(alongX?ax+(p+q)/2:ax,fy+y0,alongX?az:az+(p+q)/2,alongX?q-p:.18,h,alongX?.18:q-p,'siding',{hp:150})};
+   if(l<gap+.8)return;const wx=alongX?ax+g:ax,wz=alongX?az:az+g;ways.push(alongX?[wx-gap/2,wx+gap/2,wz-1.25,wz+1.25]:[wx-1.25,wx+1.25,wz-gap/2,wz+gap/2]);part(0,g-gap/2,0,S-.22);part(g+gap/2,l,0,S-.22);part(g-gap/2,g+gap/2,2.5,S-2.72);for(const e of[-1,1]){const p=g+e*(gap/2+.05);this.indoor(alongX?ax+p:ax,fy,alongX?az:az+p,alongX?.12:.28,2.55,alongX?.28:.12,'trim')}this.indoor(alongX?ax+g:ax,fy+2.48,alongX?az:az+g,alongX?gap+.3:.28,.12,alongX?.28:gap+.3,'trim')};
+  for(let f=0;f<floors;f++){const fy=y+f*S,odd=f%2,lz=lane(f),front=f===0&&o.shop,zc=lz+wide/2,at=k=>odd?sx+L-(k+.5)*run:sx+(k+.5)*run;
+   // treads with air under them, a sloping rail on the open side, and a lamp on the wall
+   for(let i=0;i<steps;i++)this.add(at(i),fy+(i+1)*rise-.14,zc,run+.06,.14,wide,i===steps-1?'plank':'wood',{hp:1e9});
+   for(const e of[lz+.04,lz+wide-.04])for(let i=0;i<steps;i+=1)this.indoor(at(i),fy+Math.max(.02,(i+1)*rise-.42),e,run+.02,.32,.07,'dark');
+   for(let i=1;i<steps;i+=3)this.indoor(at(i),fy+(i+1)*rise,lz+wide-.04,.05,.92,.05,'dark');for(let i=0;i<steps;i++)this.indoor(at(i),fy+(i+1)*rise+.72,lz+wide-.04,run+.02,.27,.05,'trim');
+   // the hole in the floor above is only as long as the head needs, with a railing along it
+   const cut=5,h0=odd?sx-.02:sx+cut*run,h1=odd?sx+L-cut*run:sx+L+.02;slab(fy+S,h0,h1,lz-.02,lz+wide+.02);
+   {const ty=fy+S,rz=lz+wide+.08,side=odd?h1+.05:h0-.05;this.add((h0+h1)/2,ty,rz,h1-h0,.95,.06,'dark',{hp:80,hidden:true});for(let x=h0;x<=h1+.01;x+=(h1-h0)/5)this.indoor(x,ty,rz,.05,.95,.05,'dark');this.indoor((h0+h1)/2,ty+.92,rz,h1-h0+.1,.07,.09,'trim');this.add(side,ty,zc,.06,.95,wide,'dark',{hp:80,hidden:true});for(const e of[-.8,0,.8])this.indoor(side,ty,zc+e,.05,.95,.05,'dark');this.indoor(side,ty+.92,zc,.09,.07,wide+.1,'trim')}
+   this.indoor(x0+.24,fy+2.7,zc,.1,.3,.22,'lamp');
+   for(const[z,s]of[[z0,-1],[z1,1]])for(let b=0;b<bays;b++){const bx=x0+(b+.5)*bw,way=s<0?bays-1:mid,door=b===way&&(f===0||s>0&&o.balcony!==false),gap=front&&s>0?bw-.5:door?1.7:1.5,side=(bw-gap)/2;
     for(const e of[-1,1])this.add(bx+e*(gap+side)/2,fy,z,side,S-.22,.35,mat,{hp:400});
     if(!door&&!(front&&s>0)){this.add(bx,fy,z,gap,1,.35,mat,{hp:200});this.add(bx,fy+1,z,gap,1.45,.05,'glass',{hp:1});this.trim(bx,fy+.98,z+s*.14,gap+.2,.12,.3,'trim');this.trim(bx,fy+1,z,.07,1.45,.07,'trim')}
     if(door&&!(front&&s>0))Doors.add(bx,fy,z,gap-.04,2.45);
     this.add(bx,fy+2.45,z,gap,S-.22-2.45,.35,mat,{hp:200});this.trim(bx,fy+2.43,z+s*.2,gap+.2,.14,.12,'trim');
-    if(mid&&f&&s>0&&o.balcony!==false){this.add(bx,fy-.2,z+.95,bw+.4,.2,1.5,'stone',{hp:500});this.add(bx,fy,z+1.66,bw+.4,.9,.09,'dark',{hp:80});for(const e of[-1,1])this.add(bx+e*(bw+.3)/2,fy,z+.95,.09,.9,1.4,'dark',{hp:80});this.trim(bx,fy+.9,z+1.66,bw+.5,.07,.18,'snow')}}
-   for(const[x,s]of[[x0,-1],[x1,1]]){for(const[az,bz]of[[z0,cz-.9],[cz+.9,z1]])this.wall(x,az,x,bz,fy,S-.22,mat,{hp:400});this.add(x,fy,cz,.35,1,1.8,mat,{hp:200});this.add(x,fy+1,cz,.05,1.45,1.8,'glass',{hp:1});this.trim(x,fy+1,cz,.09,1.45,.07,'trim');this.add(x,fy+2.45,cz,.35,S-.22-2.45,1.8,mat,{hp:200});this.trim(x+s*.14,fy+.98,cz,.3,.12,2,'trim')}
+    if(b===mid&&f&&s>0&&o.balcony!==false){this.add(bx,fy-.2,z+.95,bw+.4,.2,1.5,'stone',{hp:500});this.add(bx,fy,z+1.66,bw+.4,.9,.09,'dark',{hp:80});for(const e of[-1,1])this.add(bx+e*(bw+.3)/2,fy,z+.95,.09,.9,1.4,'dark',{hp:80});this.trim(bx,fy+.9,z+1.66,bw+.5,.07,.18,'snow')}}
+   for(const[x,s]of[[x0,-1],[x1,1]]){for(const[az,bz]of[[z0,sideZ-.9],[sideZ+.9,z1]])this.wall(x,az,x,bz,fy,S-.22,mat,{hp:400});this.add(x,fy,sideZ,.35,1,1.8,mat,{hp:200});this.add(x,fy+1,sideZ,.05,1.45,1.8,'glass',{hp:1});this.trim(x,fy+1,sideZ,.09,1.45,.07,'trim');this.add(x,fy+2.45,sideZ,.35,S-.22-2.45,1.8,mat,{hp:200});this.trim(x+s*.14,fy+.98,sideZ,.3,.12,2,'trim')}
    for(const[z,s]of[[z0,-1],[z1,1]])this.trim(cx,fy+S-.3,z+s*.2,w+.3,.22,.1,'trim');
-   const kind=o.shop&&f===0?'shop':o.rooms?o.rooms[f%o.rooms.length]:['home','bed','office'][f%3];
-   this.furnish(kind,cx+2.6,fy+.03,cz+1.2,w-6,d-4,true);
-   if(f>0&&w>13){this.add(cx+.2,fy,cz+2.4,.25,S-.22,d/2-2.6,'siding',{hp:150})}
-   this.spot(cx+R(1,3),fy+.05,cz+R(0,2),o.tier);if(f===floors-1||f===1&&o.tier)this.chest(x1-1,fy+.05,cz-1.6,o.tier||1)}
-  const top=y+floors*S;for(const[z]of[[z0],[z1]])this.wall(x0,z,x1,z,top,.9,mat,{hp:300});for(const x of[x0,x1])this.wall(x,z0,x,z1,top,.9,mat,{hp:300});
+   // ---- the rooms ---- a shop keeps its floor open; everything else is divided, and every room opens to the hall and to the next one
+   const shop=o.shop&&f===0,kinds=shop?['shop']:o.rooms?o.rooms:['home','bed','office'],spots=[],fill=[];ways=[];{const dx=x0+(mid+.5)*bw;if(!front)ways.push([dx-1,dx+1,z1-1.6,z1])}
+   
+   edge.slice(1).forEach((b,i)=>{const a=edge[i],rx=(a+b)/2,rw=b-a;if(!shop&&zw>hall)inner(a,zw,b,zw,fy,rx+(i%2?-rw*.2:rw*.2));if(i&&!shop){inner(a,zw,a,rows===2?zm:z1,fy,rows===2?zw+deep*.25:zw+deep*.4);if(rows===2)inner(a,zm,a,z1,fy,z1-deep*.16)}
+    for(let r=0;r<rows;r++){const rz=rows===2?zw+deep*(.25+r*.5):zw+deep*.5,rd=deep/rows,n=i+r+f,kind=kinds[n%kinds.length];if(r&&!shop)inner(a+.1,zm,b-.1,zm,fy,rx+(i%2?rw*.22:-rw*.22),2);fill.push([rows===2&&!shop&&r===0&&i%3===2?'bath':kind,rx,fy+.03,rz,rw-.5,rd-.5,true]);spots.push([rx,rz])}});for(const q of fill){this.furnish(...q,ways);if(!shop&&q[4]>5.5&&q[5]>4.5)this.furnish('extra',...q.slice(1),ways)}
+   const[px,pz]=spots[(f*3+1)%spots.length],[qx,qz]=spots[(f*5)%spots.length];this.spot(px+R(-.6,.6),fy+.05,pz+R(-.4,.4),o.tier);if(f&&spots.length>3)this.spot(qx,fy+.05,qz,0);if(f===floors-1||f===1&&o.tier){const[ux,uz]=spots[spots.length-1];this.chest(ux+.9,fy+.05,uz-.7,o.tier||1)}}
+  const top=y+floors*S;for(const z of[z0,z1])this.wall(x0,z,x1,z,top,.9,mat,{hp:300});for(const x of[x0,x1])this.wall(x,z0,x,z1,top,.9,mat,{hp:300});
   for(const z of[z0,z1])this.trim(cx,top+.9,z,w+.5,.12,.6,'snow');for(const x of[x0,x1])this.trim(x,top+.9,cz,.6,.12,d+.5,'snow');
   this.add(x1-2.2,top,z1-2.2,2,1.1,1.6,'metal',{hp:200});this.trim(x1-2.2,top+1.1,z1-2.2,2.05,.12,1.65,'snow');
-  if(o.tank){this.put(this.cold(cx,cz)?'tank':'tank~',x1-2.4,z0+4.6,{y:top});this.solid(x1-2.4,top+1.2,z0+4.6,2.4,2.6,2.4,{mat:'metal'})}
+  if(o.tank){const tz=Math.min(z1-4,hall+2.4);this.put(this.cold(cx,cz)?'tank':'tank~',x1-2.4,tz,{y:top});this.solid(x1-2.4,top+1.2,tz,2.4,2.6,2.4,{mat:'metal'})}
   if(o.shop){this.add(cx,y+3,z1+.75,w*.8,.14,1.5,o.shop,{ghost:true});this.trim(cx,y+3.14,z1+.75,w*.78,.08,1.4,'snow');this.trim(cx,y+2.55,z1+.3,w*.45,.5,.08,o.shop);for(let i=-3;i<=3;i++)this.trim(cx+i*.55,y+2.68,z1+.36,.3,.24,.04,'snow')}},
  // Trees and scrub follow the biome.
  tree(x,z){const s=R(.85,1.45),y=this.height(x,z),cold=snowAt(x,z)>.5,dry=desertAt(x,z)>.5,n=Math.random()*3|0;
@@ -108,7 +132,7 @@ Object.assign(World,{
  town(p,list){const spots=[];for(let dx=-p.r;dx<=p.r;dx+=3.5)for(let dz=-p.r;dz<=p.r;dz+=3.5)if(Math.hypot(dx,dz)<p.r)spots.push([p.x+dx,p.z+dz,Math.min(Math.abs(dx),Math.abs(dz))+Math.hypot(dx,dz)*.45+hash(dx*7|0,dz*13|0)*7]);
   spots.sort((a,b)=>a[2]-b[2]);for(const[w,d,fn]of list)for(const[x,z]of spots)if(this.lot(x,z,w,d,fn))break},
  // A modern two-storey house: flat roof, glazed front, attached garage, driveway and front garden. Built on block().
- villa(p,mat,o={}){const w=o.w||11,d=o.d||9,g=4.4,W=w+g+2.4,D=d+7.5;return[W,D,(x,z)=>{const cx=x-g/2,cz=z-2.6,y=this.height(cx,cz),gx=cx+w/2+g/2,front=cz+d/2;
+ villa(p,mat,o={}){const w=o.w||13.5,d=o.d||11.5,g=4.4,W=w+g+2.4,D=d+7.5;return[W,D,(x,z)=>{const cx=x-g/2,cz=z-2.6,y=this.height(cx,cz),gx=cx+w/2+g/2,front=cz+d/2;
   this.block(cx,cz,w,d,2,mat,{tier:1,...o});
   // glazing in the upper front windows and a canopy over the door
   for(const e of[-1,1])this.trim(cx+e*w/3,y+5.02,front,1.66,1.38,.05,'glass');this.add(cx,y+2.9,front+.75,3,.16,1.3,'dark',{hp:100});

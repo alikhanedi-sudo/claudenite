@@ -52,8 +52,8 @@ const Foley={
   dry:F=>{const d=F.make(.08);F.clack(d,0,.8,3000,.2);return F.done(d,.45)}},
  warm(){if(this.queue||!Sound.ctx)return;this.queue=Object.keys(this.SOUNDS).sort((a,b)=>b.endsWith('shot')-a.endsWith('shot'));const next=()=>{const k=this.queue.shift();if(!k)return;this.get(k);setTimeout(next,App.running&&G.phase!=='lobby'?90:12)};setTimeout(next,60)},
  get(name){if(this.bank[name])return this.bank[name];const d=this.SOUNDS[name](this),b=Sound.ctx.createBuffer(1,d.length,this.RATE);b.getChannelData(0).set(d);return this.bank[name]=b},
- play(name,at,vol=1,bend=.03){const c=Sound.ctx;if(!c||!this.SOUNDS[name]||Sound.voices>26)return false;const buf=this.bank[name];if(!buf){if(!at)this.get(name);return false}
-  let v=vol*SAVE.sfx/100,pan=0,cut=0;if(at&&G){const me=G.me,dx=at.x-me.x,dz=at.z-me.z,d=Math.hypot(dx,dz);v*=1/(1+d/16);if(d>1)pan=clamp((-Math.cos(G.yaw)*dx+Math.sin(G.yaw)*dz)/d,-1,1);if(d>12)cut=14000/(1+d/22)}if(v<.012)return true;
+ play(name,at,vol=1,bend=.03){const c=Sound.ctx;if(!c||!this.SOUNDS[name])return false;const buf=this.bank[name];if(!buf){if(!at)this.get(name);return false}
+  let v=vol*SAVE.sfx/100,pan=0,cut=0;if(at&&G){const me=G.me,dx=at.x-me.x,dz=at.z-me.z,d=Math.hypot(dx,dz);v*=1/(1+d/16);if(d>1)pan=clamp((-Math.cos(G.yaw)*dx+Math.sin(G.yaw)*dz)/d,-1,1);if(d>12)cut=14000/(1+d/22)}if(v<.012||!Sound.room(!at,v))return true;
   const s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.playbackRate.value=1+(Math.random()-.5)*2*bend;g.gain.value=v;let end=s;if(cut){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;end.connect(f);end=f}end.connect(g);end=g;if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;end.connect(p);end=p}end.connect(Sound.out);Sound.voices++;s.onended=()=>Sound.voices--;s.start();return true},
  LOUD:{pistol:.62,smg:.46,rifle:.68,shotgun:.86,sniper:1,launcher:.85},
  // ---- handling sounds follow the animation, so they always land on the movement ----

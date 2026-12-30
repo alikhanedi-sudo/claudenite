@@ -70,17 +70,17 @@ const Motion={
   // the last bit of a draw carries on past rest and comes back
   if(this.down>.12&&s.down<=.12){S.drop.v-=.11*weight;S.up.v-=.22*weight}this.down=s.down;
   const a=ease(s.aim),free=1-a*.88,turn=H.sway*free,ph=s.phase,sn=Math.sin(ph),two=Math.sin(ph*2),dip=Math.abs(Math.cos(ph)),
-   loading=s.reloadW?ease(s.reloadW):0,ground=(1-s.air)*(1-s.slide),m=clamp(s.speed/6,0,1.2)*ground*H.bob*free,
-   run=ease(s.sprint)*ground*clamp(s.speed/5,0,1)*(1-a)*(1-loading),walk=m*(1-run*.7),still=(1-clamp(s.speed/3,0,1))*free*H.sway;
+   loading=s.reloadW?ease(s.reloadW):0,ground=(1-s.air)*(1-s.slide),quiet=(SAVE.calm?.35:1)*SAVE.bob/100,m=clamp(s.speed/6,0,1.2)*ground*H.bob*free*quiet,
+   run=ease(s.sprint)*ground*clamp(s.speed/5,0,1)*(1-a)*(1-loading)*quiet,walk=m*(1-run*.7),still=(1-clamp(s.speed/3,0,1))*free*H.sway;
   const sx=S.swayX.x*turn,sy=S.swayY.x*turn,kick=1-a*.7,back=(S.back.x*.8+S.hold.x*(F.back||0))*(1-a*.35),up=(S.up.x*.85+S.hold.x*(F.up||0)*.15)*kick,side=S.side.x*kick,pivot=F.pivot||0;
   // ---- where it goes: breathing, then steps, then the run, then weight, then recoil ----
-  const x=Math.sin(s.t*.85)*.004*still+sn*.009*walk+sn*.022*run+sx+S.inX.x*free-side*pivot,
+  const x=Math.sin(s.t*.85)*.004*still+sn*.009*walk+sn*.022*run+sx+S.inX.x*free-side*pivot+(s.B?-s.B.sway2.x*.012*free:0),
    y=Math.sin(s.t*1.7)*.005*still+(.0055-dip*.011)*walk+(.012-dip*.024)*run+sy+S.drop.x*(1-a*.6)+S.lift.x*kick-up*pivot,
-   zz=two*.011*run+S.inZ.x*free-back,
+   zz=two*.011*run+S.inZ.x*free-back-(s.B?s.B.surge2.x*.02*free:0),
    // turning about x is nose down when positive
-   pitch=Math.sin(s.t*1.7+1)*.007*still+two*.004*walk+two*.032*run-sy*1.3-S.drop.x*1.4*(1-a*.6)-up,
+   pitch=Math.sin(s.t*1.7+1)*.007*still+two*.004*walk+two*.032*run-sy*1.3-S.drop.x*1.4*(1-a*.6)-up+(s.B?s.B.surge2.x*.05*free:0),
    yaw=Math.sin(s.t*.85)*.009*still+sn*.085*run+sx*1.5+side,
-   roll=sn*.015*walk+sn*.06*run+sx*1.2-S.inX.x*1.6*free+clamp(s.moveS*.01,-.06,.06)*free+S.roll.x*(1-a*.5);
+   roll=sn*.015*walk+sn*.06*run+sx*1.2-S.inX.x*1.6*free+clamp(s.moveS*.014,-.085,.085)*free+(s.B?s.B.sway2.x*.12*free:0)+S.roll.x*(1-a*.5);
   const g=P.gun;g.rot[0]+=pitch;g.rot[1]+=yaw;g.rot[2]+=roll;
   for(const v of[g.pos,P.left,P.right,P.restL,P.restR]){v[0]+=x;v[1]+=y;v[2]+=zz}
   // ---- the arms ---- elbows pump in turn at a run, and give under each shot a moment after the gun does

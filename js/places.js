@@ -3,16 +3,16 @@
 World.places={
  // Big two-storey homes on wide lots, with garages and pools.
  manor(p){const{x,z}=p;
-  const list=[];for(let i=0;i<10;i++)list.push(this.villa(p,['siding','concrete','siding','sandstone'][i%4],{w:15,d:11,pool:i%2===0,tier:2,balcony:true,rooms:i%3?['home','bed']:['office','bed']}));this.town(p,list);
+  const list=[];for(let i=0;i<10;i++)list.push(this.villa(p,['siding','concrete','siding','sandstone'][i%4],{w:17.5,d:13,pool:i%2===0,tier:2,balcony:true,rooms:i%3?['home','bed']:['office','bed']}));this.town(p,list);
   for(const[dx,dz]of[[-30,5.4],[-10,-5.4],[10,5.4],[30,-5.4]])this.lot(x+dx,z+dz,1,1,(a,b)=>this.lamp(a,b,dz>0?Math.PI:0),.6)},
  city(p){const{x,z}=p;
   // Twelve towers on a street grid, with a clock tower and a park between them.
   const towers=[[-21,-21,15,11,6,'concrete',{tank:true,tier:2,rooms:['office','office','home']}],[21,-21,17,11,4,'brick',{shop:'teal',tier:1,tint:'#c9786a'}],[21,21,13,12,5,'siding',{tank:true,tier:2,rooms:['home','bed','office']}],
    [-62,-21,14,11,3,'teal',{rooms:['home','bed','office']}],[-62,21,15,10,4,'siding',{shop:'rust',tier:1}],[62,-21,14,11,3,'siding',{rooms:['home','bed','home']}],[62,21,17,11,2,'brick',{shop:'sign',balcony:false,rooms:['shop','home']}],
    [-21,-62,13,11,4,'brick',{tier:1}],[21,-62,15,10,2,'concrete',{shop:'teal',balcony:false,rooms:['shop','office']}],[-21,62,17,11,3,'brick',{shop:'sign',balcony:false,rooms:['shop','home']}],[21,62,13,12,5,'teal',{tank:true,tier:1}],[-62,-62,13,11,2,'brick',{balcony:false,rooms:['home','bed']}],[62,62,14,10,3,'concrete',{tier:1,rooms:['office','home','bed']}]];
-  for(let[dx,dz,w,d,f,mat,o]of towers)w*=1.5,d*=1.5,f++,this.lot(x+dx,z+dz,w+3,d+6,(px,pz)=>this.block(px,pz,w,d,f,mat,o));
+  for(let[dx,dz,w,d,f,mat,o]of towers)w=Math.min(28.5,w*1.9),d=Math.min(23,d*1.85),f++,this.lot(x+dx,z+dz,w+1.6,d+4.4,(px,pz)=>this.block(px,pz,w,d,f,mat,o));
   this.lot(x-21,z+21,16,16,(px,pz)=>this.clockTower(px,pz));
-  for(const[dx,dz,m]of[[62,-62,'siding'],[-62,62,'concrete']])this.lot(x+dx,z+dz,23,23,(px,pz)=>this.block(px,pz,20,17,4,m,{tier:1,rooms:['home','bed','office']}));
+  for(const[dx,dz,m]of[[62,-62,'siding'],[-62,62,'concrete']])this.lot(x+dx,z+dz,28,26,(px,pz)=>this.block(px,pz,26,21,4,m,{tier:1,rooms:['home','bed','office']}));
   for(const s of[-1,1])for(let i=-66;i<=66;i+=22){this.lot(x+i,z+s*5.4,1,1,(a,b)=>this.lamp(a,b,s>0?Math.PI:0),.6);this.lot(x+s*5.4,z+i+11,1,1,(a,b)=>this.lamp(a,b,s>0?-Math.PI/2:Math.PI/2),.6)}
   for(const[dx,dz,q,k]of[[-13,6.6,1,'car'],[14,-6.6,1,'bus'],[-6.6,-58,0,'car'],[35.5,28,0,'car'],[-35.5,-30,0,'truck'],[55,35.5,1,'car']])this.lot(x+dx,z+dz,q?(k==='bus'?9:4.5):2.6,q?2.6:(k==='bus'?9:k==='truck'?6.6:4.5),(a,b)=>this.vehicle(k,a,b,q),.3)},
  clockTower(x,z){const y=this.height(x,z),base=4.85;this.building(x,z,12,11,4.6,'brick',{gable:false,furnish:'office',tier:2,door:3,chest:false,stairs:true});const top=y+base;
@@ -53,7 +53,7 @@ World.places={
   this.lot(x+22,z+6,3,7,(a,b)=>this.vehicle('truck',a,b,0));this.chest(x+6,this.height(x+6,z-6),z-6,1)},
  dome(p){const{x,z}=p,y=this.height(x,z);this.claim(x-9,z-9,x+9,z+9);this.building(x,z,12,12,3.6,'concrete',{gable:false,furnish:'office',tier:2,stairs:true,chest:false});this.put(this.cold(x,z)?'dome':'dome~',x,z,{y:y+3.85,sx:4.6,sy:4.6,sz:4.6});this.solid(x,y+3.85,z,7,4.2,7);this.chest(x+5,y+3.85,z-5,2);this.chest(x-4,y+.06,z+3,2)},
  maple(p){const{x,z}=p;
-  this.lot(x-20,z-22,27,21,(a,b)=>this.block(a,b,23,15,2,'brick',{shop:'sign',balcony:false,rooms:['shop','home'],tint:'#d99a7a'}));this.lot(x+20,z+22,24,21,(a,b)=>this.block(a,b,20,15,2,'siding',{shop:'teal',balcony:false,rooms:['shop','office']}));
+  this.lot(x-21,z-22,29,23,(a,b)=>this.block(a,b,26,17.5,2,'brick',{shop:'sign',balcony:false,rooms:['shop','home'],tint:'#d99a7a'}));this.lot(x+21,z+22,28,23,(a,b)=>this.block(a,b,25,17.5,2,'siding',{shop:'teal',balcony:false,rooms:['shop','office']}));
   // a modern suburb, not village cottages
   const list=[];for(let i=0;i<10;i++)list.push(this.villa(p,['siding','teal','concrete','brick'][i%4],{balcony:i%2===0,rooms:i%3?['home','bed']:['office','bed'],car:i%3!==1}));this.town(p,list);
   for(let i=0;i<12;i++){const a=R(0,6.283),d=R(8,p.r);this.lot(x+Math.cos(a)*d,z+Math.sin(a)*d,1.8,1.8,(c,e)=>this.snowman(c,e,R(0,6)))}
@@ -72,7 +72,7 @@ World.places={
   for(let i=0;i<4;i++)this.add(x+6+i*2.2,this.height(x+17,z+17)+.02,z+17,2,.3,3,'plank',{hp:1e9});this.chest(x+17,this.height(x+17,z+17),z+22,1)},
  gulch(p){const{x,z}=p;
   const h=(w,d,mat,o)=>this.house(p,w,d,3.3,mat,o||{});
-  this.lot(x+19,z-19,23,21,(a,b)=>this.block(a,b,20,15,2,'brick',{shop:'rust',balcony:false,rooms:['shop','home'],tank:true}));
+  this.lot(x+19,z-19,27,23,(a,b)=>this.block(a,b,24,17,2,'brick',{shop:'rust',balcony:false,rooms:['shop','home'],tank:true}));
   this.town(p,[h(12,9,'wood',{porch:true,furnish:'shop',tier:1}),h(10,8,'brick',{furnish:'bed'}),h(9,8,'wood',{porch:true}),h(11,8,'brick',{furnish:'store',tier:1,gable:false}),h(9,7,'wood'),h(8,7,'brick',{gable:false}),h(10,8,'siding',{porch:true}),h(9,8,'rust',{furnish:'office',gable:false})]);
   this.lot(x-18,z-18,6,6,(a,b)=>{const y=this.height(a,b);this.put('tank~',a,b,{y});this.solid(a,y+1.2,b,2.4,2.6,2.4,{mat:'metal'})});
   this.lot(x-10,z+6.6,4.5,2.6,(a,b)=>this.vehicle('car',a,b,1),.3);for(const[dx,dz]of[[-30,30],[34,20],[-34,-8],[26,34]])this.lot(x+dx,z+dz,2,2,(a,b)=>this.tree(a,b))},

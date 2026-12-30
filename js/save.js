@@ -22,7 +22,7 @@ const Saver={
   if(newer&&typeof o.avatar==='string'&&(!o.avatar||OUTFITS[o.avatar]))SAVE.avatar=o.avatar;
   if(newer){if(typeof o.name==='string'&&o.name.trim())SAVE.name=o.name.trim().slice(0,16);if(OUTFITS[o.outfit]&&Shop.owns('outfit',o.outfit))SAVE.outfit=o.outfit;if(EMOTES[o.emote]&&Shop.owns('emote',o.emote))SAVE.emote=o.emote;if(PICKAXES[o.pickaxe]&&Shop.owns('pickaxe',o.pickaxe))SAVE.pickaxe=o.pickaxe;if(Number.isFinite(o.skin))SAVE.skin=o.skin;if(o.styles&&typeof o.styles==='object')SAVE.styles=JSON.parse(JSON.stringify(o.styles));if(o.quests&&typeof o.quests==='object')SAVE.quests=JSON.parse(JSON.stringify(o.quests));if(Array.isArray(o.party))SAVE.party=o.party.filter(x=>typeof x==='string').slice(0,3);SAVE.progAt=theirs}
   // A brand new device also takes over settings, but never the kind of device it is.
-  if(settings)for(const k in DEFAULTS)if(!this.PROGRESS.includes(k)&&!['device','layout','btn','keys'].includes(k)&&typeof o[k]===typeof DEFAULTS[k])SAVE[k]=o[k];
+  if(settings)for(const k in DEFAULTS)if(!this.PROGRESS.includes(k)&&!['device','input','board','layout','btn','keys'].includes(k)&&typeof o[k]===typeof DEFAULTS[k])SAVE[k]=o[k];
   return this.sig()!==before},
  write(){const s=this.sig();if(this.last&&s!==this.last)SAVE.progAt=Date.now();this.last=s;SAVE.savedAt=Date.now();const json=JSON.stringify(SAVE);let ok=false;
   try{const old=localStorage.getItem(this.KEY);if(old)localStorage.setItem(this.KEY+'-backup',old);localStorage.setItem(this.KEY,json);ok=true}catch(e){}
@@ -34,18 +34,21 @@ const Saver={
  parse(s){try{return s?JSON.parse(s):null}catch(e){return null}},
  // ---- the player's private storage in their Claude account ----
  later(ms=2500){if(!this.cloud)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(),ms)},
- async push(){if(!this.cloud)return;if(this.busy){this.again=true;return}this.busy=true;clearTimeout(this.timer);
+ async push(){if(!this.cloud)return;if(this.busy){this.again=true;return}this.busy=true;clearTimeout(this.timer);if(!navigator.onLine){this.busy=false;this.tell('offline',this.asked);this.asked=false;this.later(20000);return}if(this.state!=='fail')this.state='sync';
   const slot=Accounts.cur;
   try{const doc=this.cloud.doc(Accounts.doc()),snap=await doc.get();if(slot!==Accounts.cur){this.busy=false;return}
-   if(snap.metadata?.fromCache){this.later(15000)}
+   if(snap.metadata?.fromCache){this.tell('offline',this.asked);this.asked=false;this.later(15000)}
    else{if(snap.exists&&this.merge(this.parse(snap.data().json))){this.last=this.sig();this.keep();this.refresh()}
-    const json=JSON.stringify(SAVE);await doc.set({json,at:Date.now()});if(slot===Accounts.cur)this.cloudOk=true;Accounts.publish();this.cloudAt=Date.now()}}
-  catch(e){this.cloudOk=false}
+    const json=JSON.stringify(SAVE);await doc.set({json,at:Date.now()});if(slot===Accounts.cur)this.cloudOk=true;Accounts.publish();this.cloudAt=Date.now();this.tell('cloud',this.asked);this.asked=false}}
+  catch(e){this.cloudOk=false;this.tell('fail',this.asked);this.asked=false;this.later(30000)}
   this.busy=false;if(this.again){this.again=false;this.later()}},
+ // What the player is told. 'cloud' is only ever said after the account's storage has confirmed it.
+ SAYS:{local:['Saved on this device'],sync:['Saving to your Claude account…'],cloud:['Saved to your Claude account'],fail:['Cloud save failed. Your progress is safe on this device; trying again soon',1],offline:['Offline. Saved on this device, and to your account when you are back',1],none:['This browser is not keeping saves. Copy your account code in Settings',1]},
+ state:'',told:'cloud',tell(k,loud){this.state=k;if(!loud&&(this.told===k||App.running&&!App.paused()||k==='sync'||k==='local'))return;this.told=k;let e=$('savechip');if(!e){e=UI.el('div');e.id='savechip';e.setAttribute('role','status');$('arena').append(e)}e.textContent=(k==='cloud'||k==='local'?'✓ ':k==='sync'?'↻ ':'! ')+this.SAYS[k][0];e.classList.toggle('bad',!!this.SAYS[k][1]);e.classList.add('in');clearTimeout(this.chip);this.chip=setTimeout(()=>e.classList.remove('in'),this.SAYS[k][1]?5000:1800)},
  keep(){try{localStorage.setItem(this.KEY,JSON.stringify(SAVE));this.local=true;this.at=Date.now()}catch(e){}this.put(Accounts.store(),JSON.stringify(SAVE))},
  async connect(){try{if(typeof window.claude?.use!=='function')return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;DEV=!!await user.isOwner(); // before progress is merged, so an unreleased outfit stays on
    const base='data/users/'+id+'/';this.cloud={doc:n=>db.doc(base+n)};const slot=Accounts.cur,snap=await this.cloud.doc(Accounts.doc()).get();if(slot!==Accounts.cur){Accounts.connected(db,id);return}
-   if(snap.exists){this.cloudOk=true;const o=this.parse(snap.data().json);if(this.merge(o,this.fresh)){this.note='Progress restored from your account';this.refresh()}this.fresh=false;this.last=this.sig();this.keep()}
+   if(snap.exists){this.cloudOk=true;const o=this.parse(snap.data().json);if(this.merge(o,this.fresh)){this.note='Progress restored from your account';UI.toast(this.note);this.refresh()}this.fresh=false;this.last=this.sig();this.keep()}
    if(!snap.metadata?.fromCache)await this.push();Accounts.connected(db,id);
    for(const n of[1,2,3])await this.map(n)}catch(e){}},
  // Creative maps follow the same way: whichever copy is newer.
@@ -67,9 +70,9 @@ const Saver={
  // ---- the Save page in Settings ----
  page(panel,el){const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),line=(a,b)=>{const d=el('div','','set');d.append(el('span',a,'lab'),el('b',b));panel.append(d)};
   panel.append(el('h3','Your progress'));line('Coins','🪙 '+SAVE.coins);line('Outfits, pickaxes and emotes',String(SAVE.owned.length)+' bought');line('Matches · wins · KOs',SAVE.played+' · '+SAVE.wins+' · '+SAVE.kos);
-  panel.append(el('h3','Where it is saved'));line('This device',this.at?'Saved '+time(this.at):'Not saved');line('Claude account',this.cloudOk?'Saved '+time(this.cloudAt||Date.now()):'Not connected');
+  panel.append(el('h3','Where it is saved'));line('This device',this.at?'Saved '+time(this.at):'Not saved');line('Claude account',this.state==='offline'?'Offline, will sync later':this.state==='fail'?'Last try failed, trying again':this.busy?'Saving…':this.cloudOk?this.cloudAt?'Saved '+time(this.cloudAt):'Connected':'Not connected');if(this.note)line('Restored',this.note);
   panel.append(el('p',this.cloudOk?'The game saves by itself. Your progress follows you to any device where you open it with this account.':'The game saves by itself on this device. Copy your account code now and then, in case the browser clears its data.','note'));
-  const now=el('button','Save now');now.onclick=()=>{this.write();this.push().then(()=>Settings.open());Settings.open()};panel.append(now);
+  const now=el('button','Save now');now.onclick=()=>{this.asked=!!this.cloud;this.write();if(!this.cloud)this.tell(this.local?'local':'none',true);else this.tell('sync',true);this.push().then(()=>Settings.open());Settings.open()};panel.append(now);
   panel.append(el('h3','Account code'),el('p','Use it to move this account to another device or to the itch.io version.','note'));
   const box=el('input','','code'),row=el('div','','row'),copy=el('button','Copy my code'),use=el('button','Load a code'),msg=el('p','','note'),warn=el('div','','warnbox');box.type='text';box.placeholder='Paste an account code here';box.setAttribute('aria-label','Account code');box.autocomplete='off';warn.hidden=true;warn.setAttribute('role','alert');
   // The code is only made, shown and copied after the warning has been accepted.
@@ -83,6 +86,7 @@ const Saver={
   document.addEventListener('visibilitychange',()=>{if(document.hidden){this.write();this.push()}});addEventListener('pagehide',()=>this.write());
   try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch(e){}
   await this.unlock();const slot=Accounts.cur,second=this.parse(await this.get(Accounts.store()));if(slot!==Accounts.cur){this.connect();return}if(second){if(this.merge(second,this.fresh)){this.note='Progress restored';this.refresh()}this.fresh=false;this.last=this.sig()}
-  this.connect()},
+  this.connect();
+  addEventListener('online',()=>{if(this.cloud)this.push()});addEventListener('offline',()=>{if(this.cloud)this.tell('offline')})},
  // Tokens earned in a match that was left early still count for the next one.
  settle(){if(SAVE.pend>0){SAVE.tokens=SAVE.pend;SAVE.pend=0;this.write()}}};

@@ -34,7 +34,7 @@
  const lean=()=>Geo.lo||Geo.mid,bar=(b,s,c,r,o={})=>b.loft(s,c,r.map(([z,x,h])=>[z,x,h,0,0]),{seg:14,sq:2.3,sub:2,...o,rot:[Math.PI/2,0,0]});
  const tool=(w,lea,fit,head)=>function(A){const K=this.kit(A),{b,m,a}=K;b.g={};
   // the haft: an oval that swells for the hands, narrows at the waist and flares into the head
-  bar(b,'wood',w,[[-.13,.0235,.0285],[-.1,.021,.025],[-.03,.0218,.0258],[.06,.0205,.0248],[.13,.0198,.0238],[.2,.0202,.0246],[.29,.0194,.0238],[.42,.0186,.0246],[.52,.0202,.0288],[.6,.0226,.0318],[.672,.0226,.0318]]);
+  bar(b,'wood',w,[[-.13,.0235,.0285],[-.1,.021,.025],[-.03,.0218,.0258],[.06,.0205,.0248],[.13,.0198,.0238],[.2,.0202,.0246],[.29,.0194,.0238],[.42,.0186,.0246],[.52,.0202,.0288],[.6,.0226,.0318],[.672,.0226,.0318]]);b.haft=b.g.wood.p.length;b.grain=w;/* up close Baked puts a hewn one in its place */
   bar(b,'metal',fit,[[-.153,.004,.005],[-.152,.014,.018],[-.146,.0232,.029],[-.136,.0268,.033],[-.124,.0266,.0326],[-.116,.0238,.0288]],{cap:false});
   // leather wound round the lower grip in one long strip
   {const R=lean()?9:36,C=lean()?8:12,z0=-.117,z1=.088,turns=8;b.sheet('matte',lea,R,C,(j,i)=>{const t=j/(R-1),a=i/C*Math.PI*2,p=t*turns-i/C,q=p-Math.floor(p),k=(lean()?.0022:.0034*Math.pow(Math.sin(Math.PI*Math.min(1,q*1.06)),.5))*Math.min(1,t*14,(1-t)*14)+.0009;return[Math.cos(a)*(.0218+k),Math.sin(a)*(.0262+k),z0+(z1-z0)*t]},{wrap:true})}

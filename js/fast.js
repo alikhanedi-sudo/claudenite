@@ -17,17 +17,17 @@ const Fast={
  free(o){const g=o.geometry;if(!g)return;if(g.shared){g.attributes={};g.index=null}g.dispose();if(o.dispose)o.dispose()},
  // ---- props: every table, shelf, rock and car in one map square becomes a single mesh ----
  merge(list,geoOf,material,shadow,size){const cells=new Map(),out=[];for(const d of list){const k=Math.floor(d.x/size)*100+Math.floor(d.z/size);(cells.get(k)||cells.set(k,[]).get(k)).push(d)}
-  for(const items of cells.values()){let nv=0,ni=0,cx=0,cy=0,cz=0,far=0;for(const d of items){const g=geoOf(d.k);nv+=g.attributes.position.array.length/3;ni+=g.index?g.index.count??g.index.length:g.attributes.position.array.length/3;cx+=d.x/items.length;cy+=d.y/items.length;cz+=d.z/items.length}
+  for(const items of cells.values()){let nv=0,ni=0,cx=0,cy=0,cz=0,far=0,top=-1e9;for(const d of items){const g=geoOf(d.k);nv+=g.attributes.position.array.length/3;ni+=g.index?g.index.count??g.index.length:g.attributes.position.array.length/3;cx+=d.x/items.length;cy+=d.y/items.length;cz+=d.z/items.length}
    const P=new Float32Array(nv*3),M=new Int16Array(nv*3),C=new Uint8Array(nv*3),X=nv>65535?new Uint32Array(ni):new Uint16Array(ni),part=[];let v=0,e=0;
    for(const d of items){const g=geoOf(d.k),p=g.attributes.position.array,n=g.attributes.normal.array,c=g.attributes.color.array,I=g.index&&(g.index.array||g.index),s=Math.sin(d.ry||0),q=Math.cos(d.ry||0),from=v,cnt=p.length/3;
-    for(let i=0;i<cnt;i++){const a=i*3,o=(v+i)*3,x=p[a]*d.sx,y=p[a+1]*d.sy,z=p[a+2]*d.sz;P[o]=x*q+z*s+d.x;P[o+1]=y+d.y;P[o+2]=z*q-x*s+d.z;
+    for(let i=0;i<cnt;i++){const a=i*3,o=(v+i)*3,x=p[a]*d.sx,y=p[a+1]*d.sy,z=p[a+2]*d.sz;P[o]=x*q+z*s+d.x;P[o+1]=y+d.y;if(P[o+1]>top)top=P[o+1];P[o+2]=z*q-x*s+d.z;
      let nx=n[a]/d.sx,ny=n[a+1]/d.sy,nz=n[a+2]/d.sz;const l=32767/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);nx*=l;ny*=l;nz*=l;M[o]=nx*q+nz*s;M[o+1]=ny;M[o+2]=nz*q-nx*s;C[o]=c[a]*255+.5;C[o+1]=c[a+1]*255+.5;C[o+2]=c[a+2]*255+.5;const ex=P[o]-cx,ey=P[o+1]-cy,ez=P[o+2]-cz,e2=ex*ex+ey*ey+ez*ez;if(e2>far)far=e2}
     if(I)for(let i=0;i<I.length;i++)X[e++]=I[i]+from;else for(let i=0;i<cnt;i++)X[e++]=from+i;v+=cnt;part.push([d,from,cnt])}
    far=Math.sqrt(far);const g=new THREE.BufferGeometry(),pos=new THREE.BufferAttribute(P,3);g.setAttribute('position',pos);g.setAttribute('normal',new THREE.BufferAttribute(M,3,true));g.setAttribute('color',new THREE.BufferAttribute(C,3,true));g.setIndex(new THREE.BufferAttribute(X,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),far);
    // Something that gets destroyed folds up to a point, and only its own few numbers are sent again.
    const gone={setMatrixAt(k){const[,from,cnt]=part[k];for(let i=from*3+3;i<(from+cnt)*3;i++)P[i]=P[i-3];Fast.touch(pos,from*3,cnt*3)},instanceMatrix:{set needsUpdate(x){}}};
    part.forEach(([d],k)=>{if(d.owner)(d.owner.inst||(d.owner.inst=[])).push([gone,k])});
-   const m=new THREE.Mesh(g,material);m.castShadow=shadow;m.receiveShadow=true;m.userData={x:cx,z:cz,r:far,own:true};m.matrixAutoUpdate=false;View.scene.add(m);View.chunks.push(m);out.push(m)}
+   const m=new THREE.Mesh(g,material);m.castShadow=shadow;m.receiveShadow=true;m.userData={x:cx,z:cz,r:far,top,own:true};m.matrixAutoUpdate=false;View.scene.add(m);View.chunks.push(m);out.push(m)}
   return out},
  // ---- the scene walk: only what is showing and can move gets its position worked out ----
  walk(o,parent){if(!o.visible||o.fixed)return;
@@ -37,7 +37,7 @@ const Fast={
   const c=o.children;for(let i=0;i<c.length;i++)Fast.walk(c[i],o)},
  scene(s){s.updateMatrixWorld=function(){const c=this.children;for(let i=0;i<c.length;i++)Fast.walk(c[i],this)}},
  // ---- loot: each gun on the floor is one still model, and all glowing discs, beams of light and ammo boxes are drawn together ----
- flat(id,r){const V=View,key='flat'+id+(RARITY[r]||RARITY[0]).c;let c=V.cache.get(key);if(c)return c;const w=V.weaponInfo(id,r);if(w.spin||w.brk)return null;const by={};for(const[s,g]of[...w.body,...w.mag,...(w.act||[])])(by[s]||(by[s]=[])).push(g);
+ flat(id,r){const V=View,key='flat'+id+(RARITY[r]||RARITY[0]).c;let c=V.cache.get(key);if(c)return c;const w=V.weaponInfo(id,r,true);if(w.spin||w.brk)return null;/* the light model is plenty for a gun on the ground */const by={};for(const[s,g]of[...w.body,...w.mag,...(w.act||[])])(by[s]||(by[s]=[])).push(g);
   c=Object.entries(by).map(([s,list])=>{if(list.length===1)return[s,list[0]];const P=[],M=[],C=[],X=[];for(const g of list){const A=g.attributes,from=P.length/3,I=g.index.array||g.index;for(const v of A.position.array)P.push(v);for(const v of A.normal.array)M.push(v);for(const v of A.color.array)C.push(v);for(let i=0;i<I.length;i++)X.push(I[i]+from)}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(M,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(X);g.computeBoundingSphere();return[s,g]});V.cache.set(key,c);return c},
  CAP:384,batch:null,

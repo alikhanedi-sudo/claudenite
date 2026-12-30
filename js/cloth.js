@@ -34,6 +34,8 @@ const Cloth={
   // How the wearer moves, seen from the body: right, up, forward. A jump in place (a respawn, a new round) is not a movement.
   const was=L.at;L.at=[x,y,z,face,look];if(!was||Math.hypot(x-was[0],y-was[1],z-was[2])>60*dt+.6){L.vel=[0,0,0];return}
   const near=1-Math.exp(-16*dt),dx=(x-was[0])/dt,dy=(y-was[1])/dt,dz=(z-was[2])/dt,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),V=L.vel;V[0]+=(dx*c-dz*s-V[0])*near;V[1]+=(dy-V[1])*near;V[2]+=(dx*s+dz*c-V[2])*near;L.spin+=(clamp(wrap(face-was[3])/dt,-9,9)-L.spin)*near;L.nod+=(clamp(wrap(look-was[4])/dt,-9,9)-L.nod)*near;
+  // a hard start, stop or landing jolts it once, and the springs let it settle
+  {const o=L.old||(L.old=V.slice()),T=Math.max(dt,.008),jolt=(i,m)=>clamp((V[i]-o[i])/T*.012,-m,m);for(const b of L.list){const w=.5+b.n*.12;b.v[0]+=(jolt(2,1.1)*(b.q.x[1]>.1?1:-.6)+Math.max(0,jolt(1,1.6))*(b.q.x[1]>.1?1:-1))*w;b.v[2]-=jolt(0,1)*w*.7}for(let i=0;i<3;i++)o[i]=V[i]}
   const speed=Math.min(1,Math.hypot(...V)/9),back=Math.max(0,j.legs[0].leg.rotation.x,j.legs[1].leg.rotation.x),steps=Math.ceil(Math.min(dt,.12)/.025),e=Math.min(dt,.12)/steps;
   for(const b of L.list){const{q,kind,n}=b,lean=j.hips.rotation.x+(kind==='cape'||kind==='scarf'?j.torso.rotation.x+j.mid.rotation.x+j.chest.rotation.x:0),C=Math.cos(lean),S=Math.sin(lean),up=V[1]*C+V[2]*S,ahead=V[2]*C-V[1]*S,drop=Math.max(0,-up),wave=Math.sin(L.t*13-n*1.15),turn=L.spin+(kind==='pony'||kind==='plume'?L.nod:0);
    // Air pushes it back, gravity keeps it hanging, and it flutters more the faster you go.
