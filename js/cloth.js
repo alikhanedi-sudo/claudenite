@@ -5,16 +5,17 @@ const Cloth={
  // A bone: where it turns, measured in the part it hangs from. run/fall/side/turn: how far moving that way pushes it. x: how far it may
  // swing [forward, back]. k: stiffness. A bone after the first hangs from the one before it when chain is set.
  KINDS:{
-  cape:{from:'chest',at:[0,.1,0],chain:true,bones:[{p:[0,.45,-.19],run:.038,fall:.05,side:.03,turn:.045,x:[-.04,1.2],k:95},{p:[0,.2,-.215],run:.02,fall:.02,side:.02,turn:.03,x:[-.2,.6],k:70},{p:[0,-.07,-.245],run:.016,fall:.02,side:.02,turn:.03,x:[-.25,.6],k:55}]},
+  // wavy: capes and hair, which keep swinging a little longer and flutter more than the rest
+  cape:{wavy:true,from:'chest',at:[0,.1,0],chain:true,bones:[{p:[0,.45,-.19],run:.038,fall:.05,side:.03,turn:.045,x:[-.04,1.2],k:95},{p:[0,.2,-.215],run:.02,fall:.02,side:.02,turn:.03,x:[-.2,.6],k:70},{p:[0,-.07,-.245],run:.016,fall:.02,side:.02,turn:.03,x:[-.25,.6],k:55}]},
   // the loose end of a scarf, down the front: the chest is in the way, so it lifts forward
   scarf:{from:'chest',at:[0,.1,0],chain:true,bones:[{p:[0,.44,.15],run:.012,fall:-.09,side:.05,turn:.06,x:[-.9,.02],k:80,flap:.2},{p:[0,.34,.19],run:.012,fall:-.09,side:.04,turn:.06,x:[-.9,.05],k:55,flap:.3}]},
   coat:{from:'hips',at:[0,0,0],bones:[{p:[0,.05,-.12],run:.042,fall:.05,side:.02,turn:.03,x:[-.03,1],k:85},{p:[.13,.05,.05],run:.012,fall:0,side:.015,turn:.02,x:[-.45,.05],k:85,out:1},{p:[-.13,.05,.05],run:.012,fall:0,side:.015,turn:.02,x:[-.45,.05],k:85,out:-1}]},
   tail:{from:'hips',at:[0,0,0],chain:true,bones:[{p:[0,.01,-.13],run:.012,fall:.05,side:0,turn:0,x:[-.3,.8],k:90,twist:.07,wag:.2},{p:[.03,-.085,-.29],run:.012,fall:.05,side:0,turn:0,x:[-.4,.8],k:60,twist:.09,wag:.3}]},
-  plume:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.345,0],run:-.045,fall:-.04,side:-.05,turn:0,x:[-.6,.35],k:130,twist:.05}]},
-  pony:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.25,-.15],run:.06,fall:.07,side:.05,turn:.07,x:[-.05,1.3],k:85}]},
+  plume:{wavy:true,from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.345,0],run:-.045,fall:-.04,side:-.05,turn:0,x:[-.6,.35],k:130,twist:.05}]},
+  pony:{wavy:true,from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.25,-.15],run:.06,fall:.07,side:.05,turn:.07,x:[-.05,1.3],k:85}]},
   // The small things: a weight hangs at `tip` from every bone on a spring of its own and lags behind however that part of the body is flung
   // about. k: stiffness, max: how far it may stray (metres), out: the side the body is not on, on: the part of the figure it is cut from.
-  locks:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.22,-.02],tip:[0,-.15,-.03],k:60,max:.03}]},
+  locks:{wavy:true,from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.22,-.02],tip:[0,-.15,-.03],k:60,max:.03}]},
   hem:{from:'hips',at:[0,0,0],on:'hips',bones:[{p:[0,.09,-.13],tip:[0,-.16,-.01],k:75,max:.05,out:[0,0,-1]},{p:[.13,.09,.05],tip:[0,-.16,0],k:75,max:.042,out:[.6,0,.8]},{p:[-.13,.09,.05],tip:[0,-.16,0],k:75,max:.042,out:[-.6,0,.8]}]},
   pack:{from:'chest',at:[0,.1,0],on:'torso',bones:[{p:[0,.44,-.14],tip:[0,-.24,-.08],k:130,max:.028,out:[0,0,-1]}]},
   cord:{from:'chest',at:[0,.1,0],on:'torso',bones:[{p:[0,.48,.11],tip:[0,-.16,.02],k:45,max:.05,out:[0,0,1]}]},
@@ -45,12 +46,12 @@ const Cloth={
   else{const d=part==='plume'?Math.max(s((y-.34)/.1),s((-z-.06)/.1)):part==='locks'?s((.21-y)/.1):s((.26-y)/.17);w[this.slot.skull]=1-d;w[b]=d}},
  // The bones themselves, in the order layout gave them.
  bones(j,kinds){const all=[],rest=[],list=[],hung=[];if(!kinds||!kinds.length)return null;if(kinds.some(k=>this.KINDS[k].crest)){all.push(j.skull);rest.push([0,.62,0])}
-  for(const kind of kinds){const K=this.KINDS[kind],from={chest:j.chest.inner,hips:j.hips,skull:j.skull,foreL:j.arms[0].fore,foreR:j.arms[1].fore,shinL:j.legs[0].shin,shinR:j.legs[1].shin,legL:j.legs[0].leg,legR:j.legs[1].leg}[K.from],at=typeof K.at==='string'?Bend.at(K.at,kind.endsWith('R')?1:0):K.at;let up=from,o=[0,0,0];for(const q of K.bones){const g=new THREE.Group();g.position.set(q.p[0]-o[0],q.p[1]-o[1],q.p[2]-o[2]);up.add(g);if(K.chain){up=g;o=q.p}all.push(g);rest.push(q.p.map((v,i)=>v+at[i]));if(q.tip)hung.push({g,q,at:null,v:new THREE.Vector3(),tip:new THREE.Vector3(...q.tip),way:new THREE.Vector3(...q.tip).normalize(),out:q.out&&new THREE.Vector3(...q.out)});else list.push({g,q,kind,n:list.length,a:[0,0,0],v:[0,0,0]})}}
+  for(const kind of kinds){const K=this.KINDS[kind],from={chest:j.chest.inner,hips:j.hips,skull:j.skull,foreL:j.arms[0].fore,foreR:j.arms[1].fore,shinL:j.legs[0].shin,shinR:j.legs[1].shin,legL:j.legs[0].leg,legR:j.legs[1].leg}[K.from],at=typeof K.at==='string'?Bend.at(K.at,kind.endsWith('R')?1:0):K.at;let up=from,o=[0,0,0];for(const q of K.bones){const g=new THREE.Group();g.position.set(q.p[0]-o[0],q.p[1]-o[1],q.p[2]-o[2]);up.add(g);if(K.chain){up=g;o=q.p}all.push(g);rest.push(q.p.map((v,i)=>v+at[i]));if(q.tip)hung.push({g,q,wavy:K.wavy,at:null,v:new THREE.Vector3(),tip:new THREE.Vector3(...q.tip),way:new THREE.Vector3(...q.tip).normalize(),out:q.out&&new THREE.Vector3(...q.out)});else list.push({g,q,kind,wavy:K.wavy,n:list.length,a:[0,0,0],v:[0,0,0]})}}
   return{all,rest,list,hung,at:null,yaw:0,nod:0,vel:[0,0,0],spin:0,t:Math.random()*20}},
  // A weight on a spring, out in the world: where it should hang follows the body, the weight itself comes after.
- hang(L,dt){const g=this.g,d=this.d,m=this.m,t=Math.min(dt,.1),n=Math.ceil(t/.017),e=t/n;for(const b of L.hung){const M=b.g.parent.matrixWorld;g.copy(b.tip).add(b.g.position).applyMatrix4(M);const q=b.at||(b.at=g.clone()),k=b.q.k*1.5,c=1.5*Math.sqrt(k),max=b.q.max*.6;
+ hang(L,dt){const g=this.g,d=this.d,m=this.m,t=Math.min(dt,.1),n=Math.ceil(t/.017),e=t/n;for(const b of L.hung){const M=b.g.parent.matrixWorld,soft=b.wavy;g.copy(b.tip).add(b.g.position).applyMatrix4(M);const q=b.at||(b.at=g.clone()),k=b.q.k*(soft?1:1.5),c=(soft?.8:1.5)*Math.sqrt(k),max=b.q.max*(soft?.85:.6);
    // the way the place it hangs from moved since last time is spread over the steps
-   const was=b.was||(b.was=g.clone());if(was.distanceToSquared(g)>1){q.copy(g);b.v.set(0,0,0);was.copy(g)}d.subVectors(g,was).divideScalar(n);for(let i=0;i<n;i++){was.add(d);const w=Math.sin(L.t*2.1+q.x*.7)*.08;b.v.x+=((was.x-q.x)*k-b.v.x*c+w)*e;b.v.y+=((was.y-q.y)*k-b.v.y*c)*e;b.v.z+=((was.z-q.z)*k-b.v.z*c+w*.6)*e;q.addScaledVector(b.v,e)}
+   const was=b.was||(b.was=g.clone());if(was.distanceToSquared(g)>1){q.copy(g);b.v.set(0,0,0);was.copy(g)}d.subVectors(g,was).divideScalar(n);for(let i=0;i<n;i++){was.add(d);const w=Math.sin(L.t*2.1+q.x*.7)*(soft?.25:.08);b.v.x+=((was.x-q.x)*k-b.v.x*c+w)*e;b.v.y+=((was.y-q.y)*k-b.v.y*c)*e;b.v.z+=((was.z-q.z)*k-b.v.z*c+w*.6)*e;q.addScaledVector(b.v,e)}
    was.copy(g);d.subVectors(q,g);let l=d.length();if(l>max){d.multiplyScalar(max/l);q.addVectors(g,d);b.v.multiplyScalar(.5)}
    d.applyMatrix3(this.r.setFromMatrix4(m.copy(M).invert()));if(b.out){l=d.dot(b.out);if(l<-.004)d.addScaledVector(b.out,-.004-l)}b.g.quaternion.setFromUnitVectors(b.way,d.add(b.tip).normalize())}},
  g:new THREE.Vector3(),d:new THREE.Vector3(),m:new THREE.Matrix4(),r:new THREE.Matrix3(),
@@ -63,10 +64,10 @@ const Cloth={
   const speed=Math.min(1,Math.hypot(...V)/9),back=Math.max(0,j.legs[0].leg.rotation.x,j.legs[1].leg.rotation.x),steps=Math.ceil(Math.min(dt,.12)/.025),e=Math.min(dt,.12)/steps;
   for(const b of L.list){const{q,kind,n}=b,lean=j.hips.rotation.x+(kind==='cape'||kind==='scarf'?j.torso.rotation.x+j.mid.rotation.x+j.chest.rotation.x:0),C=Math.cos(lean),S=Math.sin(lean),up=V[1]*C+V[2]*S,ahead=V[2]*C-V[1]*S,drop=Math.max(0,-up),wave=Math.sin(L.t*9-n*1.15),turn=L.spin+(kind==='pony'||kind==='plume'?L.nod:0);
    // Air pushes it back, gravity keeps it hanging, and it flutters more the faster you go.
-   const top=q.p[1]>.05||kind==='tail',goal=[clamp(ahead*q.run+drop*q.fall-Math.max(0,up)*q.fall*.35-(q.run>0&&top?S*(q.flap?.8:.35):0)-(q.flap||0)*speed*(1+wave*.3)+wave*(.002+.022*speed),q.x[0],q.x[1]),(q.twist?-turn*q.twist:0)+(q.wag?Math.sin(L.t*(3+speed*4)-n*.8)*q.wag*(.15+speed*.45):0),clamp(-V[0]*q.side+turn*q.turn+(q.out||0)*(.1*speed+drop*.05+wave*.015*speed),-.6,.6)];
+   const top=q.p[1]>.05||kind==='tail',goal=[clamp(ahead*q.run+drop*q.fall-Math.max(0,up)*q.fall*.35-(q.run>0&&top?S*(q.flap?.8:.35):0)-(q.flap||0)*speed*(1+wave*.3)+wave*(b.wavy?.01+.055*speed:.002+.022*speed),q.x[0],q.x[1]),(q.twist?-turn*q.twist:0)+(q.wag?Math.sin(L.t*(3+speed*4)-n*.8)*q.wag*(.15+speed*.45):0),clamp(-V[0]*q.side+turn*q.turn+(q.out||0)*(.1*speed+drop*.05+wave*(b.wavy?.04:.015)*speed),-.6,.6)];
    // Legs push the cloth out from inside.
    const floor=kind==='coat'&&!q.out?back*.7:kind==='cape'&&b.n===1?back*.3:q.x[0];if(kind==='coat'||kind==='cape')goal[0]=Math.max(goal[0],floor);
-   const damp=1.5*Math.sqrt(q.k);for(let i=0;i<steps;i++)for(let a=0;a<3;a++){b.v[a]+=((goal[a]-b.a[a])*q.k-b.v[a]*damp)*e;b.a[a]+=b.v[a]*e}
+   const damp=(b.wavy?.9:1.5)*Math.sqrt(q.k);for(let i=0;i<steps;i++)for(let a=0;a<3;a++){b.v[a]+=((goal[a]-b.a[a])*q.k-b.v[a]*damp)*e;b.a[a]+=b.v[a]*e}
    if(b.a[0]<q.x[0]){b.a[0]=q.x[0];b.v[0]=Math.max(0,b.v[0])}else if(b.a[0]>q.x[1]){b.a[0]=q.x[1];b.v[0]=Math.min(0,b.v[0])}b.g.rotation.set(b.a[0],b.a[1],b.a[2])}}
 };
 // Everything drawn inside make() is a loose part of that kind.
