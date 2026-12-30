@@ -16,6 +16,7 @@ const Cloth={
   // The small things: a weight hangs at `tip` from every bone on a spring of its own and lags behind however that part of the body is flung
   // about. k: stiffness, max: how far it may stray (metres), out: the side the body is not on, on: the part of the figure it is cut from.
   locks:{wavy:true,from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.22,-.02],tip:[0,-.15,-.03],k:60,max:.03}]},
+  veil:{from:'skull',at:[0,.62,0],crest:true,bones:[{p:[0,.13,.09],run:.008,fall:-.03,side:.025,turn:.035,x:[-.4,.01],k:70,flap:.17}]},
   hem:{from:'hips',at:[0,0,0],on:'hips',bones:[{p:[0,.09,-.13],tip:[0,-.16,-.01],k:75,max:.05,out:[0,0,-1]},{p:[.13,.09,.05],tip:[0,-.16,0],k:75,max:.042,out:[.6,0,.8]},{p:[-.13,.09,.05],tip:[0,-.16,0],k:75,max:.042,out:[-.6,0,.8]}]},
   pack:{from:'chest',at:[0,.1,0],on:'torso',bones:[{p:[0,.44,-.14],tip:[0,-.24,-.08],k:130,max:.028,out:[0,0,-1]}]},
   cord:{from:'chest',at:[0,.1,0],on:'torso',bones:[{p:[0,.48,.11],tip:[0,-.16,.02],k:45,max:.05,out:[0,0,1]}]},
@@ -43,7 +44,7 @@ const Cloth={
   else if(part==='scarf'){const d=s((.455-y)/.06),p=s((.375-y)/.1);w[3]=1-d;w[b]=d*(1-p);w[b+1]=d*p}
   else if(part==='coat'){const d=s((.06-y)/.17),back=s((.04-z)/.13),L=s((x+.05)/.1),leg=.7*s(-y/.15)*s(Math.abs(x)/.09)*(1-.6*d*back),c=d*(1-leg);w[0]=(1-leg)*(1-d);w[Bend.LEG[x<0?1:0]]=leg;w[b]=c*back;w[b+1]=c*(1-back)*L;w[b+2]=c*(1-back)*(1-L)}
   else if(part==='tail'){const d=s((-z-.12)/.07),q=s((-z-.23)/.13);w[0]=1-d;w[b]=d*(1-q);w[b+1]=d*q}
-  else{const d=part==='plume'?Math.max(s((y-.34)/.1),s((-z-.06)/.1)):part==='locks'?s((.21-y)/.1):s((.26-y)/.17);w[this.slot.skull]=1-d;w[b]=d}},
+  else{const d=part==='plume'?Math.max(s((y-.34)/.1),s((-z-.06)/.1)):part==='locks'?s((.21-y)/.1):part==='veil'?s((.13-y)/.22):s((.26-y)/.17);w[this.slot.skull]=1-d;w[b]=d}},
  // The bones themselves, in the order layout gave them.
  bones(j,kinds){const all=[],rest=[],list=[],hung=[];if(!kinds||!kinds.length)return null;if(kinds.some(k=>this.KINDS[k].crest)){all.push(j.skull);rest.push([0,.62,0])}
   for(const kind of kinds){const K=this.KINDS[kind],from={chest:j.chest.inner,hips:j.hips,skull:j.skull,foreL:j.arms[0].fore,foreR:j.arms[1].fore,shinL:j.legs[0].shin,shinR:j.legs[1].shin,legL:j.legs[0].leg,legR:j.legs[1].leg}[K.from],at=typeof K.at==='string'?Bend.at(K.at,kind.endsWith('R')?1:0):K.at;let up=from,o=[0,0,0];for(const q of K.bones){const g=new THREE.Group();g.position.set(q.p[0]-o[0],q.p[1]-o[1],q.p[2]-o[2]);up.add(g);if(K.chain){up=g;o=q.p}all.push(g);rest.push(q.p.map((v,i)=>v+at[i]));if(q.tip)hung.push({g,q,wavy:K.wavy,at:null,v:new THREE.Vector3(),tip:new THREE.Vector3(...q.tip),way:new THREE.Vector3(...q.tip).normalize(),out:q.out&&new THREE.Vector3(...q.out)});else list.push({g,q,kind,wavy:K.wavy,n:list.length,a:[0,0,0],v:[0,0,0]})}}

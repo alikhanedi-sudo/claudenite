@@ -6,9 +6,9 @@ const OUTFITS={
  ranger:{n:'Ranger',price:0,about:'The standard kit, in six colours.'},
  denimghost:{n:'Ludwilg',price:0,about:'Nobody has seen his face. Denim veil, aviators and a doodle shirt.',color:'#c28f4c',pants:'#4a5670',boot:'#e6e2d8',gear:'#4a3626',glove:'#f0c29a',noPack:true,noVest:true,
   head(g){const D='#9db7cf',hair='#6a4a30';
-   // the veil: tucked under the hair, over the nose and hanging to the chest
-   g.loft('cloth',D,[[-.145,.098,.03,0,.115],[-.09,.108,.038,0,.112],[-.02,.114,.05,0,.1],[.06,.117,.068,0,.08],[.14,.119,.084,0,.062],[.21,.119,.096,0,.046],[.262,.114,.1,0,.034]],{seg:30,sub:3,folds:[.045,46,1]});g.loft('cloth',shade(D,1.05),[[-.14,.012,.03,0,.118],[-.04,.017,.052,0,.103],[.06,.019,.075,0,.08],[.13,.016,.088,0,.066],[.17,.004,.088,0,.062]],{seg:12,sub:2});
-   for(let r=0;r<13;r++)for(let i=0;i<9;i++){const y=.135-r*.021,x=(i-4)*.022+(r%2)*.011;if(Math.abs(x)>.092||Math.abs(x)<.018)continue;const z=.1445-clamp((y+.03)*.045,0,.0035)-Math.pow(Math.abs(x)/.118,2.8)*.042;g.box('cloth',(r+i)%3?'#86a3be':'#b6cadc',x,y,z,.013,.004,.005,[0,0,(r%2?.6:-.6)])}
+   // the veil: tucked under the hair, over the nose and hanging to the chest; its lower end hangs loose
+   g.mark('veil',()=>{g.loft('cloth',D,[[-.145,.098,.03,0,.115],[-.09,.108,.038,0,.112],[-.02,.114,.05,0,.1],[.06,.117,.068,0,.08],[.14,.119,.084,0,.062],[.21,.119,.096,0,.046],[.262,.114,.1,0,.034]],{seg:30,sub:3,folds:[.045,46,1]});g.loft('cloth',shade(D,1.05),[[-.14,.012,.03,0,.118],[-.04,.017,.052,0,.103],[.06,.019,.075,0,.08],[.13,.016,.088,0,.066],[.17,.004,.088,0,.062]],{seg:12,sub:2});
+   for(let r=0;r<13;r++)for(let i=0;i<9;i++){const y=.135-r*.021,x=(i-4)*.022+(r%2)*.011;if(Math.abs(x)>.092||Math.abs(x)<.018)continue;const z=.1445-clamp((y+.03)*.045,0,.0035)-Math.pow(Math.abs(x)/.118,2.8)*.042;g.box('cloth',(r+i)%3?'#86a3be':'#b6cadc',x,y,z,.013,.004,.005,[0,0,(r%2?.6:-.6)])}});
    // short brown hair, swept to one side
    g.loft('hair',hair,[[.1,.075,.055,0,-.068],[.17,.115,.085,0,-.048],[.235,.128,.122,0,-.02],[.3,.126,.13,0,-.006],[.35,.098,.108,0,.002],[.376,.045,.055,.008,.006]],{seg:26,sub:2,folds:[.05,115,2]});
    for(let i=0;i<11;i++){const x=-.112+i*.0215;g.rod('hair',i%3?hair:'#8a6442',[x-.012,.345-Math.abs(x)*.3,.05],[x+.026,.268+(i%2)*.012,.142-Math.abs(x)*.42],.027,.008,6)}for(let i=0;i<7;i++){const x=-.075+i*.025;g.rod('hair',i%2?'#8a6442':hair,[x,.355,-.05],[x+.03,.388-Math.abs(x)*.4,.045],.024,.007,6)}
